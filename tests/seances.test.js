@@ -235,3 +235,13 @@ test('Temps : un fichier qui n’est pas une note compte pour les sessions, pas 
   assert.equal(Ariane.inactiviteIoreg('    |   "HIDIdleTime" = 118777708\n'), 118);
   assert.equal(Ariane.inactiviteIoreg('rien'), null);
 });
+
+test('Temps : le réglage « tempsFichiers » coupe le compte des fichiers qui ne sont pas des notes', () => {
+  const g = Object.create(Ariane.prototype);
+  g.settings = { tempsFichiers: false };
+  g.app = { workspace: { activeLeaf: { view: { getViewType: () => 'onlyoffice', file: { path: 'a.pptx', extension: 'pptx' } } } },
+    metadataCache: { getFileCache: () => ({}) } };
+  assert.equal(g.noteChronometrable(true), '');
+  g.settings.tempsFichiers = true;
+  assert.equal(g.noteChronometrable(true), 'a.pptx');
+});

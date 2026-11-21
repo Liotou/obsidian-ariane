@@ -2763,6 +2763,7 @@ const DEFAULT_SETTINGS = {
   assistantFilet: true,           // signaler les citations perdues par une réécriture venue d'ailleurs
   // --- Paragraphes (module « paragraphes ») ---
   // --- Notes manuscrites (module « manuscrites ») ---
+  tempsFichiers: true,            // le travail dans un fichier non-note ouvert dans Obsidian (OnlyOffice, PDF…) compte dans les sessions
   manuscritesUrl: '',             // adresse WebDAV du dossier où la Boox dépose « onyx/ »
   manuscritesUtilisateur: '',     // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   manuscritesDossier: '12 - Notes manuscrites',

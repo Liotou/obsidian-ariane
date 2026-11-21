@@ -5080,7 +5080,8 @@ const avecTaches = (Base) => class extends Base {
     // tâche, il nourrit la jauge de ses créneaux. Pas la propriété de temps,
     // qu'un tel fichier ne peut porter.
     const fv = vue && vue.file;
-    if (pourSessions && vue && vue.getViewType() !== 'markdown' && fv && fv.extension && fv.extension !== 'md') return fv.path;
+    if (pourSessions && this.settings.tempsFichiers !== false
+      && vue && vue.getViewType() !== 'markdown' && fv && fv.extension && fv.extension !== 'md') return fv.path;
     if (!vue || vue.getViewType() !== 'markdown') return '';
     // Mode lecture : on ne chronomètre que ce qui est modifiable.
     if (typeof vue.getMode === 'function' && vue.getMode() !== 'source') return '';

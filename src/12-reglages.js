@@ -2765,7 +2765,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
   //  Les réglages qui n'existent que par un autre greffon, d'Obsidian ou de
   //  Zotero : un sous-onglet chacun, avec son état d'installation. Ariane
   //  dépend de ZotFlow sans le remplacer ; Annota, greffon de Zotero, écrit
-  //  le commentaire des surlignages qu'Ariane lit.
+  //  le commentaire des surlignages qu'Ariane lit ; OnlyOffice ouvre les
+  //  documents Office qu'Ariane lui confie.
 
   // L'état d'un greffon d'Obsidian : installé, activé, version.
   _etatGreffon(c, id) {
@@ -2898,6 +2899,14 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     this._section(c, 'draw.io');
     this._etatGreffon(c, 'drawio');
     this._aide(c, tr("L'éditeur de schémas est celui du greffon draw.io, qu'Ariane ne remplace pas. Son vocabulaire de schémas et l'export SVG se règlent dans l'onglet « Schémas draw.io »."));
+
+    this._section(c, 'OnlyOffice');
+    this._etatGreffon(c, 'onlyoffice');
+    this._aide(c, tr("OnlyOffice ouvre les documents Office (Word, PowerPoint, Excel) dans Obsidian, avec son serveur de documents. Ariane lui confie ceux qu'on ouvre depuis le calendrier, une tâche ou les notes et fichiers joints d'un événement : sans lui, ils s'ouvrent dans l'application du Mac. Ses réglages (adresse du serveur, enregistrement) restent dans son propre onglet."));
+    new obsidian.Setting(c)
+      .setName(tr('Compter le temps passé dans ses documents'))
+      .setDesc(tr("Le travail dans un fichier ouvert dans Obsidian qui n'est pas une note (document OnlyOffice, PDF…) entre dans les sessions de travail : rattaché à une tâche, il compte dans la jauge de ses créneaux. Sur Mac, l'activité du clavier se lit auprès du système, la frappe dans OnlyOffice échappant à Obsidian."))
+      .addToggle((t) => t.setValue(s.tempsFichiers !== false).onChange(async (v) => { s.tempsFichiers = v; await maj(); }));
 
     this._section(c, 'Templater');
     this._etatGreffon(c, 'templater-obsidian');
