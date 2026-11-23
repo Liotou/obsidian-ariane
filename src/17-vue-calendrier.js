@@ -398,16 +398,7 @@ class MoteurCalendrier extends MoteurVue {
     const MAX_LIEES = 4;
     if (liees.length > MAX_LIEES + 1) {
       const cachees = liees.slice(MAX_LIEES);
-      for (const l of cachees) l.style.display = 'none';
-      const plus = ligne('chevron-down', cachees.length + tr(' de plus'), 'est-lien est-plus');
-      plus.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        for (const l of cachees) l.style.display = '';
-        plus.parentElement.remove();
-        // Plus haute, la carte reste dans la fenêtre.
-        const haut = parseFloat(carte.style.top) || 8;
-        carte.style.top = Math.max(8, Math.min(haut, win.innerHeight - carte.offsetHeight - 8)) + 'px';
-      });
+      this._interrupteurCarte(carte, cachees, (ouvert) => (ouvert ? tr('Réduire') : cachees.length + tr(' de plus')));
     }
     // Les tâches closes : en fin de liste, repliées sous « N terminées ».
     for (const l of closesEvt) carte.appendChild(l);
@@ -452,23 +443,34 @@ class MoteurCalendrier extends MoteurVue {
     return false;
   }
 
-  // Les tâches closes d'une carte de survol : masquées sous une ligne
-  // « ▸ N terminées » qui les déroule ; la carte reste dans la fenêtre.
-  _replierClosesCarte(carte, closes) {
-    if (!closes.length) return;
-    for (const l of closes) l.style.display = 'none';
-    const plus = carte.createDiv({ cls: 'zfa-evt-survol-l est-lien est-plus' });
-    obsidian.setIcon(plus.createSpan({ cls: 'zfa-evt-survol-ic' }), 'chevron-right');
-    plus.createSpan({ cls: 'zfa-evt-survol-txt', text: closes.length + (closes.length > 1 ? tr(' terminées') : tr(' terminée')) });
-    closes[closes.length - 1].after(plus);
-    plus.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      for (const l of closes) l.style.display = '';
-      plus.remove();
+  // Une ligne-interrupteur d'une carte de survol, posée AVANT les lignes
+  // qu'elle cache (elle ne bouge donc pas sous la souris) : un clic les
+  // déroule, un autre les replie. `libelle(ouvert)` dit son texte. La carte
+  // reste dans la fenêtre.
+  _interrupteurCarte(carte, lignes, libelle) {
+    if (!lignes.length) return null;
+    let ouvert = false;
+    const bt = carte.createDiv({ cls: 'zfa-evt-survol-l est-lien est-plus' });
+    const ic = bt.createSpan({ cls: 'zfa-evt-survol-ic' });
+    const tx = bt.createSpan({ cls: 'zfa-evt-survol-txt' });
+    lignes[0].before(bt);
+    const appliquer = () => {
+      for (const l of lignes) l.style.display = ouvert ? '' : 'none';
+      obsidian.setIcon(ic, ouvert ? 'chevron-down' : 'chevron-right');
+      tx.setText(libelle(ouvert));
       const win = carte.ownerDocument.defaultView || window;
       const haut = parseFloat(carte.style.top) || 8;
-      carte.style.top = Math.max(8, Math.min(haut, win.innerHeight - carte.offsetHeight - 8)) + 'px';
-    });
+      if (carte.style.top) carte.style.top = Math.max(8, Math.min(haut, win.innerHeight - carte.offsetHeight - 8)) + 'px';
+    };
+    bt.addEventListener('click', (ev) => { ev.stopPropagation(); ouvert = !ouvert; appliquer(); });
+    appliquer();
+    return bt;
+  }
+
+  // Les tâches closes d'une carte de survol : repliées sous « N terminées ».
+  _replierClosesCarte(carte, closes) {
+    const n = closes.length;
+    return this._interrupteurCarte(carte, closes, () => n + (n > 1 ? tr(' terminées') : tr(' terminée')));
   }
 
   // La carte de survol d'un créneau de tâche, quand son bloc ne montre pas
