@@ -868,6 +868,19 @@ const TEXTES = {
     " pièce(s) jointe(s) importée(s) dans le coffre.": " attachment(s) imported into the vault.",
     "Ouvrez d’abord la note d’un événement.": "Open an event note first.",
     "Ouvrez d’abord la note d’un événement ou d’une tâche.": "Open an event or task note first.",
+    "Schéma copié en image (": "Diagram copied as an image (",
+    ", fond blanc).": ", white background).",
+    "Copie du schéma impossible : ": "Could not copy the diagram: ",
+    "image illisible": "unreadable image",
+    "taille ": "size ",
+    ", attendue ": ", expected ",
+    "fond transparent": "transparent background",
+    "fond qui n’est pas blanc": "background that is not white",
+    "rendu sombre": "dark rendering",
+    "taille du schéma illisible": "unreadable diagram size",
+    "schéma illisible comme image": "diagram unreadable as an image",
+    "rendu impossible": "rendering failed",
+    "rendu indisponible dans cette version d’Obsidian": "rendering unavailable in this version of Obsidian",
     "Notes et fichiers joints (événement ou tâche)…": "Attached notes and files (event or task)…",
     ", pour tous ses créneaux": ", for all its time slots",
     "Détacher de la tâche": "Detach from the task",
@@ -15652,6 +15665,240 @@ const avecNoteSchemas = (Base) => class extends Base {
     new obsidian.Notice(tr('Schémas : ') + majes + ' note(s) mise(s) à jour sur ' + schemas.length
       + (sansNote ? ', ' + sansNote + ' sans note associée.' : '.')
     );
+  }
+
+  // ── copie d'un schéma en image ──
+  //  « Copy diagram as image », du greffon draw.io, dessine le SVG sur une
+  //  toile (canvas) : Chromium interdit d'en relire une où l'on a dessiné un
+  //  SVG à textes HTML, ce que sont ceux de draw.io, et la copie échoue
+  //  toujours. Il effaçait aussi les fonds blancs. Ariane reprend ce geste
+  //  (voir installerCopieDrawio) : le SVG est dessiné par Obsidian lui-même,
+  //  comme il l'affiche, forcé au mode clair (les schémas déclarent aussi
+  //  des couleurs sombres), sur fond blanc, à l'échelle réglée dans le
+  //  greffon draw.io. L'image est contrôlée (taille, fond blanc opaque, mode
+  //  clair) avant d'aller dans le presse-papiers.
+
+  static get ECHELLE_IMAGE_SCHEMA() { return 4; }
+  static get MARGE_IMAGE_SCHEMA() { return 4; } // en points du schéma, blanche
+
+  // La taille déclarée d'un SVG ({ w, h } en points), ou null.
+  static tailleSvg(texte) {
+    const m = /<svg\b[^>]*>/i.exec(String(texte || ''));
+    if (!m) return null;
+    const lire = (a) => { const x = new RegExp('\\s' + a + '="([\\d.]+)(px)?"', 'i').exec(m[0]); return x ? Number(x[1]) : null; };
+    const w = lire('width');
+    const h = lire('height');
+    return w && h ? { w, h } : null;
+  }
+
+  // Les pixels d'un PNG 8 bits non entrelacé : { largeur, hauteur, pixel(x, y)
+  // → [r, v, b, a] }, ou null pour un format qu'on ne lit pas.
+  static decoderPng(donnees) {
+    const b = Buffer.from(donnees);
+    if (b.length < 33 || b.readUInt32BE(0) !== 0x89504e47) return null;
+    let i = 8, w = 0, h = 0, prof = 0, type = 0, entrelace = 0, palette = null, trns = null;
+    const idat = [];
+    while (i + 8 <= b.length) {
+      const n = b.readUInt32BE(i);
+      const t = b.toString('ascii', i + 4, i + 8);
+      const d = b.subarray(i + 8, i + 8 + n);
+      if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); prof = d[8]; type = d[9]; entrelace = d[12]; }
+      else if (t === 'PLTE') palette = d;
+      else if (t === 'tRNS') trns = d;
+      else if (t === 'IDAT') idat.push(d);
+      else if (t === 'IEND') break;
+      i += 12 + n;
+    }
+    const canaux = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
+    if (!w || !h || prof !== 8 || entrelace || !canaux || (type === 3 && !palette)) return null;
+    const brut = require('zlib').inflateSync(Buffer.concat(idat));
+    const ligne = w * canaux;
+    if (brut.length < (ligne + 1) * h) return null;
+    const px = Buffer.alloc(ligne * h);
+    for (let y = 0; y < h; y++) {
+      const f = brut[y * (ligne + 1)];
+      const src = y * (ligne + 1) + 1;
+      const o = y * ligne;
+      for (let x = 0; x < ligne; x++) {
+        const a = x >= canaux ? px[o + x - canaux] : 0;
+        const bb = y ? px[o - ligne + x] : 0;
+        const c = y && x >= canaux ? px[o - ligne + x - canaux] : 0;
+        let v = brut[src + x];
+        if (f === 1) v += a;
+        else if (f === 2) v += bb;
+        else if (f === 3) v += (a + bb) >> 1;
+        else if (f === 4) {
+          const p = a + bb - c;
+          const pa = Math.abs(p - a), pb = Math.abs(p - bb), pc = Math.abs(p - c);
+          v += pa <= pb && pa <= pc ? a : (pb <= pc ? bb : c);
+        }
+        px[o + x] = v & 255;
+      }
+    }
+    const pixel = (x, y) => {
+      const k = y * ligne + x * canaux;
+      if (type === 0) return [px[k], px[k], px[k], 255];
+      if (type === 4) return [px[k], px[k], px[k], px[k + 1]];
+      if (type === 2) return [px[k], px[k + 1], px[k + 2], 255];
+      if (type === 6) return [px[k], px[k + 1], px[k + 2], px[k + 3]];
+      const j = px[k];
+      return [palette[3 * j], palette[3 * j + 1], palette[3 * j + 2], trns && j < trns.length ? trns[j] : 255];
+    };
+    return { largeur: w, hauteur: h, alpha: type === 4 || type === 6 || (type === 3 && !!trns), pixel };
+  }
+
+  // Le contrôle d'un export : la taille attendue (schéma et marge à
+  // l'échelle), aucun pixel transparent, une marge blanche tout autour.
+  // Rend { ok, raison, largeur, hauteur }.
+  static controleImageSchema(donnees, taille, echelle, marge) {
+    let img = null;
+    try { img = Ariane.decoderPng(donnees); } catch (e) { img = null; }
+    if (!img) return { ok: false, raison: tr('image illisible') };
+    const { largeur, hauteur } = img;
+    if (taille) {
+      const ew = (taille.w + 2 * (marge || 0)) * echelle;
+      const eh = (taille.h + 2 * (marge || 0)) * echelle;
+      const loin = (v, e) => Math.abs(v - e) > Math.max(12, e * 0.02);
+      if (loin(largeur, ew) || loin(hauteur, eh)) {
+        return { ok: false, largeur, hauteur, raison: tr('taille ') + largeur + ' × ' + hauteur + tr(', attendue ') + Math.round(ew) + ' × ' + Math.round(eh) };
+      }
+    }
+    if (img.alpha) {
+      for (let y = 0; y < hauteur; y++) {
+        for (let x = 0; x < largeur; x++) {
+          if (img.pixel(x, y)[3] < 255) return { ok: false, largeur, hauteur, raison: tr('fond transparent') };
+        }
+      }
+    }
+    // La marge : son bord extérieur doit être blanc, sur tout le tour.
+    const blanc = (p) => p[0] >= 250 && p[1] >= 250 && p[2] >= 250;
+    for (let x = 0; x < largeur; x++) {
+      if (!blanc(img.pixel(x, 0)) || !blanc(img.pixel(x, hauteur - 1))) return { ok: false, largeur, hauteur, raison: tr('fond qui n’est pas blanc') };
+    }
+    for (let y = 0; y < hauteur; y++) {
+      if (!blanc(img.pixel(0, y)) || !blanc(img.pixel(largeur - 1, y))) return { ok: false, largeur, hauteur, raison: tr('fond qui n’est pas blanc') };
+    }
+    // Le mode clair : un schéma est surtout du fond blanc. Un rendu passé
+    // au mode sombre serait surtout noir.
+    let blancs = 0, vus = 0;
+    for (let y = 0; y < hauteur; y += 3) {
+      for (let x = 0; x < largeur; x += 3) { vus += 1; if (blanc(img.pixel(x, y))) blancs += 1; }
+    }
+    if (vus && blancs / vus < 0.4) return { ok: false, largeur, hauteur, raison: tr('rendu sombre') };
+    return { ok: true, largeur, hauteur, raison: '' };
+  }
+
+  // Le SVG en mode clair seulement : ses couleurs sombres (light-dark(),
+  // règles « prefers-color-scheme: dark ») ne peuvent plus l'emporter.
+  static svgEnClair(texte) {
+    const t = String(texte || '')
+      .replace(/color-scheme\s*:\s*light\s+dark/gi, 'color-scheme: light')
+      .replace(/prefers-color-scheme\s*:\s*dark/gi, 'prefers-color-scheme: ariane-jamais');
+    return t.replace(/(<svg\b[^>]*>)/i, '$1<style>:root, * { color-scheme: light !important; }</style>');
+  }
+
+  // La page qui montre le schéma (fichier `src`) à l'échelle, dans sa
+  // marge blanche : une image, comme Obsidian l'affiche dans une note.
+  static pageImageSchema(src, taille, echelle, marge) {
+    const px = (v) => Math.round(v * echelle) + 'px';
+    return '<!doctype html><html><head><meta charset="utf-8"><style>'
+      + 'html, body { margin: 0; padding: 0; background: #ffffff; overflow: hidden; color-scheme: light; }'
+      + 'img { display: block; position: absolute; left: ' + px(marge) + '; top: ' + px(marge) + '; width: ' + px(taille.w) + '; height: ' + px(taille.h) + '; }'
+      + '</style></head><body><img src="' + src + '"></body></html>';
+  }
+
+  // Le PNG d'un schéma, dessiné par Obsidian lui-même : une fenêtre
+  // invisible montre le SVG (en mode clair) à l'échelle, puis on la
+  // photographie. Pas de toile (canvas) : Chromium interdit d'en relire une
+  // où l'on a dessiné un SVG à textes HTML, ce que sont ceux de draw.io.
+  // Rend un Uint8Array.
+  async rendreImageSchema(texte, echelle, marge) {
+    const taille = Ariane.tailleSvg(texte);
+    if (!taille) throw new Error(tr('taille du schéma illisible'));
+    const remote = window.electron && window.electron.remote;
+    if (!remote || !remote.BrowserWindow) throw new Error(tr('rendu indisponible dans cette version d’Obsidian'));
+    const fs = require('fs');
+    const pathMod = require('path');
+    const W = Math.round((taille.w + 2 * marge) * echelle);
+    const H = Math.round((taille.h + 2 * marge) * echelle);
+    const tmp = fs.mkdtempSync(pathMod.join(require('os').tmpdir(), 'ariane-schema-'));
+    let fen = null;
+    try {
+      fs.writeFileSync(pathMod.join(tmp, 'schema.svg'), Ariane.svgEnClair(texte), 'utf8');
+      fs.writeFileSync(pathMod.join(tmp, 'page.html'), Ariane.pageImageSchema('schema.svg', taille, echelle, marge), 'utf8');
+      fen = new remote.BrowserWindow({
+        show: false, width: W, height: H, useContentSize: true, enableLargerThanScreen: true, frame: false,
+        webPreferences: { offscreen: true, nodeIntegration: false, contextIsolation: true, backgroundThrottling: false },
+      });
+      await fen.loadFile(pathMod.join(tmp, 'page.html'));
+      const wc = fen.webContents;
+      const largeurLue = await wc.executeJavaScript('new Promise((r) => { const i = document.images[0]; const fin = () => r(i.naturalWidth || 0); if (i.complete) fin(); else { i.onload = fin; i.onerror = () => r(0); } })');
+      if (!largeurLue) throw new Error(tr('schéma illisible comme image'));
+      // Deux images de l'écran, le temps que le dessin soit posé.
+      await wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150))))');
+      let im = await wc.capturePage({ x: 0, y: 0, width: W, height: H });
+      if (!im || im.isEmpty()) throw new Error(tr('rendu impossible'));
+      const t = im.getSize();
+      // Un écran Retina photographie au double : on revient à l'échelle voulue.
+      if (t.width !== W || t.height !== H) im = im.resize({ width: W, height: H, quality: 'best' });
+      return new Uint8Array(im.toPNG());
+    } finally {
+      try { if (fen && !fen.isDestroyed()) fen.destroy(); } catch (e) { /* déjà fermée */ }
+      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* temporaire */ }
+    }
+  }
+
+  // Copie le schéma en image dans le presse-papiers. Rend true si fait.
+  async copierImageSchema(file) {
+    if (!file || !/\.drawio\.svg$/i.test(file.path)) return false;
+    const dw = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins.drawio;
+    const reglee = Number(dw && dw.settings && dw.settings.scaleCopyDiagramAsImage);
+    const echelle = reglee > 0 && reglee <= 8 ? reglee : Ariane.ECHELLE_IMAGE_SCHEMA;
+    const marge = Ariane.MARGE_IMAGE_SCHEMA;
+    try {
+      const texte = await this.app.vault.read(file);
+      const png = await this.rendreImageSchema(texte, echelle, marge);
+      const ctl = Ariane.controleImageSchema(png, Ariane.tailleSvg(texte), echelle, marge);
+      if (!ctl.ok) throw new Error(ctl.raison);
+      const { clipboard, nativeImage } = require('electron');
+      // À l'échelle de l'écran : collé dans Word ou PowerPoint, le schéma
+      // garde sa taille, avec quatre fois plus de points.
+      clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(png), { scaleFactor: echelle }));
+      new obsidian.Notice(tr('Schéma copié en image (') + ctl.largeur + ' × ' + ctl.hauteur + tr(', fond blanc).'));
+      return true;
+    } catch (e) {
+      console.error('[Ariane] copie du schéma en image :', e);
+      new obsidian.Notice(tr('Copie du schéma impossible : ') + ((e && e.message) || e), 10000);
+      return false;
+    }
+  }
+
+  // Le geste « Copy diagram as image » du greffon draw.io passe par Ariane.
+  // Rien n'est modifié dans ses fichiers : sa méthode est remplacée en
+  // mémoire, et rendue à la fermeture d'Ariane. Refait avant chaque menu,
+  // pour suivre un greffon rechargé.
+  installerCopieDrawio() {
+    const g = this;
+    const appliquer = () => {
+      try {
+        const dw = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins.drawio;
+        const utils = dw && dw.initter && dw.initter.utils;
+        const proto = utils && Object.getPrototypeOf(utils);
+        if (!proto || typeof proto.copySvgAsPng !== 'function' || proto.copySvgAsPng.__ariane) return;
+        const origine = proto.copySvgAsPng;
+        const remplacant = function (file) { return g.copierImageSchema(file); };
+        remplacant.__ariane = true;
+        proto.copySvgAsPng = remplacant;
+        (this._copieDrawioRendue || (this._copieDrawioRendue = [])).push(() => {
+          if (proto.copySvgAsPng === remplacant) proto.copySvgAsPng = origine;
+        });
+      } catch (e) { /* greffon draw.io absent ou changé : son geste reste le sien */ }
+    };
+    this.app.workspace.onLayoutReady(appliquer);
+    this.registerEvent(this.app.workspace.on('file-menu', (_m, f) => {
+      if (f && /\.drawio\.svg$/i.test(f.path || '')) appliquer();
+    }));
+    this.register(() => { for (const r of (this._copieDrawioRendue || [])) r(); this._copieDrawioRendue = []; });
   }
 
   // Agrège toutes les cartes du coffre en un graphe unique.
@@ -34501,6 +34748,8 @@ class Ariane extends composer(obsidian.Plugin,
         this.antirebond('biblio:' + f.path, () => this.majBibliographie(f, true), 2500);
       }));
       if (this.module('schemas')) this.registerEvent(this.app.vault.on('create', majSchema));
+      // « Copy diagram as image » du greffon draw.io : fait par Ariane.
+      if (this.module('schemas')) this.installerCopieDrawio();
       this.registerEvent(this.app.vault.on('create', (f) => this.surCreation(f)));
       if (this.module('taches')) this.registerEvent(this.app.vault.on('create', (f) => this.surCreationTacheVierge(f)));
       this.registerEvent(this.app.vault.on('delete', (f) => this.surSuppression(f)));

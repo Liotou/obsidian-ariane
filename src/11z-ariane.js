@@ -1941,6 +1941,8 @@ class Ariane extends composer(obsidian.Plugin,
         this.antirebond('biblio:' + f.path, () => this.majBibliographie(f, true), 2500);
       }));
       if (this.module('schemas')) this.registerEvent(this.app.vault.on('create', majSchema));
+      // « Copy diagram as image » du greffon draw.io : fait par Ariane.
+      if (this.module('schemas')) this.installerCopieDrawio();
       this.registerEvent(this.app.vault.on('create', (f) => this.surCreation(f)));
       if (this.module('taches')) this.registerEvent(this.app.vault.on('create', (f) => this.surCreationTacheVierge(f)));
       this.registerEvent(this.app.vault.on('delete', (f) => this.surSuppression(f)));
