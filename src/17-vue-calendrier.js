@@ -364,15 +364,17 @@ class MoteurCalendrier extends MoteurVue {
         }
       });
     };
-    // Les tâches associées à cet événement : un clic ouvre la tâche.
+    // Les tâches associées à cet événement : un clic ouvre la tâche. Les
+    // closes se replient à part, sous « N terminées ».
     const liees = [];
+    const closesEvt = [];
     for (const a of (this.greffon.tachesDeEvenement ? this.greffon.tachesDeEvenement(e) : [])) {
       const t = ligne('square-check', a.tache.intitule + ' (' + a.tache.ref + ')',
         'est-lien' + (Ariane.tacheClose(a.tache) ? ' est-tache-close' : ''));
       t.parentElement.setAttr('title', tr('Tâche'));
       t.addEventListener('click', (ev) => { ev.stopPropagation(); this._cacherCarteActivite(); this.ouvrir(a.tache.ref); });
       retirable(t.parentElement, tr('Dissocier de l’événement'), () => this.greffon.dissocierEvenementTache(a.tache.ref, a.lien));
-      liees.push(t.parentElement);
+      if (Ariane.tacheClose(a.tache)) closesEvt.push(t.parentElement); else liees.push(t.parentElement);
     }
     const note = e.id && this.greffon.noteDeEvenement ? this.greffon.noteDeEvenement(e) : null;
     // Les notes jointes (fenêtre « Notes jointes »), avec l'icône de leur
@@ -407,6 +409,9 @@ class MoteurCalendrier extends MoteurVue {
         carte.style.top = Math.max(8, Math.min(haut, win.innerHeight - carte.offsetHeight - 8)) + 'px';
       });
     }
+    // Les tâches closes : en fin de liste, repliées sous « N terminées ».
+    for (const l of closesEvt) carte.appendChild(l);
+    this._replierClosesCarte(carte, closesEvt);
     const actions = carte.createDiv({ cls: 'zfa-act-survol-actions' });
     const action = (icone, libelle, faire) => {
       const bt = actions.createEl('button', { cls: 'zfa-act-survol-bt' });
@@ -445,6 +450,25 @@ class MoteurCalendrier extends MoteurVue {
       if (c.getBoundingClientRect().bottom > bas + 1) return true;
     }
     return false;
+  }
+
+  // Les tâches closes d'une carte de survol : masquées sous une ligne
+  // « ▸ N terminées » qui les déroule ; la carte reste dans la fenêtre.
+  _replierClosesCarte(carte, closes) {
+    if (!closes.length) return;
+    for (const l of closes) l.style.display = 'none';
+    const plus = carte.createDiv({ cls: 'zfa-evt-survol-l est-lien est-plus' });
+    obsidian.setIcon(plus.createSpan({ cls: 'zfa-evt-survol-ic' }), 'chevron-right');
+    plus.createSpan({ cls: 'zfa-evt-survol-txt', text: closes.length + (closes.length > 1 ? tr(' terminées') : tr(' terminée')) });
+    closes[closes.length - 1].after(plus);
+    plus.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      for (const l of closes) l.style.display = '';
+      plus.remove();
+      const win = carte.ownerDocument.defaultView || window;
+      const haut = parseFloat(carte.style.top) || 8;
+      carte.style.top = Math.max(8, Math.min(haut, win.innerHeight - carte.offsetHeight - 8)) + 'px';
+    });
   }
 
   // La carte de survol d'un créneau de tâche, quand son bloc ne montre pas
@@ -499,11 +523,13 @@ class MoteurCalendrier extends MoteurVue {
     }
     // Sources, livrable, ressources, événements et tâches liés : un clic les ouvre.
     // Une sous-tâche retenue pour la séance n'y figure pas : elle se coche plus bas.
+    // Les tâches closes se replient sous « N terminées », après les autres.
+    const closesLiens = [];
     for (const a of (g.liensAssociesTache ? g.liensAssociesTache(t.ref) : []).filter((x) => !x.ref || !seance.refs.includes(x.ref))) {
       // L'icône dit le genre ; l'infobulle le précise au besoin.
       const tx = ligne(a.icone, a.libelle);
       tx.parentElement.setAttr('title', a.genre);
-      if (a.close) tx.parentElement.addClass('est-tache-close');
+      if (a.close) { tx.parentElement.addClass('est-tache-close'); closesLiens.push(tx.parentElement); }
       if (!a.f) continue;
       tx.parentElement.addClass('est-lien');
       tx.addEventListener('click', (e) => {
@@ -512,6 +538,9 @@ class MoteurCalendrier extends MoteurVue {
         g.ouvrirFichierCoffre(a.f).catch(() => {});
       });
     }
+    // Les closes passent après les autres liens, puis se replient.
+    for (const l of closesLiens) carte.appendChild(l);
+    this._replierClosesCarte(carte, closesLiens);
     if (libre) carte.createDiv({ cls: 'zfa-evt-survol-notes', text: libre });
 
     if (seance.refs.length) {
