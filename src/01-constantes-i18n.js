@@ -662,6 +662,8 @@ const TEXTES = {
     "Ouvrez d’abord la note d’un événement.": "Open an event note first.",
     "Ouvrez d’abord la note d’un événement ou d’une tâche.": "Open an event or task note first.",
     "Schéma copié en image (": "Diagram copied as an image (",
+    "« Copy diagram as image » fait par Ariane": "“Copy diagram as image” done by Ariane",
+    "La copie du greffon échoue toujours (Chromium refuse de relire une toile où l'on a dessiné un schéma à textes HTML) et efface les fonds blancs. Ariane la reprend : le schéma est dessiné par Obsidian tel qu'il l'affiche, forcé au mode clair, sur fond blanc avec une marge, à l'échelle réglée dans le greffon draw.io (4 pour 400 %). L'image est contrôlée (taille, fond blanc opaque, aucun rendu sombre) avant d'aller dans le presse-papiers ; collée dans Word ou PowerPoint, elle garde la taille du schéma. Les fichiers du greffon ne sont pas modifiés : coupé ici, il retrouve son propre geste.": "The plugin's copy always fails (Chromium refuses to read back a canvas holding a diagram with HTML labels) and removes white backgrounds. Ariane takes it over: the diagram is drawn by Obsidian as it shows it, forced to light mode, on a white background with a margin, at the scale set in the draw.io plugin (4 for 400%). The image is checked (size, opaque white background, no dark rendering) before going to the clipboard; pasted into Word or PowerPoint, it keeps the diagram's size. The plugin's files are not modified: turned off here, it gets its own action back.",
     ", fond blanc).": ", white background).",
     "Copie du schéma impossible : ": "Could not copy the diagram: ",
     "image illisible": "unreadable image",
@@ -2781,6 +2783,7 @@ const DEFAULT_SETTINGS = {
   assistantFilet: true,           // signaler les citations perdues par une réécriture venue d'ailleurs
   // --- Paragraphes (module « paragraphes ») ---
   // --- Notes manuscrites (module « manuscrites ») ---
+  drawioCopieAriane: true,       // « Copy diagram as image » du greffon draw.io fait par Ariane (fond blanc, mode clair)
   tempsFichiers: true,            // le travail dans un fichier non-note ouvert dans Obsidian (OnlyOffice, PDF…) compte dans les sessions
   manuscritesUrl: '',             // adresse WebDAV du dossier où la Boox dépose « onyx/ »
   manuscritesUtilisateur: '',     // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian

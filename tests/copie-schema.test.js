@@ -101,6 +101,14 @@ test('copie de schéma : le geste du greffon draw.io passe par Ariane, et lui es
     assert.deepEqual(copies[0].o, { scaleFactor: 2 }, 'collé à la taille du schéma');
     // Un fichier qui n'est pas un schéma draw.io : rien.
     assert.equal(await utils.copySvgAsPng({ path: 'image.svg' }), false);
+    // Coupé dans l'onglet Greffons liés : le greffon retrouve sa méthode ;
+    // remis, Ariane la reprend.
+    g.settings = { drawioCopieAriane: false };
+    g.appliquerCopieDrawio();
+    assert.equal(utils.copySvgAsPng(), 'origine');
+    g.settings = { drawioCopieAriane: true };
+    g.appliquerCopieDrawio();
+    assert.ok(Utils.prototype.copySvgAsPng.__ariane);
     // À la fermeture d'Ariane, le greffon retrouve sa méthode.
     for (const r of rendus) r();
     assert.equal(utils.copySvgAsPng(), 'origine');

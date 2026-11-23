@@ -869,6 +869,8 @@ const TEXTES = {
     "Ouvrez d’abord la note d’un événement.": "Open an event note first.",
     "Ouvrez d’abord la note d’un événement ou d’une tâche.": "Open an event or task note first.",
     "Schéma copié en image (": "Diagram copied as an image (",
+    "« Copy diagram as image » fait par Ariane": "“Copy diagram as image” done by Ariane",
+    "La copie du greffon échoue toujours (Chromium refuse de relire une toile où l'on a dessiné un schéma à textes HTML) et efface les fonds blancs. Ariane la reprend : le schéma est dessiné par Obsidian tel qu'il l'affiche, forcé au mode clair, sur fond blanc avec une marge, à l'échelle réglée dans le greffon draw.io (4 pour 400 %). L'image est contrôlée (taille, fond blanc opaque, aucun rendu sombre) avant d'aller dans le presse-papiers ; collée dans Word ou PowerPoint, elle garde la taille du schéma. Les fichiers du greffon ne sont pas modifiés : coupé ici, il retrouve son propre geste.": "The plugin's copy always fails (Chromium refuses to read back a canvas holding a diagram with HTML labels) and removes white backgrounds. Ariane takes it over: the diagram is drawn by Obsidian as it shows it, forced to light mode, on a white background with a margin, at the scale set in the draw.io plugin (4 for 400%). The image is checked (size, opaque white background, no dark rendering) before going to the clipboard; pasted into Word or PowerPoint, it keeps the diagram's size. The plugin's files are not modified: turned off here, it gets its own action back.",
     ", fond blanc).": ", white background).",
     "Copie du schéma impossible : ": "Could not copy the diagram: ",
     "image illisible": "unreadable image",
@@ -2988,6 +2990,7 @@ const DEFAULT_SETTINGS = {
   assistantFilet: true,           // signaler les citations perdues par une réécriture venue d'ailleurs
   // --- Paragraphes (module « paragraphes ») ---
   // --- Notes manuscrites (module « manuscrites ») ---
+  drawioCopieAriane: true,       // « Copy diagram as image » du greffon draw.io fait par Ariane (fond blanc, mode clair)
   tempsFichiers: true,            // le travail dans un fichier non-note ouvert dans Obsidian (OnlyOffice, PDF…) compte dans les sessions
   manuscritesUrl: '',             // adresse WebDAV du dossier où la Boox dépose « onyx/ »
   manuscritesUtilisateur: '',     // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
@@ -15876,29 +15879,37 @@ const avecNoteSchemas = (Base) => class extends Base {
   // Le geste « Copy diagram as image » du greffon draw.io passe par Ariane.
   // Rien n'est modifié dans ses fichiers : sa méthode est remplacée en
   // mémoire, et rendue à la fermeture d'Ariane. Refait avant chaque menu,
-  // pour suivre un greffon rechargé.
+  // pour suivre un greffon rechargé. Le réglage « drawioCopieAriane » (onglet
+  // Greffons liés) le coupe : le greffon retrouve alors sa méthode.
   installerCopieDrawio() {
-    const g = this;
-    const appliquer = () => {
-      try {
-        const dw = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins.drawio;
-        const utils = dw && dw.initter && dw.initter.utils;
-        const proto = utils && Object.getPrototypeOf(utils);
-        if (!proto || typeof proto.copySvgAsPng !== 'function' || proto.copySvgAsPng.__ariane) return;
-        const origine = proto.copySvgAsPng;
-        const remplacant = function (file) { return g.copierImageSchema(file); };
-        remplacant.__ariane = true;
-        proto.copySvgAsPng = remplacant;
-        (this._copieDrawioRendue || (this._copieDrawioRendue = [])).push(() => {
-          if (proto.copySvgAsPng === remplacant) proto.copySvgAsPng = origine;
-        });
-      } catch (e) { /* greffon draw.io absent ou changé : son geste reste le sien */ }
-    };
-    this.app.workspace.onLayoutReady(appliquer);
+    this.app.workspace.onLayoutReady(() => this.appliquerCopieDrawio());
     this.registerEvent(this.app.workspace.on('file-menu', (_m, f) => {
-      if (f && /\.drawio\.svg$/i.test(f.path || '')) appliquer();
+      if (f && /\.drawio\.svg$/i.test(f.path || '')) this.appliquerCopieDrawio();
     }));
-    this.register(() => { for (const r of (this._copieDrawioRendue || [])) r(); this._copieDrawioRendue = []; });
+    this.register(() => this._rendreCopieDrawio());
+  }
+
+  _rendreCopieDrawio() {
+    for (const r of (this._copieDrawioRendue || [])) r();
+    this._copieDrawioRendue = [];
+  }
+
+  appliquerCopieDrawio() {
+    if (this.settings && this.settings.drawioCopieAriane === false) { this._rendreCopieDrawio(); return; }
+    const g = this;
+    try {
+      const dw = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins.drawio;
+      const utils = dw && dw.initter && dw.initter.utils;
+      const proto = utils && Object.getPrototypeOf(utils);
+      if (!proto || typeof proto.copySvgAsPng !== 'function' || proto.copySvgAsPng.__ariane) return;
+      const origine = proto.copySvgAsPng;
+      const remplacant = function (file) { return g.copierImageSchema(file); };
+      remplacant.__ariane = true;
+      proto.copySvgAsPng = remplacant;
+      (this._copieDrawioRendue || (this._copieDrawioRendue = [])).push(() => {
+        if (proto.copySvgAsPng === remplacant) proto.copySvgAsPng = origine;
+      });
+    } catch (e) { /* greffon draw.io absent ou changé : son geste reste le sien */ }
   }
 
   // Agrège toutes les cartes du coffre en un graphe unique.
@@ -37692,13 +37703,20 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     this._section(c, 'draw.io');
     this._etatGreffon(c, 'drawio');
     this._aide(c, tr("L'éditeur de schémas est celui du greffon draw.io, qu'Ariane ne remplace pas. Son vocabulaire de schémas et l'export SVG se règlent dans l'onglet « Schémas draw.io »."));
+    new obsidian.Setting(c)
+      .setName(tr('« Copy diagram as image » fait par Ariane'))
+      .setDesc(tr("La copie du greffon échoue toujours (Chromium refuse de relire une toile où l'on a dessiné un schéma à textes HTML) et efface les fonds blancs. Ariane la reprend : le schéma est dessiné par Obsidian tel qu'il l'affiche, forcé au mode clair, sur fond blanc avec une marge, à l'échelle réglée dans le greffon draw.io (4 pour 400 %). L'image est contrôlée (taille, fond blanc opaque, aucun rendu sombre) avant d'aller dans le presse-papiers ; collée dans Word ou PowerPoint, elle garde la taille du schéma. Les fichiers du greffon ne sont pas modifiés : coupé ici, il retrouve son propre geste."))
+      .addToggle((t) => t.setValue(s.drawioCopieAriane !== false).onChange(async (v) => {
+        s.drawioCopieAriane = v; await maj();
+        if (this.plugin.appliquerCopieDrawio) this.plugin.appliquerCopieDrawio();
+      }));
 
     this._section(c, 'OnlyOffice');
     this._etatGreffon(c, 'onlyoffice');
     this._aide(c, tr("OnlyOffice ouvre les documents Office (Word, PowerPoint, Excel) dans Obsidian, avec son serveur de documents. Ariane lui confie ceux qu'on ouvre depuis le calendrier, une tâche ou les notes et fichiers joints d'un événement : sans lui, ils s'ouvrent dans l'application du Mac. Ses réglages (adresse du serveur, enregistrement) restent dans son propre onglet."));
     new obsidian.Setting(c)
       .setName(tr('Compter le temps passé dans ses documents'))
-      .setDesc(tr("Le travail dans un fichier ouvert dans Obsidian qui n'est pas une note (document OnlyOffice, PDF…) entre dans les sessions de travail : rattaché à une tâche, il compte dans la jauge de ses créneaux. Sur Mac, l'activité du clavier se lit auprès du système, la frappe dans OnlyOffice échappant à Obsidian."))
+      .setDesc(tr("Le travail dans un fichier ouvert dans Obsidian qui n'est pas une note (document OnlyOffice, PDF…) entre dans les sessions de travail : rattaché à une tâche, il compte dans la jauge de ses créneaux. Sur Mac, l'activité du clavier et l'application au premier plan se lisent auprès du système, la frappe dans OnlyOffice échappant à Obsidian."))
       .addToggle((t) => t.setValue(s.tempsFichiers !== false).onChange(async (v) => { s.tempsFichiers = v; await maj(); }));
 
     this._section(c, 'Templater');

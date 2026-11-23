@@ -2899,13 +2899,20 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     this._section(c, 'draw.io');
     this._etatGreffon(c, 'drawio');
     this._aide(c, tr("L'éditeur de schémas est celui du greffon draw.io, qu'Ariane ne remplace pas. Son vocabulaire de schémas et l'export SVG se règlent dans l'onglet « Schémas draw.io »."));
+    new obsidian.Setting(c)
+      .setName(tr('« Copy diagram as image » fait par Ariane'))
+      .setDesc(tr("La copie du greffon échoue toujours (Chromium refuse de relire une toile où l'on a dessiné un schéma à textes HTML) et efface les fonds blancs. Ariane la reprend : le schéma est dessiné par Obsidian tel qu'il l'affiche, forcé au mode clair, sur fond blanc avec une marge, à l'échelle réglée dans le greffon draw.io (4 pour 400 %). L'image est contrôlée (taille, fond blanc opaque, aucun rendu sombre) avant d'aller dans le presse-papiers ; collée dans Word ou PowerPoint, elle garde la taille du schéma. Les fichiers du greffon ne sont pas modifiés : coupé ici, il retrouve son propre geste."))
+      .addToggle((t) => t.setValue(s.drawioCopieAriane !== false).onChange(async (v) => {
+        s.drawioCopieAriane = v; await maj();
+        if (this.plugin.appliquerCopieDrawio) this.plugin.appliquerCopieDrawio();
+      }));
 
     this._section(c, 'OnlyOffice');
     this._etatGreffon(c, 'onlyoffice');
     this._aide(c, tr("OnlyOffice ouvre les documents Office (Word, PowerPoint, Excel) dans Obsidian, avec son serveur de documents. Ariane lui confie ceux qu'on ouvre depuis le calendrier, une tâche ou les notes et fichiers joints d'un événement : sans lui, ils s'ouvrent dans l'application du Mac. Ses réglages (adresse du serveur, enregistrement) restent dans son propre onglet."));
     new obsidian.Setting(c)
       .setName(tr('Compter le temps passé dans ses documents'))
-      .setDesc(tr("Le travail dans un fichier ouvert dans Obsidian qui n'est pas une note (document OnlyOffice, PDF…) entre dans les sessions de travail : rattaché à une tâche, il compte dans la jauge de ses créneaux. Sur Mac, l'activité du clavier se lit auprès du système, la frappe dans OnlyOffice échappant à Obsidian."))
+      .setDesc(tr("Le travail dans un fichier ouvert dans Obsidian qui n'est pas une note (document OnlyOffice, PDF…) entre dans les sessions de travail : rattaché à une tâche, il compte dans la jauge de ses créneaux. Sur Mac, l'activité du clavier et l'application au premier plan se lisent auprès du système, la frappe dans OnlyOffice échappant à Obsidian."))
       .addToggle((t) => t.setValue(s.tempsFichiers !== false).onChange(async (v) => { s.tempsFichiers = v; await maj(); }));
 
     this._section(c, 'Templater');

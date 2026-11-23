@@ -349,29 +349,37 @@ const avecNoteSchemas = (Base) => class extends Base {
   // Le geste « Copy diagram as image » du greffon draw.io passe par Ariane.
   // Rien n'est modifié dans ses fichiers : sa méthode est remplacée en
   // mémoire, et rendue à la fermeture d'Ariane. Refait avant chaque menu,
-  // pour suivre un greffon rechargé.
+  // pour suivre un greffon rechargé. Le réglage « drawioCopieAriane » (onglet
+  // Greffons liés) le coupe : le greffon retrouve alors sa méthode.
   installerCopieDrawio() {
-    const g = this;
-    const appliquer = () => {
-      try {
-        const dw = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins.drawio;
-        const utils = dw && dw.initter && dw.initter.utils;
-        const proto = utils && Object.getPrototypeOf(utils);
-        if (!proto || typeof proto.copySvgAsPng !== 'function' || proto.copySvgAsPng.__ariane) return;
-        const origine = proto.copySvgAsPng;
-        const remplacant = function (file) { return g.copierImageSchema(file); };
-        remplacant.__ariane = true;
-        proto.copySvgAsPng = remplacant;
-        (this._copieDrawioRendue || (this._copieDrawioRendue = [])).push(() => {
-          if (proto.copySvgAsPng === remplacant) proto.copySvgAsPng = origine;
-        });
-      } catch (e) { /* greffon draw.io absent ou changé : son geste reste le sien */ }
-    };
-    this.app.workspace.onLayoutReady(appliquer);
+    this.app.workspace.onLayoutReady(() => this.appliquerCopieDrawio());
     this.registerEvent(this.app.workspace.on('file-menu', (_m, f) => {
-      if (f && /\.drawio\.svg$/i.test(f.path || '')) appliquer();
+      if (f && /\.drawio\.svg$/i.test(f.path || '')) this.appliquerCopieDrawio();
     }));
-    this.register(() => { for (const r of (this._copieDrawioRendue || [])) r(); this._copieDrawioRendue = []; });
+    this.register(() => this._rendreCopieDrawio());
+  }
+
+  _rendreCopieDrawio() {
+    for (const r of (this._copieDrawioRendue || [])) r();
+    this._copieDrawioRendue = [];
+  }
+
+  appliquerCopieDrawio() {
+    if (this.settings && this.settings.drawioCopieAriane === false) { this._rendreCopieDrawio(); return; }
+    const g = this;
+    try {
+      const dw = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins.drawio;
+      const utils = dw && dw.initter && dw.initter.utils;
+      const proto = utils && Object.getPrototypeOf(utils);
+      if (!proto || typeof proto.copySvgAsPng !== 'function' || proto.copySvgAsPng.__ariane) return;
+      const origine = proto.copySvgAsPng;
+      const remplacant = function (file) { return g.copierImageSchema(file); };
+      remplacant.__ariane = true;
+      proto.copySvgAsPng = remplacant;
+      (this._copieDrawioRendue || (this._copieDrawioRendue = [])).push(() => {
+        if (proto.copySvgAsPng === remplacant) proto.copySvgAsPng = origine;
+      });
+    } catch (e) { /* greffon draw.io absent ou changé : son geste reste le sien */ }
   }
 
   // Agrège toutes les cartes du coffre en un graphe unique.
