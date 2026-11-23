@@ -953,13 +953,23 @@ class ModaleLiensConcepts extends obsidian.Modal {
 // Les notes jointes à un événement (leurs méthodes : 11k, tâches) : ce qui y
 // est joint, à ouvrir ou détacher ; puis un onglet par type de note, une
 // recherche, et un clic pour joindre. L'onglet choisi reste d'une fois à
-// l'autre.
+// l'autre. Avec `o.tache`, la même fenêtre sert une tâche (depuis un de ses
+// créneaux) : tout va dans ses « Ressources », pour tous ses créneaux.
 class ModaleNotesEvenement extends obsidian.Modal {
-  constructor(greffon, noteEv) {
+  constructor(greffon, noteEv, o) {
     super(greffon.app);
     this.g = greffon;
     this.ev = noteEv;
+    this.tache = (o && o.tache) || '';
     this.requete = '';
+  }
+
+  // Les gestes, selon la cible.
+  _jointesDe() { return this.tache ? this.g.notesJointesTache(this.tache) : this.g.notesJointesDe(this.ev); }
+  _joindre(it) { return this.tache ? this.g.joindreRessourceTache(this.tache, it) : this.g.joindreNoteEvenement(this.ev, it); }
+  _detacher(j) { return this.tache ? this.g.detacherRessourceTache(this.tache, j) : this.g.detacherNoteEvenement(this.ev, j); }
+  _deposer(fichiers) {
+    return this.tache ? this.g.ajouterRessourcesTache(this.tache, fichiers) : this.g.joindreFichiersEvenement(this.ev, fichiers);
   }
 
   // « vendredi 20 novembre 2026, 9 h 00 à 18 h 00 », d'après la note.
@@ -982,10 +992,11 @@ class ModaleNotesEvenement extends obsidian.Modal {
     const c = this.contentEl;
     const tete = c.createDiv({ cls: 'zfa-nj-evt' });
     tete.createDiv({ cls: 'zfa-nj-evt-titre', text: String(fm.Titre || [].concat(fm.aliases || [])[0] || this.ev.basename) });
-    const quand = ModaleNotesEvenement.quandLisible(fm);
+    const quand = this.tache ? this.tache + tr(', pour tous ses créneaux') : ModaleNotesEvenement.quandLisible(fm);
     if (quand) tete.createDiv({ cls: 'zfa-nj-evt-quand', text: quand });
     this.zJointes = c.createDiv({ cls: 'zfa-nj-jointes' });
-    this.onglets = this.g.ongletsNotesJointes();
+    // Une tâche ne se joint pas à une tâche : ses sous-tâches ont leur place.
+    this.onglets = this.g.ongletsNotesJointes().filter((o) => !this.tache || o.type !== 'taches');
     if (!this.onglets.some((o) => o.id === ModaleNotesEvenement.onglet)) ModaleNotesEvenement.onglet = this.onglets[0].id;
     this.zOnglets = c.createDiv({ cls: 'zfa-nj-onglets' });
     this.recherche = c.createEl('input', { type: 'search', cls: 'zfa-nj-recherche', attr: { placeholder: tr('Rechercher…') } });
@@ -994,7 +1005,7 @@ class ModaleNotesEvenement extends obsidian.Modal {
     c.createDiv({ cls: 'zfa-nj-aide', text: tr('Glissez ici des notes ou des fichiers, du coffre ou du Finder.') });
     // Tout l'intérieur de la fenêtre reçoit les dépôts.
     this.g.brancherDepotRessources(this.modalEl, null, (fichiers) => {
-      this.g.joindreFichiersEvenement(this.ev, fichiers)
+      this._deposer(fichiers)
         .catch((e) => new obsidian.Notice(tr('Échec : ') + (e && e.message ? e.message : e)))
         .then(() => this._tout());
     });
@@ -1003,7 +1014,7 @@ class ModaleNotesEvenement extends obsidian.Modal {
   }
 
   _tout() {
-    this.jointes = this.g.notesJointesDe(this.ev);
+    this.jointes = this._jointesDe();
     this._jointes();
     this._onglets();
     this._liste();
@@ -1040,10 +1051,10 @@ class ModaleNotesEvenement extends obsidian.Modal {
       t.createDiv({ cls: 'zfa-nj-titre', text: j.titre });
       if (j.sous) t.createDiv({ cls: 'zfa-nj-sous', text: j.sous });
       t.addEventListener('click', () => this._ouvrir(j.f));
-      const x = l.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': tr('Détacher de l’événement') } });
+      const x = l.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': this.tache ? tr('Détacher de la tâche') : tr('Détacher de l’événement') } });
       obsidian.setIcon(x, 'x');
       x.addEventListener('click', async () => {
-        try { await this.g.detacherNoteEvenement(this.ev, j); } catch (e) { new obsidian.Notice(tr('Échec : ') + (e && e.message ? e.message : e)); }
+        try { await this._detacher(j); } catch (e) { new obsidian.Notice(tr('Échec : ') + (e && e.message ? e.message : e)); }
         this._tout();
       });
     }
@@ -1077,13 +1088,13 @@ class ModaleNotesEvenement extends obsidian.Modal {
     }
     const MAX = 60;
     for (const it of tous.slice(0, MAX)) {
-      const l = z.createDiv({ cls: 'zfa-nj-ligne est-candidate', attr: { 'aria-label': tr('Joindre à l’événement') } });
+      const l = z.createDiv({ cls: 'zfa-nj-ligne est-candidate', attr: { 'aria-label': this.tache ? tr('Joindre à la tâche') : tr('Joindre à l’événement') } });
       this._icone(l, it.type === 'fichier' ? Ariane.iconeFichier(it.f.extension) : 'plus', '');
       const t = l.createDiv({ cls: 'zfa-nj-txt' });
       t.createDiv({ cls: 'zfa-nj-titre', text: it.titre });
       if (it.sous) t.createDiv({ cls: 'zfa-nj-sous', text: it.sous });
       l.addEventListener('click', async () => {
-        try { await this.g.joindreNoteEvenement(this.ev, it); } catch (e) { new obsidian.Notice(tr('Échec : ') + (e && e.message ? e.message : e)); }
+        try { await this._joindre(it); } catch (e) { new obsidian.Notice(tr('Échec : ') + (e && e.message ? e.message : e)); }
         this._tout();
       });
     }

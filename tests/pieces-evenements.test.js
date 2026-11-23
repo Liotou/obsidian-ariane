@@ -319,3 +319,68 @@ test('Notes jointes : la fenêtre s’ouvre, joint d’un clic, change d’ongle
     delete global.__appModale;
   }
 });
+
+test('Notes jointes d’une tâche : tout va dans ses Ressources, pour tous ses créneaux', async () => {
+  const obs = require('obsidian');
+  const proto = obs.Modal.prototype;
+  const avant = { open: proto.open, setTitle: proto.setTitle, close: proto.close };
+  proto.open = function () { this.app = this.app || global.__appModale; this.contentEl = elementFactice('div'); this.modalEl = elementFactice('div'); this.onOpen(); global.__modale = this; };
+  proto.setTitle = function (t) { this.titre = t; };
+  proto.close = function () {};
+  try {
+    const g = Object.create(Ariane.prototype);
+    const fichier = (path, mtime, ext) => ({ path, basename: path.split('/').pop().replace(/\.[^.]+$/, ''), name: path.split('/').pop(),
+      extension: ext || 'md', stat: { mtime }, parent: { path: path.slice(0, path.lastIndexOf('/')) } });
+    const tache = fichier('08 - Tâches/T076.md', 1);
+    const autreT = fichier('08 - Tâches/T077.md', 2);
+    const nm = fichier('12 - Notes manuscrites/NM-1.md', 50);
+    const pptx = fichier('94 - Pièces jointes/AG.pptx', 70, 'pptx');
+    const tous = [tache, autreT, nm, pptx];
+    const fms = new Map([['T076', { aliases: ['Préparer la présentation AG'] }], ['NM-1', { Titre: 'GT incertitude' }]]);
+    g.settings = { famillesNotes: [{ nom: 'Tâches', dossiers: ['08 - Tâches'] }, { nom: 'Notes manuscrites', dossiers: ['12 - Notes manuscrites'], icone: 'pen' }] };
+    g.ecrituresRecentes = new Map();
+    Object.defineProperty(g, 'dossierT', { value: '08 - Tâches' });
+    Object.defineProperty(g, 'dossierNE', { value: '10' });
+    g.refDeChemin = (c) => (c.startsWith('08 - Tâches/') ? c.split('/').pop().replace('.md', '') : null);
+    g.fichierDeRef = (ref) => tous.find((f) => f.basename === ref) || null;
+    g.module = () => true;
+    g.tachesPourGantt = () => [];
+    g.marquerOrigineTache = () => {};
+    g._lienVers = (f) => '[[' + (f.extension === 'md' ? f.basename : f.name) + ']]';
+    g.majTache = async (ref, champs) => { const x = fms.get(ref); for (const [k, v] of Object.entries(champs)) x[k === 'ressources' ? g.cleT(k) : k] = v; };
+    g.app = {
+      vault: { getMarkdownFiles: () => tous.filter((f) => f.extension === 'md'), getFiles: () => tous },
+      metadataCache: { getFileCache: (f) => ({ frontmatter: fms.get(f.basename) }),
+        getFirstLinkpathDest: (n) => tous.find((f) => f.basename === String(n) || f.name === String(n)) || null },
+      fileManager: { processFrontMatter: async (f, fn) => { const x = fms.get(f.basename) || {}; fn(x); fms.set(f.basename, x); } },
+    };
+    global.__appModale = g.app;
+    const cle = g.cleT('ressources');
+    g.ouvrirNotesJointesTache('T076');
+    const m = global.__modale;
+    const texte = m.contentEl.texteTotal();
+    assert.match(texte, /Préparer la présentation AG \| T076, pour tous ses créneaux/);
+    // Pas d'onglet des tâches : une tâche ne se joint pas à une tâche.
+    assert.ok(!m.onglets.some((o) => o.type === 'taches'));
+    assert.deepEqual(m.onglets.map((o) => o.id), ['famille:Notes manuscrites', 'autres', 'fichiers']);
+    // Un clic joint la note manuscrite ; un dépôt, le PowerPoint.
+    const ligne = m.contentEl.tout().find((x) => x.classes.has('est-candidate'));
+    await ligne.ecoutes.click();
+    assert.deepEqual(fms.get('T076')[cle], ['[[NM-1]]']);
+    await m._deposer([pptx]);
+    assert.deepEqual(fms.get('T076')[cle], ['[[NM-1]]', '[[AG.pptx]]']);
+    const jointes = g.notesJointesTache('T076');
+    assert.deepEqual(jointes.map((j) => j.type + ':' + j.titre + ':' + j.icone), ['note:GT incertitude:pen', 'fichier:AG.pptx:presentation']);
+    // Détacher le PowerPoint : seule la note reste.
+    await g.detacherRessourceTache('T076', jointes[1]);
+    assert.deepEqual(fms.get('T076')[cle], ['[[NM-1]]']);
+    // Depuis la carte : le lien brut, sans fichier résolu, se retire aussi.
+    fms.get('T076')[cle] = ['[[NM-1]]', '[[Introuvable.docx]]'];
+    await g.detacherRessourceTache('T076', { f: null, lien: '[[Introuvable.docx]]' });
+    assert.deepEqual(fms.get('T076')[cle], ['[[NM-1]]']);
+  } finally {
+    Object.assign(proto, avant);
+    delete global.__modale;
+    delete global.__appModale;
+  }
+});

@@ -2852,7 +2852,7 @@ const avecTaches = (Base) => class extends Base {
           const q = Ariane.quandDeNoteEvenement(m).slice(0, 10).split('-').reverse().join('/');
           libelle = (m.Titre || libelle) + (q ? ', ' + q : '');
         }
-        out.push({ icone, genre, libelle, f, close });
+        out.push({ icone, genre, libelle, f, close, concept, lien: String(brut) });
       }
     };
     ajouter('source', 'book-marked', tr('Source'));
@@ -3333,8 +3333,17 @@ const avecTaches = (Base) => class extends Base {
   ouvrirNotesJointesActive() {
     const f = this.app.workspace.getActiveFile();
     const fm = f && (this.app.metadataCache.getFileCache(f) || {}).frontmatter;
-    if (!f || !Ariane.idEvenementDe(fm)) { new obsidian.Notice(tr('Ouvrez d’abord la note d’un événement.')); return; }
+    const ref = f ? this.refDeChemin(f.path) : '';
+    if (ref) { this.ouvrirNotesJointesTache(ref); return; }
+    if (!f || !Ariane.idEvenementDe(fm)) { new obsidian.Notice(tr('Ouvrez d’abord la note d’un événement ou d’une tâche.')); return; }
     this.ouvrirNotesJointes(f);
+  }
+
+  // La même fenêtre pour une tâche (depuis un de ses créneaux) : ce qu'on y
+  // joint va dans ses « Ressources », et vaut donc pour tous ses créneaux.
+  ouvrirNotesJointesTache(ref) {
+    const f = ref ? this.fichierDeRef(ref) : null;
+    if (f) new ModaleNotesEvenement(this, f, { tache: ref }).open();
   }
 
   // Les onglets : une famille par type de note, sauf celle des notes
@@ -3486,6 +3495,45 @@ const avecTaches = (Base) => class extends Base {
       });
       if (reste.length) x['Événement'] = reste; else delete x['Événement'];
     });
+    return true;
+  }
+
+  // Ce qui est joint à une tâche : ses « Ressources », notes et fichiers.
+  notesJointesTache(ref) {
+    const note = this.fichierDeRef(ref);
+    if (!note) return [];
+    const fm = (this.app.metadataCache.getFileCache(note) || {}).frontmatter || {};
+    const out = [];
+    for (const lien of [].concat(this._lireT(fm, 'ressources') || []).map(String).filter(Boolean)) {
+      const f = this._cibleLien(lien, note.path);
+      if (!f || f.path === note.path) continue;
+      if (f.extension !== 'md') {
+        out.push({ type: 'fichier', f, lien, titre: f.name, sous: f.parent && f.parent.path !== '/' ? f.parent.path : '', icone: Ariane.iconeFichier(f.extension), couleur: '' });
+        continue;
+      }
+      const fmN = (this.app.metadataCache.getFileCache(f) || {}).frontmatter;
+      const r = this.refDeChemin(f.path);
+      const fam = r ? null : this.familleDuChemin(f.path, f.basename);
+      out.push({ type: 'note', f, lien, titre: this._titreNote(f, fmN), sous: r || (fam ? fam.nom : ''),
+        icone: r ? 'square-check' : ((fam && fam.icone) || 'file-text'), couleur: fam ? fam.couleur : '' });
+    }
+    return out;
+  }
+
+  async joindreRessourceTache(ref, it) {
+    return this.ajouterRessourcesTache(ref, [it.f]);
+  }
+
+  async detacherRessourceTache(ref, j) {
+    const note = this.fichierDeRef(ref);
+    if (!note) return false;
+    const fm = (this.app.metadataCache.getFileCache(note) || {}).frontmatter || {};
+    const reste = [].concat(this._lireT(fm, 'ressources') || []).map(String).filter((l) => {
+      const c = this._cibleLien(l, note.path);
+      const cible = j.f && j.f.path;
+      return c && cible ? c.path !== cible : l !== j.lien;
+    });
+    await this.majTache(ref, { ressources: reste });
     return true;
   }
 

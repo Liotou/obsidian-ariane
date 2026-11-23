@@ -285,7 +285,7 @@ class Ariane extends composer(obsidian.Plugin,
     this.addCommand({
       id: 'notes-jointes-evenement',
       module: 'taches',
-      name: tr('Événement : notes jointes…'),
+      name: tr('Notes et fichiers joints (événement ou tâche)…'),
       icon: 'link',
       callback: () => this.ouvrirNotesJointesActive(),
     });

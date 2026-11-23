@@ -350,20 +350,7 @@ class MoteurCalendrier extends MoteurVue {
           .catch(() => { if (e.id) this._ouvrirEvenement(e.id); });
       });
     }
-    // Une ligne jointe se retire d'une croix, à gauche : au survol, l'icône
-    // devient croix. Le titre, lui, ouvre toujours.
-    const retirable = (l, libelle, faire) => {
-      l.addClass('est-retirable');
-      const x = l.createSpan({ cls: 'zfa-evt-survol-retirer', attr: { 'aria-label': libelle } });
-      obsidian.setIcon(x, 'x');
-      l.prepend(x);
-      x.addEventListener('click', async (ev) => {
-        ev.stopPropagation();
-        try { await faire(); l.remove(); } catch (err) {
-          new obsidian.Notice(tr('Échec : ') + (err && err.message ? err.message : err));
-        }
-      });
-    };
+    const retirable = (l, libelle, faire) => this._retirableCarte(l, libelle, faire);
     // Les tâches associées à cet événement : un clic ouvre la tâche. Les
     // closes se replient à part, sous « N terminées ».
     const liees = [];
@@ -477,6 +464,21 @@ class MoteurCalendrier extends MoteurVue {
   // tout ou porte un commentaire (que le bloc ne montre jamais) : intitulé
   // entier, horaire, propriétés, commentaire et sous-tâches de la séance,
   // qui s'y cochent. Rien pendant un geste.
+  // Une ligne jointe se retire d'une croix, à gauche : au survol, l'icône
+  // devient croix. Le titre, lui, ouvre toujours.
+  _retirableCarte(l, libelle, faire) {
+    l.addClass('est-retirable');
+    const x = l.createSpan({ cls: 'zfa-evt-survol-retirer', attr: { 'aria-label': libelle } });
+    obsidian.setIcon(x, 'x');
+    l.prepend(x);
+    x.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      try { await faire(); l.remove(); } catch (err) {
+        new obsidian.Notice(tr('Échec : ') + (err && err.message ? err.message : err));
+      }
+    });
+  }
+
   _montrerCarteCreneau(el, t, ev, o) {
     if (this._gesteCal) return;
     clearTimeout(this._carteMinuterie);
@@ -532,6 +534,9 @@ class MoteurCalendrier extends MoteurVue {
       const tx = ligne(a.icone, a.libelle);
       tx.parentElement.setAttr('title', a.genre);
       if (a.close) { tx.parentElement.addClass('est-tache-close'); closesLiens.push(tx.parentElement); }
+      if (a.concept === 'ressources' && g.detacherRessourceTache) {
+        this._retirableCarte(tx.parentElement, tr('Détacher de la tâche'), () => g.detacherRessourceTache(t.ref, a));
+      }
       if (!a.f) continue;
       tx.parentElement.addClass('est-lien');
       tx.addEventListener('click', (e) => {
@@ -579,6 +584,7 @@ class MoteurCalendrier extends MoteurVue {
       bt.addEventListener('click', (e) => { e.stopPropagation(); this._cacherCarteActivite(); faire(e); });
     };
     action('file-text', tr('Ouvrir'), (e) => this.ouvrir(t.ref));
+    if (g.ouvrirNotesJointesTache) action('link', tr('Notes jointes'), () => g.ouvrirNotesJointesTache(t.ref));
     action('list-checks', tr('Sous-tâches de la séance…'), () => this._ouvrirSeance(t, ev));
     action('message-square', tr('Commentaire'), () => this._ouvrirCommentaire(t, ev));
 
@@ -1734,6 +1740,11 @@ class MoteurCalendrier extends MoteurVue {
         .onClick(() => this._ouvrirCommentaire(t, ev)));
       m.addItem((i) => i.setTitle(tr('Sous-tâches de la séance…')).setIcon('list-checks')
         .onClick(() => this._ouvrirSeance(t, ev)));
+      // Joint à la tâche : vaut pour tous ses créneaux.
+      if (this.greffon.ouvrirNotesJointesTache) {
+        m.addItem((i) => i.setTitle(tr('Notes jointes…')).setIcon('link')
+          .onClick(() => this.greffon.ouvrirNotesJointesTache(t.ref)));
+      }
       const blocMenu = e.target && e.target.closest ? e.target.closest('.zfa-cal-bloc') : null;
       if (blocMenu && this.mode === 'semaine') {
         m.addItem((i) => i.setTitle(tr('Dupliquer ce créneau')).setIcon('copy-plus')
