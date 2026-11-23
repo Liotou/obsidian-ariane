@@ -122,5 +122,8 @@ test('règles d\'Ariane : Obsidian hors note, organisation ; draw.io, travail su
   const cat = (app, titre) => Ariane.classerActivite({ app, titre, url: '' }, regles).categorie;
   assert.equal(cat('Obsidian', 'Tâches - Obsidian Vault - Obsidian 1.14.4'), 'Organisation');
   assert.equal(cat('Obsidian', 'FS001 - Rivière.drawio.svg - Obsidian Vault - Obsidian 1.14.4'), 'Travail sur les notes');
+  assert.equal(cat('Obsidian', 'AG-2026_bilan-perspectives_WP1.pptx - Obsidian Vault - Obsidian 1.15.1'), 'Travail sur les notes', 'PowerPoint dans OnlyOffice');
+  assert.equal(cat('Obsidian', 'Note pédagogique - Session 4 - FR.docx - Obsidian Vault - Obsidian 1.1'), 'Travail sur les notes');
+  assert.equal(cat('Obsidian', 'Tâches.base - Obsidian Vault - Obsidian 1.15.1'), 'Organisation');
   assert.equal(Ariane.classerActivite({ app: 'draw.io', titre: 'x.drawio', url: '' }, regles), undefined, 'draw.io hors d\'Obsidian : vos règles décident');
 });

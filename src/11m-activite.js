@@ -198,13 +198,15 @@ const avecActivite = (Base) => class extends Base {
   // Les règles d'Ariane, avant celles de Monsieur : le temps passé dans
   // Obsidian hors d'une note (les sessions d'Ariane comptent les notes)
   // est de l'organisation (bases, calendrier, frise, chronologie), sauf le
-  // dessin dans draw.io, qui est du travail sur les notes. `categoriesIA`
-  // donne sa couleur à « Organisation » si elle y figure.
+  // dessin dans draw.io et un document ouvert dans Obsidian (PowerPoint ou
+  // Word dans OnlyOffice, PDF…), qui sont du travail sur les notes : la
+  // fenêtre porte alors le nom du fichier. `categoriesIA` donne sa couleur
+  // à « Organisation » si elle y figure.
   static reglesIntegrees(categoriesIA) {
     const orga = (categoriesIA || []).find((c) => /^organisation$/i.test(c.nom));
     return [
       { categorie: Ariane.CATEGORIE_NOTES, couleur: 'var(--interactive-accent)', ignorer: false,
-        motifs: [{ re: /^obsidian\n[^\n]*(\.drawio|draw\.io)/i }] },
+        motifs: [{ re: /^obsidian\n[^\n]*(\.drawio|draw\.io|\.(pptx?|docx?|xlsx?|od[tpsg]|pdf|rtf|csv|epub)\b)/i }] },
       { categorie: orga ? orga.nom : 'Organisation', couleur: (orga && orga.couleur) || '#7c5cbf', ignorer: false,
         motifs: [{ champ: 'app', re: /^obsidian$/i }] },
     ];

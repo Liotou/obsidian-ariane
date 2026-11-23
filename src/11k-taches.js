@@ -5170,14 +5170,44 @@ const avecTaches = (Base) => class extends Base {
     } catch (e) { this._sondeIdle = false; }
   }
 
+  // L'application au premier plan selon macOS (lsappinfo) : Obsidian ?
+  // true ou false, null si illisible.
+  static obsidianAuPremierPlan(sortie) {
+    const m = /bundleID\s*=\s*"([^"]*)"/i.exec(String(sortie || ''));
+    return m ? /^md\.obsidian$/i.test(m[1]) : null;
+  }
+
+  // Lu pour le battement suivant, comme l'inactivité ; sur Mac seulement.
+  _sonderPremierPlan() {
+    if (this._sondePremierPlan || surMobile() || !obsidian.Platform.isMacOS) return;
+    this._sondePremierPlan = true;
+    try {
+      require('child_process').execFile('/bin/sh', ['-c', 'lsappinfo info -only bundleid "$(lsappinfo front)"'], { timeout: 3000 }, (err, sortie) => {
+        this._sondePremierPlan = false;
+        const ok = err ? null : Ariane.obsidianAuPremierPlan(sortie);
+        this._premierPlan = ok == null ? null : { ok, t: Date.now() };
+      });
+    } catch (e) { this._sondePremierPlan = false; }
+  }
+
   // La fenêtre portant la note active a-t-elle le focus ? On interroge son
   // propre document : chaque fenêtre détachée a le sien.
+  //  Un fichier ouvert dans sa propre page (OnlyOffice, dans un <webview>)
+  //  prend le focus à ce document : hasFocus() répond non pendant toute la
+  //  frappe. Quand cette page appartient à la feuille active, c'est macOS
+  //  qui dit si Obsidian est encore devant ; faute de réponse, on le suppose.
   fenetreNoteActive() {
     const feuille = this.app.workspace.activeLeaf;
     const c = feuille && feuille.view && feuille.view.containerEl;
     const doc = (c && c.ownerDocument) || document;
     try {
-      return typeof doc.hasFocus === 'function' ? doc.hasFocus() : true;
+      if (typeof doc.hasFocus !== 'function' || doc.hasFocus()) return true;
+      const a = doc.activeElement;
+      if (!c || !a || !/^(webview|iframe)$/i.test(a.tagName || '') || !c.contains(a)) return false;
+      if (surMobile() || !obsidian.Platform.isMacOS) return true;
+      this._sonderPremierPlan();
+      const p = this._premierPlan;
+      return !p || Date.now() - p.t > 20000 ? true : p.ok;
     } catch (e) {
       return true;
     }
