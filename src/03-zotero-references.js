@@ -26,6 +26,26 @@ function normaliserConjAuteurs(s) {
   return out;
 }
 
+// Les pages d'une citation, lues après l'année : « , p. 345 », « pp. 12-14 »,
+// « p. 7-15 » (tiret court ou long), « p. 7 et 15 », « p. 7, 15, 20-22 »,
+// « p. 7 sq. », « p. xii-xv » (chiffres romains), « : 7-15 ». Le « p. » doit
+// commencer un mot : celui de « chap. 3 » n'est pas une page. Rend les pages
+// telles qu'écrites (tirets ramenés à « - »), ou ''.
+function pagesDeReference(reste) {
+  const s = String(reste || '');
+  const num = '(?:\\d+[a-z]?|[ivxlcdm]+)(?![\\p{L}\\d\'’])';
+  const plage = num + '(?:\\s*[-–—]\\s*' + num + ')?';
+  const suite = plage + '(?:\\s*(?:,|\\bet\\b|\\band\\b|&)\\s*' + plage + ')*';
+  const suivantes = '(?:\\s*(?:sqq?\\.?|et\\s+suiv(?:\\.|antes)?|ff?\\.))?';
+  const m = new RegExp('(?:(?<![\\p{L}])pp?(?:\\.\\s*|\\s*(?=\\d))|^\\s*:\\s*)(' + suite + suivantes + ')', 'iu').exec(s);
+  if (!m) return '';
+  return m[1].trim()
+    .replace(/\s*[-–—]\s*/g, '-')
+    .replace(/\s*,\s*/g, ', ')
+    .replace(/\s+(et|and|&)\s+/gi, ' $1 ')
+    .replace(/\s+/g, ' ');
+}
+
 // Analyse "Auteur(s), Année" -> { nom, auteurs[], annee, annee4, premierAuteur }.
 // L'année peut porter un suffixe de désambiguïsation (2005a, 2005b) propre à la
 // bibliographie de la source : on le conserve pour ne pas fusionner des
@@ -51,11 +71,7 @@ function parseNomReference(nom, cfg) {
       .map((a) => a.trim().replace(/^(?:&|and|et)\s+/i, ''))
       .filter((a) => a.length > 0);
   }
-  // Page éventuelle après l'année : « , p. 345 », « pp. 12-14 ».
-  let page = '';
-  const restePage = nom.slice(mc.index + mc[0].length);
-  const mp = restePage.match(/pp?\.?\s*([0-9]+(?:\s*[-–—]\s*[0-9]+)?)/i);
-  if (mp) page = mp[1].replace(/\s*[-–—]\s*/, '-').trim();
+  const page = pagesDeReference(nom.slice(mc.index + mc[0].length));
   return {
     nom: normaliserConjAuteurs(`${auteurComplet}, ${annee}`),
     auteurComplet,
