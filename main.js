@@ -869,6 +869,11 @@ const TEXTES = {
     "Ouvrez d’abord la note d’un événement.": "Open an event note first.",
     "Ouvrez d’abord la note d’un événement ou d’une tâche.": "Open an event or task note first.",
     "Schéma copié en image (": "Diagram copied as an image (",
+    " éléments joints à ": " items attached to ",
+    " élément joint à ": " item attached to ",
+    "l’événement": "the event",
+    "Créneau": "Time slot",
+    "Joindre à ": "Attach to ",
     "« Copy diagram as image » fait par Ariane": "“Copy diagram as image” done by Ariane",
     "La copie du greffon échoue toujours (Chromium refuse de relire une toile où l'on a dessiné un schéma à textes HTML) et efface les fonds blancs. Ariane la reprend : le schéma est dessiné par Obsidian tel qu'il l'affiche, forcé au mode clair, sur fond blanc avec une marge, à l'échelle réglée dans le greffon draw.io (4 pour 400 %). L'image est contrôlée (taille, fond blanc opaque, aucun rendu sombre) avant d'aller dans le presse-papiers ; collée dans Word ou PowerPoint, elle garde la taille du schéma. Les fichiers du greffon ne sont pas modifiés : coupé ici, il retrouve son propre geste.": "The plugin's copy always fails (Chromium refuses to read back a canvas holding a diagram with HTML labels) and removes white backgrounds. Ariane takes it over: the diagram is drawn by Obsidian as it shows it, forced to light mode, on a white background with a margin, at the scale set in the draw.io plugin (4 for 400%). The image is checked (size, opaque white background, no dark rendering) before going to the clipboard; pasted into Word or PowerPoint, it keeps the diagram's size. The plugin's files are not modified: turned off here, it gets its own action back.",
     ", fond blanc).": ", white background).",
@@ -47768,6 +47773,8 @@ class MoteurCalendrier extends MoteurVue {
     // celles de l'activité ; on peut y entrer pour suivre un lien.
     el.addEventListener('mouseenter', () => this._montrerCarteEvenement(el, e));
     el.addEventListener('mouseleave', () => this._cacherCarteDiffere());
+    // On y lâche des notes ou des fichiers : ils lui sont joints.
+    if (e.id) this._brancherDepotJoint(el, { genre: 'evt', e });
   }
 
   _montrerCarteEvenement(el, e) {
@@ -48948,6 +48955,8 @@ class MoteurCalendrier extends MoteurVue {
     carte.style.setProperty('--zfa-cal-coul', this.couleurTache(t));
     carte.dataset.ref = t.ref;
     if (ev.source === 'creneau') carte.dataset.brut = ev.brut;
+    // Une note ou un fichier lâché sur un créneau va dans les Ressources de la tâche.
+    if (ev.source === 'creneau') this._brancherDepotJoint(carte, { genre: 'creneau', t });
 
     const fini = t.statut === 'terminée' || t.terminee === true;
     if (fini) carte.addClass('est-terminee');
@@ -49521,6 +49530,128 @@ class MoteurCalendrier extends MoteurVue {
   _oterApercuDepot() {
     clearTimeout(this._apercuDepotMinuterie);
     if (this._apercuDepotEl) { this._apercuDepotEl.remove(); this._apercuDepotEl = null; }
+  }
+
+  // ── joindre par dépôt ──
+  //  Une note ou un fichier (du coffre, d'une base, du Finder) lâché sur un
+  //  créneau de tâche va dans les Ressources de la tâche, donc dans tous ses
+  //  créneaux ; lâché sur un événement, il lui est joint comme depuis la
+  //  fenêtre « Notes et fichiers joints ». Une tâche lâchée sur un créneau ou
+  //  un événement y reçoit d'abord un créneau, comme partout ailleurs ; la
+  //  touche réglée pour le glisser des citations (dropToucheStyle) fait
+  //  alterner, à chaque appui pendant le glisser, avec « joindre ». Une
+  //  étiquette suit le curseur et dit le geste en cours. Le déplacement d'un
+  //  créneau ou d'un jalon du calendrier (text/x-ariane-cal) n'est pas
+  //  concerné.
+  static modeDepotJoint(estTache, inverse) {
+    return estTache && !inverse ? 'creneau' : 'joindre';
+  }
+
+  // Ce qu'on glisse, retenu pour tout le glisser : { cle, ref (tâche) }.
+  _glisseJoint(de) {
+    const dm = this.app.dragManager && this.app.dragManager.draggable;
+    const cle = dm || 'externe';
+    const maintenant = Date.now();
+    let s = this._depotJoint;
+    if (!s || s.cle !== cle || maintenant - s.vu > 1500) {
+      s = this._depotJoint = { cle, ref: this._refDepuisDrop(de.dataTransfer), inverse: false, touche: false };
+    }
+    s.vu = maintenant;
+    return s;
+  }
+
+  _brancherDepotJoint(el, cible) {
+    const g = this.greffon;
+    const types = (de) => Array.from((de.dataTransfer && de.dataTransfer.types) || []);
+    const accepte = (de) => !types(de).includes('text/x-ariane-cal')
+      && (!!(this.app.dragManager && this.app.dragManager.draggable) || types(de).includes('Files') || types(de).includes('text/plain'));
+    const propre = () => (cible.genre === 'creneau' ? cible.t.ref : '');
+    el.addEventListener('dragover', (de) => {
+      if (!accepte(de)) return;
+      const s = this._glisseJoint(de);
+      const estTache = !!s.ref && s.ref !== propre();
+      if (s.ref && s.ref === propre()) return;
+      // La touche, relevée à chaque survol : un appui fait alterner.
+      const prop = Ariane.toucheStyleGlisser(g.settings.dropToucheStyle).prop;
+      const t = !!de[prop];
+      if (t && !s.touche) s.inverse = !s.inverse;
+      s.touche = t;
+      const mode = MoteurCalendrier.modeDepotJoint(estTache, s.inverse);
+      this._montrerModeJoint(el, de, cible, estTache, mode);
+      if (mode === 'creneau') { el.removeClass('zfa-cal-depot-joint'); return; }
+      de.preventDefault(); de.stopPropagation();
+      if (de.dataTransfer) de.dataTransfer.dropEffect = 'copy';
+      this._oterApercuDepot();
+      el.addClass('zfa-cal-depot-joint');
+    });
+    el.addEventListener('dragleave', () => el.removeClass('zfa-cal-depot-joint'));
+    el.addEventListener('drop', (de) => {
+      el.removeClass('zfa-cal-depot-joint');
+      if (!accepte(de)) return;
+      const s = this._glisseJoint(de);
+      const ref = s.ref || this._refDepuisDrop(de.dataTransfer);
+      this._oterModeJoint();
+      this._depotJoint = null;
+      if (ref && ref === propre()) return;
+      if (MoteurCalendrier.modeDepotJoint(!!ref, s.inverse) === 'creneau') return;
+      de.preventDefault(); de.stopPropagation();
+      this._oterApercuDepot();
+      this._joindreDepot(de, cible, ref).catch((err) => {
+        new obsidian.Notice(tr('Ajout impossible : ') + (err && err.message ? err.message : err));
+      });
+    });
+  }
+
+  async _joindreDepot(de, cible, ref) {
+    const g = this.greffon;
+    let fichiers = await g._fichiersDuDepot(de, cible.genre === 'creneau' ? cible.t.ref : '');
+    if (!fichiers.length && ref) { const f = g.fichierDeRef(ref); if (f) fichiers = [f]; }
+    if (cible.genre === 'creneau') {
+      const propre = g.fichierDeRef(cible.t.ref);
+      fichiers = fichiers.filter((f) => !propre || f.path !== propre.path);
+      if (!fichiers.length) return;
+      await g.ajouterRessourcesTache(cible.t.ref, fichiers);
+    } else {
+      if (!fichiers.length) return;
+      const note = await g.noteEvenementAJour(cible.e);
+      if (!note) return;
+      const n = await g.joindreFichiersEvenement(note, fichiers);
+      if (n) new obsidian.Notice(n + (n > 1 ? tr(' éléments joints à ') : tr(' élément joint à ')) + (cible.e.titre || note.basename) + '.');
+    }
+    this.dessiner();
+  }
+
+  // L'étiquette du geste, près du curseur : « Créneau » ou « Joindre à … »,
+  // et la touche qui fait alterner quand c'est une tâche.
+  _montrerModeJoint(el, de, cible, estTache, mode) {
+    const doc = el.ownerDocument;
+    const nom = cible.genre === 'creneau' ? cible.t.ref : tr('l’événement');
+    const cle = [estTache, nom].join('|');
+    let b = this._etiquetteJoint;
+    if (!b || b.ownerDocument !== doc || b.dataset.cle !== cle) {
+      if (b) b.remove();
+      b = this._etiquetteJoint = doc.body.createDiv({ cls: 'zfa-drop-style zfa-drop-joint' });
+      b.dataset.cle = cle;
+      if (estTache) b.createSpan({ cls: 'zfa-drop-style-choix est-parenthese', text: tr('Créneau') });
+      b.createSpan({ cls: 'zfa-drop-style-choix est-narratif', text: tr('Joindre à ') + nom });
+      if (estTache) {
+        b.createSpan({ cls: 'zfa-drop-style-aide',
+          text: tr(Ariane.toucheStyleGlisser(this.greffon.settings.dropToucheStyle).nom) + tr(' : changer') });
+      }
+      b._largeur = 0;
+    }
+    b.toggleClass('est-narratif', mode === 'joindre');
+    if (!b._largeur) b._largeur = b.offsetWidth || 200;
+    const win = doc.defaultView || this._win();
+    b.style.left = Math.max(4, Math.min(de.clientX + 16, win.innerWidth - b._largeur - 8)) + 'px';
+    b.style.top = (de.clientY + 20) + 'px';
+    clearTimeout(this._etiquetteJointMinuterie);
+    this._etiquetteJointMinuterie = setTimeout(() => this._oterModeJoint(), 250);
+  }
+
+  _oterModeJoint() {
+    clearTimeout(this._etiquetteJointMinuterie);
+    if (this._etiquetteJoint) { this._etiquetteJoint.remove(); this._etiquetteJoint = null; }
   }
 
   async _dropExterne(ev, jourISO, mode) {
@@ -50269,6 +50400,7 @@ class MoteurCalendrier extends MoteurVue {
       p.title = t.ref + ' ' + (t.intitule || '') + '\n'
         + ev.debut.slice(11, 16) + ' → ' + ev.fin.slice(11, 16);
       this._brancherOuvertureCarte(p, t, ev);
+      this._brancherDepotJoint(p, { genre: 'creneau', t });
       p.setAttribute('draggable', 'true');
       p.addEventListener('dragstart', (de) => {
         de.dataTransfer.setData('text/x-ariane-cal', JSON.stringify({ ref: t.ref, jour, brut: ev.brut }));
