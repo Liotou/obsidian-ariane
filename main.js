@@ -4939,10 +4939,12 @@ function analyserCarte(data, vocab, sidecar) {
  * elle laisse une pastille portant le nombre de références.
  * ------------------------------------------------------------------------ */
 
-// Un groupe entre parenthèses fait de liens internes séparés par « ; ».
-// La parenthèse ne doit contenir aucune parenthèse imbriquée, ce qui écarte
-// les incises ordinaires du texte.
-const ZFA_RE_CITATION = /\((\s*\[\[[^[\]\n]+\]\](?:\s*;\s*\[\[[^[\]\n]+\]\])*\s*)\)/g;
+// Un groupe entre parenthèses fait de liens internes séparés par « ; », ou
+// par « , » : c'est ainsi qu'Ariane écrit plusieurs pages d'un même ouvrage
+// (« [[A|Canonne, 2025, p. 47]], [[B|p. 48]] »). La parenthèse ne doit
+// contenir aucune parenthèse imbriquée, ce qui écarte les incises ordinaires
+// du texte.
+const ZFA_RE_CITATION = /\((\s*\[\[[^[\]\n]+\]\](?:\s*[;,]\s*\[\[[^[\]\n]+\]\])*\s*)\)/g;
 
 function citationsDuTexte(texte) {
   const out = [];
@@ -11774,7 +11776,8 @@ const avecNoteAtomes = (Base) => class extends Base {
         }
         if (suivant.nodeType === Node.TEXT_NODE) {
           const t = suivant.nodeValue;
-          if (/^\s*;\s*$/.test(t)) { j++; continue; }
+          // « ; » entre ouvrages, « , » entre pages d'un même ouvrage.
+          if (/^\s*[;,]\s*$/.test(t)) { j++; continue; }
           if (t.startsWith(')')) { ferme = suivant; break; }
         }
         break;
@@ -60808,6 +60811,7 @@ module.exports._test = {
   nomCompletAuteur,
   appliquerModele,
   parseNomReference,
+  citationsDuTexte,
   parseAuteurSeul,
   compilerProfils,
   extraireBlocs,

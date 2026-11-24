@@ -164,6 +164,7 @@ module.exports._test = {
   nomCompletAuteur,
   appliquerModele,
   parseNomReference,
+  citationsDuTexte,
   parseAuteurSeul,
   compilerProfils,
   extraireBlocs,

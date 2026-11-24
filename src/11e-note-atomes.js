@@ -1442,7 +1442,8 @@ const avecNoteAtomes = (Base) => class extends Base {
         }
         if (suivant.nodeType === Node.TEXT_NODE) {
           const t = suivant.nodeValue;
-          if (/^\s*;\s*$/.test(t)) { j++; continue; }
+          // « ; » entre ouvrages, « , » entre pages d'un même ouvrage.
+          if (/^\s*[;,]\s*$/.test(t)) { j++; continue; }
           if (t.startsWith(')')) { ferme = suivant; break; }
         }
         break;
