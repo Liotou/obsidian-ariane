@@ -781,3 +781,11 @@ test('barresJourEntier : une barre par événement sur tous ses jours, lignes pa
   assert.equal(vu['Hors bande'], undefined);
   assert.deepEqual(occupe, [2, 0, 0, 1, 2, 1, 1]);
 });
+
+test('blocs parallèles : marges aux bords du jour, 4 px entre deux blocs', () => {
+  const { MoteurCalendrier } = require('./obsidian-factice.js')._test;
+  assert.deepEqual(MoteurCalendrier.placeBlocParallele(0, 1, 16, 6, 4), { left: '16px', width: 'calc((100% - 22px) / 1)' });
+  assert.deepEqual(MoteurCalendrier.placeBlocParallele(0, 2, 16, 6, 4), { left: '16px', width: 'calc((100% - 26px) / 2)' });
+  assert.deepEqual(MoteurCalendrier.placeBlocParallele(1, 2, 16, 6, 4),
+    { left: 'calc(16px + 1 * ((100% - 26px) / 2 + 4px))', width: 'calc((100% - 26px) / 2)' });
+});

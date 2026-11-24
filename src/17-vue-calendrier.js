@@ -2053,6 +2053,19 @@ class MoteurCalendrier extends MoteurVue {
     if (this._apercuDepotEl) { this._apercuDepotEl.remove(); this._apercuDepotEl = null; }
   }
 
+  // La place d'un bloc parmi `n` blocs parallèles (colonne `col`) : marges
+  // `gauche` et `droite` aux bords du jour seulement, `ecart` entre deux
+  // blocs. Rend { left, width } en CSS.
+  static placeBlocParallele(col, n, gauche, droite, ecart) {
+    const nb = Math.max(1, n || 1);
+    const reste = gauche + droite + (nb - 1) * ecart;
+    const part = '(100% - ' + reste + 'px) / ' + nb;
+    return {
+      left: col ? 'calc(' + gauche + 'px + ' + col + ' * (' + part + ' + ' + ecart + 'px))' : gauche + 'px',
+      width: 'calc(' + part + ')',
+    };
+  }
+
   // ── joindre par dépôt ──
   //  Une note ou un fichier (du coffre, d'une base, du Finder) lâché sur un
   //  créneau de tâche va dans les Ressources de la tâche, donc dans tous ses
@@ -3393,11 +3406,13 @@ class MoteurCalendrier extends MoteurVue {
         }
         bloc.style.top = Math.max(0, y0) + 'px';
         bloc.style.height = haut + 'px';
-        // Retrait (6 px de chaque côté) : les blocs ne touchent pas les filets
-        // de colonne, comme dans obsidian-day-planner — et il reste de l'air
-        // entre deux colonnes pour que les courbes de lignée respirent.
-        bloc.style.left = 'calc(' + (lay[k].col / lay[k].ncols * 100) + '% + ' + mg + 'px)';
-        bloc.style.width = 'calc(' + (100 / lay[k].ncols) + '% - ' + (mg + 6) + 'px)';
+        // Les retraits ne valent qu'aux bords du jour : à gauche la marge du
+        // rail du réel, à droite 6 px, pour ne pas toucher les filets. Entre
+        // deux blocs parallèles, seulement 4 px : appliqués à chaque
+        // sous-colonne, ils laissaient plus de 20 px de vide.
+        const pos = MoteurCalendrier.placeBlocParallele(lay[k].col, lay[k].ncols, mg, 6, 4);
+        bloc.style.left = pos.left;
+        bloc.style.width = pos.width;
         if (y0 < 0) bloc.classList.add('zfa-cal-bloc-tronque-haut');
         if (y1 > hauteurInner) bloc.classList.add('zfa-cal-bloc-tronque-bas');
       });
