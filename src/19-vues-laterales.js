@@ -545,6 +545,16 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
       () => this.plugin.majSuggestions(true, true));
     bouton('refresh-cw', tr('Rafraîchir les suggestions (sans modèle de langue)'),
       () => this.plugin.majSuggestions(false, true));
+    // Les notes déjà présentes dans la note en cours : masquées ou montrées.
+    // Un réglage de la liste, pas un type de note : il va avec les outils.
+    this.presentes = bouton('eye-off', '', async () => {
+      const s = this.plugin.settings;
+      s.suggMasquerPresentes = s.suggMasquerPresentes === false;
+      await this.plugin.saveSettings();
+      this.majBoutonPresentes();
+      this.plugin.majSuggestions(false, true);
+    });
+    this.majBoutonPresentes();
     this.pause = bouton('pause', '', async () => {
       this.plugin.settings.suggActif = !this.plugin.settings.suggActif;
       await this.plugin.saveSettings();
@@ -573,6 +583,16 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
       : tr('Sélectionnez un passage dans la note pour des suggestions ciblées'));
   }
 
+  majBoutonPresentes() {
+    if (!this.presentes) return;
+    const masque = this.plugin.settings.suggMasquerPresentes !== false;
+    obsidian.setIcon(this.presentes, masque ? 'eye-off' : 'eye');
+    this.presentes.toggleClass('is-active', masque);
+    this.presentes.setAttribute('aria-label', masque
+      ? tr('Notes déjà dans la note : masquées (cliquer pour les montrer)')
+      : tr('Notes déjà dans la note : montrées (cliquer pour les masquer)'));
+  }
+
   majBoutonPause() {
     if (!this.pause) return;
     const actif = this.plugin.settings.suggActif;
@@ -588,20 +608,9 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
     this.filtres.empty();
     const s = this.plugin.settings;
     const dossiers = this.plugin.dossiersSuggeres();
+    if (dossiers.length < 2) { this.filtres.style.display = 'none'; return; }
     this.filtres.style.display = '';
 
-    // Une note déjà glissée dans la note en cours sort de la liste, ou y reste.
-    const pres = this.filtres.createEl('label', { cls: 'zfa-sugg-filtre zfa-sugg-presentes' });
-    const cbp = pres.createEl('input', { type: 'checkbox' });
-    cbp.checked = s.suggMasquerPresentes !== false;
-    pres.createSpan({ text: tr('Masquer celles déjà dans la note') });
-    cbp.onchange = async () => {
-      s.suggMasquerPresentes = cbp.checked;
-      await this.plugin.saveSettings();
-      this.plugin.majSuggestions(false, true);
-    };
-
-    if (dossiers.length < 2) return;
     for (const dossier of dossiers) {
       const masque = (s.suggDossiersMasques || []).includes(dossier);
       const et = this.filtres.createEl('label', { cls: 'zfa-sugg-filtre' });

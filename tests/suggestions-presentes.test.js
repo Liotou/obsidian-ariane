@@ -1,5 +1,5 @@
 // Panneau de suggestions : une note déjà glissée dans la note en cours sort
-// de la liste si la case « Masquer celles déjà dans la note » est cochée, y
+// de la liste si le bouton à l'œil de l'en-tête les masque, y
 // compris pour un argument sélectionné, et dès le dépôt (le texte lu est
 // celui de l'éditeur, pas le fichier encore à enregistrer).
 const test = require('node:test');
@@ -29,7 +29,7 @@ test('suggestions : les notes déjà dans la note en cours sont écartées', asy
   const lies = await g.dejaPresentes('Notes/N.md');
   assert.ok(lies.has('EMCK4C6N'));
   assert.ok(lies.has('PRQH7CQ'));
-  // Case décochée : rien n'est écarté.
+  // Bouton sur « montrer » : rien n'est écarté.
   g.settings.suggMasquerPresentes = false;
   assert.equal((await g.dejaPresentes('Notes/N.md')).size, 0);
 });

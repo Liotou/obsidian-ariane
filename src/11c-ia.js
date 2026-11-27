@@ -723,8 +723,8 @@ const avecIa = (Base) => class extends Base {
   }
 
   // Les notes déjà présentes dans la note en cours, à écarter des
-  // suggestions, si la case « Masquer celles déjà dans la note » est cochée
-  // (réglage suggMasquerPresentes). Vaut aussi pour un argument sélectionné.
+  // suggestions, si le bouton à l'œil du panneau les masque (réglage
+  // suggMasquerPresentes). Vaut aussi pour un argument sélectionné.
   async dejaPresentes(chemin) {
     if (this.settings.suggMasquerPresentes === false) return new Set();
     return this.liensExistants(await this.texteEnCours(chemin));
