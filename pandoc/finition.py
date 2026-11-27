@@ -177,7 +177,41 @@ def remapper_styles(doc, table, correspondances):
 # légende insérée par Word : le numéro se met à jour dans Word, et la table
 # des illustrations sait relever ces légendes. Le paragraphe prend le style
 # Légende du modèle, sauf correspondance choisie dans les réglages.
+#
+# L'image (paragraphe « CaptionedFigure ») et sa légende sont centrées sur la
+# page, quel que soit l'alignement des styles du modèle : centrage et retraits
+# nuls posés en propre sur chacun des deux paragraphes (un retrait de première
+# ligne du modèle décalerait sinon la figure).
 # --------------------------------------------------------------------------
+
+# Ordre imposé des enfants de <w:pPr> (CT_PPrBase) : <w:ind> vient avant ces
+# éléments-ci, <w:jc> avant les seconds.
+_APRES_IND = ("contextualSpacing", "mirrorIndents", "suppressOverlap", "jc")
+_APRES_JC = ("textDirection", "textAlignment", "textboxTightWrap", "outlineLvl",
+             "divId", "cnfStyle", "rPr", "sectPr", "pPrChange")
+CENTRE_IND = '<w:ind w:left="0" w:right="0" w:firstLine="0"/>'
+CENTRE_JC = '<w:jc w:val="center"/>'
+
+
+def centrer_ppr(ppr):
+    """Centre un paragraphe : <w:pPr>…</w:pPr> avec retraits nuls et jc center,
+    à leur place dans l'ordre du schéma (Word refuse un ordre faux)."""
+    ppr = re.sub(r'<w:(?:ind|jc)\b[^>]*/>', '', ppr)
+    ppr = re.sub(r'<w:(ind|jc)\b[^>]*>.*?</w:\1>', '', ppr, flags=re.S)
+
+    def avant(xml, noms, morceau):
+        m = re.search(r'<w:(?:%s)\b' % '|'.join(noms), xml)
+        i = m.start() if m else xml.rindex('</w:pPr>')
+        return xml[:i] + morceau + xml[i:]
+
+    ppr = avant(ppr, _APRES_JC, CENTRE_JC)
+    return avant(ppr, _APRES_IND, CENTRE_IND)
+
+
+def centrer_images_figures(doc):
+    return re.sub(r'<w:pPr>\s*<w:pStyle w:val="CaptionedFigure"\s*/>(?:(?!</w:pPr>).)*</w:pPr>',
+                  lambda m: centrer_ppr(m.group(0)), doc, flags=re.S)
+
 
 def numeroter_figures(doc, table, correspondances):
     cible = "" if (correspondances or {}).get("ImageCaption") else identifiant(table, "caption", "")
@@ -185,7 +219,7 @@ def numeroter_figures(doc, table, correspondances):
 
     def sur_legende(m):
         n[0] += 1
-        ppr, reste = m.group(1), m.group(2)
+        ppr, reste = centrer_ppr(m.group(1)), m.group(2)
         if cible:
             ppr = ppr.replace('w:val="ImageCaption"', 'w:val="%s"' % cible, 1)
         # « Figure 1. Légende » ; une figure sans légende (une espace
@@ -200,7 +234,7 @@ def numeroter_figures(doc, table, correspondances):
     doc = re.sub(r'(<w:pPr>\s*<w:pStyle w:val="ImageCaption"\s*/>(?:(?!</w:pPr>).)*</w:pPr>)'
                  r'((?:(?!</w:p>).)*)(?=</w:p>)',
                  sur_legende, doc, flags=re.S)
-    return doc, n[0]
+    return centrer_images_figures(doc), n[0]
 
 
 # --------------------------------------------------------------------------
