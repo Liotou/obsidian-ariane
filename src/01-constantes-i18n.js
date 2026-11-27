@@ -662,6 +662,7 @@ const TEXTES = {
     "Ouvrez d’abord la note d’un événement.": "Open an event note first.",
     "Ouvrez d’abord la note d’un événement ou d’une tâche.": "Open an event or task note first.",
     "Schéma copié en image (": "Diagram copied as an image (",
+    "Masquer celles déjà dans la note": "Hide those already in the note",
     " éléments joints à ": " items attached to ",
     " élément joint à ": " item attached to ",
     "l’événement": "the event",
@@ -2890,6 +2891,7 @@ const DEFAULT_SETTINGS = {
   suggDossiersCandidats: [],   // migré vers famillesNotes
   // Filtre du panneau : dossiers candidats momentanément décochés.
   suggDossiersMasques: [],
+  suggMasquerPresentes: true,   // panneau de suggestions : écarter les notes déjà liées dans la note en cours
 
   suggK: 8, // nombre de suggestions affichées
   suggSeuil: 0.18, // score final minimal (0..1)

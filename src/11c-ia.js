@@ -706,6 +706,30 @@ const avecIa = (Base) => class extends Base {
     }
   }
 
+  // Le texte de la note en cours d'écriture : celui de son éditeur s'il est
+  // ouvert (un lien qu'on vient de lâcher n'est pas encore enregistré),
+  // sinon celui du fichier.
+  async texteEnCours(chemin) {
+    if (!chemin) return '';
+    for (const feuille of this.app.workspace.getLeavesOfType('markdown')) {
+      const v = feuille.view;
+      if (v && v.file && v.file.path === chemin && v.editor) {
+        try { return v.editor.getValue(); } catch (e) { /* éditeur non prêt */ }
+      }
+    }
+    const f = this.app.vault.getAbstractFileByPath(chemin);
+    if (!(f instanceof obsidian.TFile)) return '';
+    try { return await this.app.vault.cachedRead(f); } catch (e) { return ''; }
+  }
+
+  // Les notes déjà présentes dans la note en cours, à écarter des
+  // suggestions, si la case « Masquer celles déjà dans la note » est cochée
+  // (réglage suggMasquerPresentes). Vaut aussi pour un argument sélectionné.
+  async dejaPresentes(chemin) {
+    if (this.settings.suggMasquerPresentes === false) return new Set();
+    return this.liensExistants(await this.texteEnCours(chemin));
+  }
+
   // Basenames déjà liés dans un contenu (pour ne pas les re-proposer).
   liensExistants(contenu) {
     const set = new Set();
@@ -806,11 +830,12 @@ const avecIa = (Base) => class extends Base {
     if (anc) {
       cheminActif = anc.sourcePath || (file ? file.path : '');
       requete = anc.texte;
+      dejaLies = await this.dejaPresentes(cheminActif);
     } else {
       if (!file || file.extension !== 'md') { if (vue.montrerAncrage) vue.montrerAncrage(null); vue.rendre([], null); return; }
       cheminActif = file.path;
-      try { requete = await this.app.vault.cachedRead(file); } catch (e) { requete = ''; }
-      dejaLies = this.liensExistants(requete);
+      requete = await this.texteEnCours(cheminActif);
+      dejaLies = await this.dejaPresentes(cheminActif);
     }
     if (vue.montrerAncrage) vue.montrerAncrage(anc ? anc.texte : null);
     const etiq = anc ? { basename: 'Argument sélectionné' } : file;
@@ -859,7 +884,7 @@ const avecIa = (Base) => class extends Base {
     const file = this.app.workspace.getActiveFile();
     const cheminActif = file ? file.path : '';
     if ((this.settings.suggArgAffichage || 'panneau') === 'flottant') {
-      const { liste } = await this.suggestionsPour(cheminActif, texte, new Set());
+      const { liste } = await this.suggestionsPour(cheminActif, texte, await this.dejaPresentes(cheminActif));
       this.afficherFenetreArgument(texte, liste);
     } else {
       this.suggAncrage = { texte, sourcePath: cheminActif };

@@ -588,9 +588,20 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
     this.filtres.empty();
     const s = this.plugin.settings;
     const dossiers = this.plugin.dossiersSuggeres();
-    if (dossiers.length < 2) { this.filtres.style.display = 'none'; return; }
     this.filtres.style.display = '';
 
+    // Une note déjà glissée dans la note en cours sort de la liste, ou y reste.
+    const pres = this.filtres.createEl('label', { cls: 'zfa-sugg-filtre zfa-sugg-presentes' });
+    const cbp = pres.createEl('input', { type: 'checkbox' });
+    cbp.checked = s.suggMasquerPresentes !== false;
+    pres.createSpan({ text: tr('Masquer celles déjà dans la note') });
+    cbp.onchange = async () => {
+      s.suggMasquerPresentes = cbp.checked;
+      await this.plugin.saveSettings();
+      this.plugin.majSuggestions(false, true);
+    };
+
+    if (dossiers.length < 2) return;
     for (const dossier of dossiers) {
       const masque = (s.suggDossiersMasques || []).includes(dossier);
       const et = this.filtres.createEl('label', { cls: 'zfa-sugg-filtre' });
