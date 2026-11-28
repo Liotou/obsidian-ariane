@@ -4786,8 +4786,11 @@ function construireNote(bloc, sourceBasename, indexZotero, cfg, ctxSource) {
       cibleRef = z || canon || r.nom;
     }
     refLinks.push('[[' + cibleRef + ']]');
-    if (r.page) pagesRef[cibleRef] = r.page;
+    if (r.page && !pagesRef[cibleRef]) pagesRef[cibleRef] = r.page;
   }
+  // Deux citations du même ouvrage (« Hardy, 2016 ; Hardy & Maguire, 2016 »,
+  // rattachées au même article) : un seul lien, à sa première place.
+  refLinks = [...new Set(refLinks)];
   // Aucune référence citée : par défaut, la source de l'annotation.
   if (refLinks.length === 0 && cfg.referenceParDefautSource) {
     refLinks = ['[[' + sourceBasename + ']]'];
