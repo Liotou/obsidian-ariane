@@ -889,6 +889,15 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Un profil d’export réunit un modèle Word, ses styles par rôle et ses libellés : « Thèse », « Article »… Une note choisit le sien par sa propriété « export: Nom du profil » ; sans elle, le profil actif. Les réglages ci-dessous sont ceux du profil actif.": "An export profile gathers a Word template, its styles by role and its labels: “Thesis”, “Article”… A note picks its own with its “export: Profile name” property; without it, the active profile. The settings below are the active profile's.",
+    "Nom du profil": "Profile name",
+    "Un profil porte déjà ce nom.": "A profile already has this name.",
+    "Profil d’export": "Export profile",
+    "Nouveau": "New",
+    "Nouveau profil d’export": "New export profile",
+    "Renommer le profil": "Rename the profile",
+    "Profil supprimé : ": "Profile deleted: ",
+    "Par défaut": "Default",
     "Modèle Word : ": "Word template: ",
     " anomalie(s) :": " issue(s):",
     "Modèle Word : aucune anomalie.": "Word template: no issue.",
@@ -2955,6 +2964,11 @@ const DEFAULT_SETTINGS = {
   },
   // Les mots qui ouvrent les légendes à l'export Word (« Figure 1. … »).
   exportLibelles: { figure: 'Figure', tableau: 'Tableau' },
+  // Les profils d'export Word : [{ id, nom, modele, roles, libelles }]. Une
+  // note choisit le sien par sa propriété « export: Nom » ; sans elle, le
+  // profil actif. Repris des réglages ci-dessus au premier chargement.
+  exportProfils: [],
+  exportProfilActif: '',
   exportMapStyles: { Heading1: '', Heading2: '', Heading3: '', Heading4: '', BodyText: 'Corps de texte', BlockText: 'Citation intense', Compact: 'Corps de texte' },
   validationRattachement: true, // confirmer les rattachements AMBIGUS (risque d'homonymie)
   rattachementAutoCertain: true, // rattacher sans confirmation les correspondances certaines (unique appariement fort)

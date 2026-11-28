@@ -1102,6 +1102,15 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Un profil d’export réunit un modèle Word, ses styles par rôle et ses libellés : « Thèse », « Article »… Une note choisit le sien par sa propriété « export: Nom du profil » ; sans elle, le profil actif. Les réglages ci-dessous sont ceux du profil actif.": "An export profile gathers a Word template, its styles by role and its labels: “Thesis”, “Article”… A note picks its own with its “export: Profile name” property; without it, the active profile. The settings below are the active profile's.",
+    "Nom du profil": "Profile name",
+    "Un profil porte déjà ce nom.": "A profile already has this name.",
+    "Profil d’export": "Export profile",
+    "Nouveau": "New",
+    "Nouveau profil d’export": "New export profile",
+    "Renommer le profil": "Rename the profile",
+    "Profil supprimé : ": "Profile deleted: ",
+    "Par défaut": "Default",
     "Modèle Word : ": "Word template: ",
     " anomalie(s) :": " issue(s):",
     "Modèle Word : aucune anomalie.": "Word template: no issue.",
@@ -3168,6 +3177,11 @@ const DEFAULT_SETTINGS = {
   },
   // Les mots qui ouvrent les légendes à l'export Word (« Figure 1. … »).
   exportLibelles: { figure: 'Figure', tableau: 'Tableau' },
+  // Les profils d'export Word : [{ id, nom, modele, roles, libelles }]. Une
+  // note choisit le sien par sa propriété « export: Nom » ; sans elle, le
+  // profil actif. Repris des réglages ci-dessus au premier chargement.
+  exportProfils: [],
+  exportProfilActif: '',
   exportMapStyles: { Heading1: '', Heading2: '', Heading3: '', Heading4: '', BodyText: 'Corps de texte', BlockText: 'Citation intense', Compact: 'Corps de texte' },
   validationRattachement: true, // confirmer les rattachements AMBIGUS (risque d'homonymie)
   rattachementAutoCertain: true, // rattacher sans confirmation les correspondances certaines (unique appariement fort)
@@ -8402,6 +8416,12 @@ const avecSocle = (Base) => class extends Base {
       for (const k of ['figure', 'legende', 'titreTableau']) if (!String(r[k] || '').trim()) r[k] = DEFAULT_SETTINGS.exportRoles[k];
       this.settings._rolesFigures = true;
     }
+    // Migration : les profils d'export Word, le premier repris des réglages
+    // d'export (modèle, rôles, libellés).
+    if (!Array.isArray(this.settings.exportProfils) || !this.settings.exportProfils.length) {
+      this.settings.exportProfils = [Ariane.profilDepuisReglages(this.settings)];
+      this.settings.exportProfilActif = this.settings.exportProfils[0].id;
+    }
     // Migration : une seule liste de catégories d'activité (celle de l'IA) ;
     // les règles y prennent la leur (voir unifierCategoriesActivite).
     if (!this.settings._categoriesUniques) {
@@ -8570,6 +8590,10 @@ const avecSocle = (Base) => class extends Base {
     if (!avecOrganisation) for (const k of Ariane.CLES_ETAT) hors.add(k);
     const out = {};
     for (const [k, v] of Object.entries(this.settings)) if (!hors.has(k)) out[k] = v;
+    // Le chemin du modèle de chaque profil d'export est propre à la machine.
+    if (Array.isArray(out.exportProfils)) {
+      out.exportProfils = out.exportProfils.map((p) => Object.assign({}, p, { modele: '' }));
+    }
     return { ariane: this.manifest.version, profil: out };
   }
 
@@ -8593,6 +8617,14 @@ const avecSocle = (Base) => class extends Base {
     for (const [k, v] of Object.entries(profil)) {
       if (machine.has(k)) continue;
       if (!(k in DEFAULT_SETTINGS)) continue;   // clé inconnue : on l'ignore
+      // Les profils d'export importés gardent le modèle que cette machine
+      // avait pour eux (même identifiant).
+      if (k === 'exportProfils' && Array.isArray(v)) {
+        const locaux = new Map((this.settings.exportProfils || []).map((p) => [p.id, p.modele || '']));
+        this.settings[k] = v.map((p) => Object.assign({}, p, { modele: locaux.get(p.id) || '' }));
+        n += 1;
+        continue;
+      }
       this.settings[k] = v;
       n += 1;
     }
@@ -16063,7 +16095,7 @@ const avecNoteBiblio = (Base) => class extends Base {
 
   // Les noms des styles du modèle Word (null sans modèle).
   async nomsStylesModele() {
-    const modele = this.settings.exportModeleWord;
+    const modele = this.modeleExport();
     if (!modele || !require('fs').existsSync(modele)) return null;
     return FinitionWord.nomsStyles(modele);
   }
@@ -16076,14 +16108,14 @@ const avecNoteBiblio = (Base) => class extends Base {
     }
     if (!noms) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
     let gabarits = null;
-    try { gabarits = FinitionWord.etatGabarits(this.settings.exportModeleWord); } catch (e) { gabarits = null; }
+    try { gabarits = FinitionWord.etatGabarits(this.modeleExport()); } catch (e) { gabarits = null; }
     new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms), gabarits).open();
   }
 
   // La copie du modèle gardée avant qu'Ariane le modifie, à côté de lui.
   _copieModele(motif) {
     const fs = require('fs'), pathMod = require('path');
-    const modele = this.settings.exportModeleWord;
+    const modele = this.modeleExport();
     const ext = pathMod.extname(modele);
     const copie = modele.slice(0, -ext.length) + ' (avant ' + motif + ' ' + jourIsoDe(new Date()) + ')' + ext;
     if (!fs.existsSync(copie)) fs.copyFileSync(modele, copie);
@@ -16094,7 +16126,7 @@ const avecNoteBiblio = (Base) => class extends Base {
   // à leurs jetons : un contrôle de contenu Word étiqueté les enveloppe,
   // après une copie du modèle. Rend le nombre de gabarits balisés.
   async baliserGabaritsModele() {
-    const modele = this.settings.exportModeleWord;
+    const modele = this.modeleExport();
     if (!modele || !require('fs').existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
     const copie = this._copieModele(tr('balisage d’Ariane'));
     try {
@@ -16112,7 +16144,7 @@ const avecNoteBiblio = (Base) => class extends Base {
   // une copie à côté de lui. Rend le nombre de styles ajoutés.
   async ajouterStylesManquantsAuModele() {
     const fs = require('fs'), pathMod = require('path'), os = require('os');
-    const modele = this.settings.exportModeleWord;
+    const modele = this.modeleExport();
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
     const copie = this._copieModele(tr('styles d’Ariane'));
     try {
@@ -16145,16 +16177,75 @@ const avecNoteBiblio = (Base) => class extends Base {
     return r;
   }
 
-  // Les rôles en vigueur, complétés des défauts pour un rôle jamais réglé.
-  rolesExport() {
-    return Object.assign({}, DEFAULT_SETTINGS.exportRoles, this.settings.exportRoles || {});
+  // ── profils d'export ──
+  //  Un profil : { id, nom, modele, roles, libelles }. Une note choisit le
+  //  sien par sa propriété « export: Nom » (casse, accents et espaces
+  //  indifférents) ; sans elle, ou d'un nom inconnu, le profil actif. Les
+  //  réglages modifient le profil actif.
+
+  // Le premier profil, tiré des réglages d'export d'avant les profils.
+  static profilDepuisReglages(s) {
+    const x = s || {};
+    return {
+      id: 'p' + Date.now().toString(36), nom: 'Par défaut', modele: x.exportModeleWord || '',
+      roles: Object.assign({}, DEFAULT_SETTINGS.exportRoles, x.exportRoles || {}),
+      libelles: Object.assign({}, DEFAULT_SETTINGS.exportLibelles, x.exportLibelles || {}),
+    };
+  }
+
+  static cleProfil(v) {
+    return String(v == null ? '' : v).normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/\s+/g, '');
+  }
+
+  // Le profil d'un nom donné dans une liste, ou null.
+  static profilNomme(profils, nom) {
+    const n = Ariane.cleProfil(Array.isArray(nom) ? nom[0] : nom);
+    if (!n) return null;
+    return (profils || []).find((p) => Ariane.cleProfil(p.nom) === n || Ariane.cleProfil(p.id) === n) || null;
+  }
+
+  profilsExport() {
+    const l = this.settings.exportProfils;
+    return Array.isArray(l) && l.length ? l : [Ariane.profilDepuisReglages(this.settings)];
+  }
+
+  profilActif() {
+    const l = this.profilsExport();
+    return l.find((p) => p.id === this.settings.exportProfilActif) || l[0];
+  }
+
+  // Le profil d'une note (sa propriété « export: »), sinon le profil actif.
+  profilExport(fichier) {
+    if (fichier) {
+      const fm = ((this.app.metadataCache.getFileCache(fichier) || {}).frontmatter) || {};
+      const p = Ariane.profilNomme(this.profilsExport(), fm.export != null ? fm.export : fm.Export);
+      if (p) return p;
+    }
+    return this.profilActif();
+  }
+
+  // Le modèle, les rôles (complétés des défauts) et les libellés d'une note.
+  modeleExport(fichier) { return String(this.profilExport(fichier).modele || ''); }
+  rolesExport(fichier) {
+    return Object.assign({}, DEFAULT_SETTINGS.exportRoles, this.profilExport(fichier).roles || {});
+  }
+  libellesExport(fichier) {
+    return Object.assign({}, DEFAULT_SETTINGS.exportLibelles, this.profilExport(fichier).libelles || {});
+  }
+
+  // Modifie le profil actif : `modif` est fusionné à ses champs.
+  async modifierProfilActif(modif) {
+    const actif = this.profilActif();
+    this.settings.exportProfils = this.profilsExport().map((p) => (p.id === actif.id ? Object.assign({}, p, modif) : p));
+    this.settings.exportProfilActif = actif.id;
+    await this.saveSettings();
   }
 
   // Le filtre d'Ariane (pandoc/ariane.lua) et ses réglages : styles des
   // figures et des tableaux, libellés. À placer avant les autres arguments.
-  argumentsFiltreAriane() {
-    const roles = this.rolesExport();
-    const lib = Object.assign({ figure: 'Figure', tableau: 'Tableau' }, this.settings.exportLibelles || {});
+  argumentsFiltreAriane(fichier) {
+    const roles = this.rolesExport(fichier);
+    const lib = this.libellesExport(fichier);
     const meta = (cle, v) => (String(v || '').trim() ? ['-M', cle + '=' + String(v).trim()] : []);
     return ['--lua-filter', this.cheminScriptPandoc('ariane.lua')]
       .concat(meta('ariane-style-figure', roles.figure), meta('ariane-style-legende', roles.legende),
@@ -16173,7 +16264,7 @@ const avecNoteBiblio = (Base) => class extends Base {
 
   // Liste les styles du modèle Word dans une fenêtre.
   async listerStylesModele() {
-    const modele = this.settings.exportModeleWord;
+    const modele = this.modeleExport();
     if (!modele || !require('fs').existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
     try {
       new StylesModeleModal(this.app, FinitionWord.nomsStyles(modele)).open();
@@ -16254,7 +16345,7 @@ const avecNoteBiblio = (Base) => class extends Base {
   // commande dit ce que le modèle porte, et ce qui cloche, avant d'exporter.
   async verifierModeleWord() {
     const fs = require('fs');
-    const modele = this.settings.exportModeleWord || '';
+    const modele = this.modeleExport() || '';
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Modèle Word introuvable : ') + modele); return; }
     try {
       const [constats, alertes] = FinitionWord.controlerModele(modele);
@@ -16332,7 +16423,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     const ex = this._tutorielExistant ? this._tutorielExistant() : null;
     const active = this.app.workspace.getActiveFile();
     if (ex && active && active.path.startsWith(ex.dossier.path + '/')) this.noterEtapeTutoriel('export');
-    // L'export appelle pandoc et python par child_process : rien de tout cela
+    // L'export appelle pandoc par child_process et lit des fichiers : rien de cela
     // n'existe sur mobile. Le greffon se charge malgré tout, tous les modules
     // Node étant requis à l'intérieur des fonctions, mais mieux vaut un
     // message clair qu'une exception non rattrapée.
@@ -16381,7 +16472,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       commentaires: this.settings.exportCommentaires || 'tous',
       auteurCommentaires: this.auteurCommentaires ? this.auteurCommentaires() : '',
       fils,
-      styleEncadre: this.rolesExport().encadre || 'Items de réflexion',
+      styleEncadre: this.rolesExport(file).encadre || 'Items de réflexion',
       insecables: this.settings.exportInsecables !== false,
       decalerTitres: this.settings.exportDecalerTitres !== false,
       retirerNumerotation: this.settings.exportRetirerNumerotation !== false,
@@ -16410,8 +16501,8 @@ const avecNoteBiblio = (Base) => class extends Base {
       const env = envOutils({
         LUA_PATH: pathMod.join(dirFiltre, '?.lua') + ';' + pathMod.join(dirFiltre, '?', 'init.lua') + ';;',
       });
-      const args = this.argumentsFiltreAriane().concat(['--lua-filter', filtre]);
-      const modele = this.settings.exportModeleWord;
+      const args = this.argumentsFiltreAriane(file).concat(['--lua-filter', filtre]);
+      const modele = this.modeleExport(file);
       if (modele && fs.existsSync(modele)) args.push('--reference-doc', modele);
       args.push(tmp, '-s', '-o', outPath);
       await new Promise((resolve, reject) => {
@@ -16473,7 +16564,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     const docx = pathMod.join(dossier, nomDoc);
     const pdfWord = pathMod.join(os.homedir(), 'Library/Containers/com.microsoft.Word/Data/tmp', 'Ariane-PDF-' + jeton + '.pdf');
     try {
-      const modele = this.settings.exportModeleWord;
+      const modele = this.modeleExport(file);
       const aModele = !!(modele && fs.existsSync(modele));
       const custom = aModele ? lireEntreeZip(fs.readFileSync(modele), 'docProps/custom.xml') : null;
       const style = styleZoteroDuModele(custom ? custom.toString('utf8') : '');
@@ -16486,7 +16577,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       const refs = pathMod.join(dossier, 'references.json');
       fs.writeFileSync(md, markdownPourPdf(corps, { locale: style.locale, bibliographie: biblio }), 'utf8');
       fs.writeFileSync(refs, JSON.stringify(items), 'utf8');
-      const args = this.argumentsFiltreAriane().concat(['--citeproc', '--bibliography', refs, '--csl', csl]);
+      const args = this.argumentsFiltreAriane(file).concat(['--citeproc', '--bibliography', refs, '--csl', csl]);
       if (aModele) args.push('--reference-doc', modele);
       args.push(md, '-s', '-o', docx);
       await new Promise((resolve, reject) => {
@@ -16585,13 +16676,13 @@ const avecNoteBiblio = (Base) => class extends Base {
       // n'écrit pas pour le .docx : sans elles, Word ne reconnaît pas un
       // document Zotero et refuse d'actualiser les citations. Il porte aussi
       // la section et les gabarits (tableau des propriétés, encadré).
-      modele: this.settings.exportModeleWord || '',
+      modele: this.modeleExport(fichier),
       // Le champ ZOTERO_BIBL, que le filtre ne pose que pour l'ODT.
       bibliographie: o.bibliographie !== false && this.settings.exportBibliographie !== false,
       // Les styles du modèle, par rôle, et ce qu'il faut mettre dans un style
       // de rôle que le modèle n'a pas.
-      roles: this.rolesExport(),
-      definitions: this.definitionsStyles(this.rolesExport()),
+      roles: this.rolesExport(fichier),
+      definitions: this.definitionsStyles(this.rolesExport(fichier)),
     };
     // La finition (section 7, FinitionWord) ne réécrit le document qu'une
     // fois tout réussi : un échec le laisse tel que pandoc l'a produit.
@@ -39572,10 +39663,49 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addText((t) => t.setValue(s.exportPandocBin).onChange(async (v) => { s.exportPandocBin = v.trim() || 'pandoc'; await maj(); }));
 
     new obsidian.Setting(c).setName(tr('Mise en page (modèle Word)')).setHeading();
+    // Les profils d'export : chacun son modèle, ses styles par rôle, ses
+    // libellés. Les réglages qui suivent sont ceux du profil actif.
+    const g = this.plugin;
+    const profils = g.profilsExport();
+    const actif = g.profilActif();
+    this._aide(c, tr('Un profil d’export réunit un modèle Word, ses styles par rôle et ses libellés : « Thèse », « Article »… Une note choisit le sien par sa propriété « export: Nom du profil » ; sans elle, le profil actif. Les réglages ci-dessous sont ceux du profil actif.'));
+    const demanderNom = (titre, valeur, faire) => ModaleBarreTexte.demander(g, {
+      titre, bouton: tr('Enregistrer'), champs: [{ cle: 'nom', nom: tr('Nom du profil'), valeur }],
+    }, async (v) => {
+      const nom = String(v.nom || '').trim();
+      if (!nom) return;
+      if (profils.some((p) => p.id !== actif.id && Ariane.cleProfil(p.nom) === Ariane.cleProfil(nom))) {
+        new obsidian.Notice(tr('Un profil porte déjà ce nom.')); return;
+      }
+      await faire(nom);
+      this.display();
+    });
+    new obsidian.Setting(c)
+      .setName(tr('Profil d’export'))
+      .addDropdown((d) => {
+        for (const p of profils) d.addOption(p.id, p.nom);
+        d.setValue(actif.id).onChange(async (v) => { s.exportProfilActif = v; await maj(); this.display(); });
+      })
+      .addButton((b) => b.setButtonText(tr('Nouveau')).onClick(() => demanderNom(tr('Nouveau profil d’export'), '', async (nom) => {
+        const neuf = Object.assign(JSON.parse(JSON.stringify(actif)), { id: 'p' + Date.now().toString(36), nom });
+        s.exportProfils = profils.concat([neuf]);
+        s.exportProfilActif = neuf.id;
+        await maj();
+      })))
+      .addButton((b) => b.setButtonText(tr('Renommer')).onClick(() => demanderNom(tr('Renommer le profil'), actif.nom,
+        async (nom) => { await g.modifierProfilActif({ nom }); })))
+      .addButton((b) => b.setButtonText(tr('Supprimer')).setDisabled(profils.length < 2).onClick(async () => {
+        if (profils.length < 2) return;
+        s.exportProfils = profils.filter((p) => p.id !== actif.id);
+        s.exportProfilActif = s.exportProfils[0].id;
+        await maj();
+        new obsidian.Notice(tr('Profil supprimé : ') + actif.nom);
+        this.display();
+      }));
     new obsidian.Setting(c)
       .setName(tr('Modèle Word (styles)'))
       .setDesc(tr('.docx dont les styles seront appliqués (titres, corps, citation, etc.).'))
-      .addText((t) => t.setValue(s.exportModeleWord || '').onChange(async (v) => { s.exportModeleWord = v.trim(); await maj(); }))
+      .addText((t) => t.setValue(g.modeleExport() || '').onChange(async (v) => { await g.modifierProfilActif({ modele: v.trim() }); }))
       .addButton((b) => b.setButtonText(tr('Voir les styles')).onClick(() => this.plugin.listerStylesModele()));
     this._aide(c, tr('Les styles employés pour chaque élément de la note se règlent plus bas, rubrique « Styles du modèle employés ».'));
 
@@ -39628,18 +39758,16 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .setName(tr(role.nom)).setDesc(role.aide ? tr(role.aide) : '')
         .addText((t) => t.setPlaceholder(tr('style de pandoc')).setValue(this.plugin.rolesExport()[role.cle] || '')
           .onChange(async (v) => {
-            s.exportRoles = Object.assign({}, this.plugin.rolesExport(), { [role.cle]: v.trim() });
-            await maj();
+            await this.plugin.modifierProfilActif({ roles: Object.assign({}, this.plugin.rolesExport(), { [role.cle]: v.trim() }) });
           }));
     }
     // Les mots qui ouvrent les légendes (« Figure 1. … », « Tableau 2. … »).
     for (const [cle, nom, defaut] of [['figure', tr('Libellé des figures'), 'Figure'], ['tableau', tr('Libellé des tableaux'), 'Tableau']]) {
       new obsidian.Setting(c)
         .setName(nom).setDesc(tr('Le mot qui précède le numéro, dans le document Word.'))
-        .addText((t) => t.setPlaceholder(defaut).setValue((s.exportLibelles || {})[cle] || '')
+        .addText((t) => t.setPlaceholder(defaut).setValue(this.plugin.libellesExport()[cle] || '')
           .onChange(async (v) => {
-            s.exportLibelles = Object.assign({ figure: 'Figure', tableau: 'Tableau' }, s.exportLibelles || {}, { [cle]: v.trim() || defaut });
-            await maj();
+            await this.plugin.modifierProfilActif({ libelles: Object.assign({}, this.plugin.libellesExport(), { [cle]: v.trim() || defaut }) });
           }));
     }
 

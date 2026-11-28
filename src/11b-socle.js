@@ -538,6 +538,12 @@ const avecSocle = (Base) => class extends Base {
       for (const k of ['figure', 'legende', 'titreTableau']) if (!String(r[k] || '').trim()) r[k] = DEFAULT_SETTINGS.exportRoles[k];
       this.settings._rolesFigures = true;
     }
+    // Migration : les profils d'export Word, le premier repris des réglages
+    // d'export (modèle, rôles, libellés).
+    if (!Array.isArray(this.settings.exportProfils) || !this.settings.exportProfils.length) {
+      this.settings.exportProfils = [Ariane.profilDepuisReglages(this.settings)];
+      this.settings.exportProfilActif = this.settings.exportProfils[0].id;
+    }
     // Migration : une seule liste de catégories d'activité (celle de l'IA) ;
     // les règles y prennent la leur (voir unifierCategoriesActivite).
     if (!this.settings._categoriesUniques) {
@@ -706,6 +712,10 @@ const avecSocle = (Base) => class extends Base {
     if (!avecOrganisation) for (const k of Ariane.CLES_ETAT) hors.add(k);
     const out = {};
     for (const [k, v] of Object.entries(this.settings)) if (!hors.has(k)) out[k] = v;
+    // Le chemin du modèle de chaque profil d'export est propre à la machine.
+    if (Array.isArray(out.exportProfils)) {
+      out.exportProfils = out.exportProfils.map((p) => Object.assign({}, p, { modele: '' }));
+    }
     return { ariane: this.manifest.version, profil: out };
   }
 
@@ -729,6 +739,14 @@ const avecSocle = (Base) => class extends Base {
     for (const [k, v] of Object.entries(profil)) {
       if (machine.has(k)) continue;
       if (!(k in DEFAULT_SETTINGS)) continue;   // clé inconnue : on l'ignore
+      // Les profils d'export importés gardent le modèle que cette machine
+      // avait pour eux (même identifiant).
+      if (k === 'exportProfils' && Array.isArray(v)) {
+        const locaux = new Map((this.settings.exportProfils || []).map((p) => [p.id, p.modele || '']));
+        this.settings[k] = v.map((p) => Object.assign({}, p, { modele: locaux.get(p.id) || '' }));
+        n += 1;
+        continue;
+      }
       this.settings[k] = v;
       n += 1;
     }

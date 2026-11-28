@@ -2718,10 +2718,49 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addText((t) => t.setValue(s.exportPandocBin).onChange(async (v) => { s.exportPandocBin = v.trim() || 'pandoc'; await maj(); }));
 
     new obsidian.Setting(c).setName(tr('Mise en page (modèle Word)')).setHeading();
+    // Les profils d'export : chacun son modèle, ses styles par rôle, ses
+    // libellés. Les réglages qui suivent sont ceux du profil actif.
+    const g = this.plugin;
+    const profils = g.profilsExport();
+    const actif = g.profilActif();
+    this._aide(c, tr('Un profil d’export réunit un modèle Word, ses styles par rôle et ses libellés : « Thèse », « Article »… Une note choisit le sien par sa propriété « export: Nom du profil » ; sans elle, le profil actif. Les réglages ci-dessous sont ceux du profil actif.'));
+    const demanderNom = (titre, valeur, faire) => ModaleBarreTexte.demander(g, {
+      titre, bouton: tr('Enregistrer'), champs: [{ cle: 'nom', nom: tr('Nom du profil'), valeur }],
+    }, async (v) => {
+      const nom = String(v.nom || '').trim();
+      if (!nom) return;
+      if (profils.some((p) => p.id !== actif.id && Ariane.cleProfil(p.nom) === Ariane.cleProfil(nom))) {
+        new obsidian.Notice(tr('Un profil porte déjà ce nom.')); return;
+      }
+      await faire(nom);
+      this.display();
+    });
+    new obsidian.Setting(c)
+      .setName(tr('Profil d’export'))
+      .addDropdown((d) => {
+        for (const p of profils) d.addOption(p.id, p.nom);
+        d.setValue(actif.id).onChange(async (v) => { s.exportProfilActif = v; await maj(); this.display(); });
+      })
+      .addButton((b) => b.setButtonText(tr('Nouveau')).onClick(() => demanderNom(tr('Nouveau profil d’export'), '', async (nom) => {
+        const neuf = Object.assign(JSON.parse(JSON.stringify(actif)), { id: 'p' + Date.now().toString(36), nom });
+        s.exportProfils = profils.concat([neuf]);
+        s.exportProfilActif = neuf.id;
+        await maj();
+      })))
+      .addButton((b) => b.setButtonText(tr('Renommer')).onClick(() => demanderNom(tr('Renommer le profil'), actif.nom,
+        async (nom) => { await g.modifierProfilActif({ nom }); })))
+      .addButton((b) => b.setButtonText(tr('Supprimer')).setDisabled(profils.length < 2).onClick(async () => {
+        if (profils.length < 2) return;
+        s.exportProfils = profils.filter((p) => p.id !== actif.id);
+        s.exportProfilActif = s.exportProfils[0].id;
+        await maj();
+        new obsidian.Notice(tr('Profil supprimé : ') + actif.nom);
+        this.display();
+      }));
     new obsidian.Setting(c)
       .setName(tr('Modèle Word (styles)'))
       .setDesc(tr('.docx dont les styles seront appliqués (titres, corps, citation, etc.).'))
-      .addText((t) => t.setValue(s.exportModeleWord || '').onChange(async (v) => { s.exportModeleWord = v.trim(); await maj(); }))
+      .addText((t) => t.setValue(g.modeleExport() || '').onChange(async (v) => { await g.modifierProfilActif({ modele: v.trim() }); }))
       .addButton((b) => b.setButtonText(tr('Voir les styles')).onClick(() => this.plugin.listerStylesModele()));
     this._aide(c, tr('Les styles employés pour chaque élément de la note se règlent plus bas, rubrique « Styles du modèle employés ».'));
 
@@ -2774,18 +2813,16 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .setName(tr(role.nom)).setDesc(role.aide ? tr(role.aide) : '')
         .addText((t) => t.setPlaceholder(tr('style de pandoc')).setValue(this.plugin.rolesExport()[role.cle] || '')
           .onChange(async (v) => {
-            s.exportRoles = Object.assign({}, this.plugin.rolesExport(), { [role.cle]: v.trim() });
-            await maj();
+            await this.plugin.modifierProfilActif({ roles: Object.assign({}, this.plugin.rolesExport(), { [role.cle]: v.trim() }) });
           }));
     }
     // Les mots qui ouvrent les légendes (« Figure 1. … », « Tableau 2. … »).
     for (const [cle, nom, defaut] of [['figure', tr('Libellé des figures'), 'Figure'], ['tableau', tr('Libellé des tableaux'), 'Tableau']]) {
       new obsidian.Setting(c)
         .setName(nom).setDesc(tr('Le mot qui précède le numéro, dans le document Word.'))
-        .addText((t) => t.setPlaceholder(defaut).setValue((s.exportLibelles || {})[cle] || '')
+        .addText((t) => t.setPlaceholder(defaut).setValue(this.plugin.libellesExport()[cle] || '')
           .onChange(async (v) => {
-            s.exportLibelles = Object.assign({ figure: 'Figure', tableau: 'Tableau' }, s.exportLibelles || {}, { [cle]: v.trim() || defaut });
-            await maj();
+            await this.plugin.modifierProfilActif({ libelles: Object.assign({}, this.plugin.libellesExport(), { [cle]: v.trim() || defaut }) });
           }));
     }
 
