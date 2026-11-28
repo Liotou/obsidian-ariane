@@ -2764,6 +2764,10 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
 
     this._section(c, tr('Styles du modèle employés'));
     this._aide(c, tr("Pour chaque élément de la note, le style de votre modèle Word, par son nom tel que Word l'affiche. Vide : le style de pandoc. Ariane résout les noms en identifiants : « Corps de texte » se range sous « Corpsdetexte »."));
+    new obsidian.Setting(c)
+      .setName(tr('Vérifier le modèle'))
+      .setDesc(tr("Pour chaque rôle, d'où vient son style : du modèle, d'Ariane (qui le fournit au document quand le modèle ne l'a pas), ou de pandoc. Les styles qu'Ariane fournit peuvent être ajoutés au modèle, après une copie, pour être retouchés dans Word."))
+      .addButton((b) => b.setButtonText(tr('Vérifier')).onClick(() => this.plugin.verifierModeleExport()));
     // Un rôle par ligne (Ariane.ROLES_EXPORT), rangé dans exportRoles.
     for (const role of Ariane.ROLES_EXPORT) {
       new obsidian.Setting(c)
@@ -2771,6 +2775,16 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .addText((t) => t.setPlaceholder(tr('style de pandoc')).setValue(this.plugin.rolesExport()[role.cle] || '')
           .onChange(async (v) => {
             s.exportRoles = Object.assign({}, this.plugin.rolesExport(), { [role.cle]: v.trim() });
+            await maj();
+          }));
+    }
+    // Les mots qui ouvrent les légendes (« Figure 1. … », « Tableau 2. … »).
+    for (const [cle, nom, defaut] of [['figure', tr('Libellé des figures'), 'Figure'], ['tableau', tr('Libellé des tableaux'), 'Tableau']]) {
+      new obsidian.Setting(c)
+        .setName(nom).setDesc(tr('Le mot qui précède le numéro, dans le document Word.'))
+        .addText((t) => t.setPlaceholder(defaut).setValue((s.exportLibelles || {})[cle] || '')
+          .onChange(async (v) => {
+            s.exportLibelles = Object.assign({ figure: 'Figure', tableau: 'Tableau' }, s.exportLibelles || {}, { [cle]: v.trim() || defaut });
             await maj();
           }));
     }

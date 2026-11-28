@@ -1425,12 +1425,124 @@ const avecNoteBiblio = (Base) => class extends Base {
       { cle: 'titre4', nom: 'Titre 4  (#####)' },
       { cle: 'citation', nom: 'Citation  (>)' },
       { cle: 'encadre', nom: 'Encadrés', aide: 'Contenu des mises en avant « > [!info] ».' },
-      { cle: 'legende', nom: 'Légende des figures', aide: 'Vide : le style Légende du modèle.' },
-      { cle: 'titreTableau', nom: 'Titre des tableaux', aide: 'Vide : le style Légende du modèle.' },
+      { cle: 'figure', nom: 'Image des figures', aide: 'Le paragraphe qui porte l’image d’une figure.' },
+      { cle: 'legende', nom: 'Légende des figures', aide: '« Figure N. Légende », sous l’image.' },
+      { cle: 'titreTableau', nom: 'Titre des tableaux', aide: '« Tableau N. Titre », au-dessus du tableau.' },
       { cle: 'tableau', nom: 'Style des tableaux', aide: 'Style de tableau : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.' },
       { cle: 'enteteTableau', nom: 'En-tête de tableau', aide: 'Première ligne des tableaux. Absent du modèle : « Titre de tableau ».' },
       { cle: 'caseTableau', nom: 'Case de tableau', aide: 'Lignes suivantes. Absent du modèle : « Champ de tableau ».' },
     ];
+  }
+
+  // Ce qu'Ariane met dans un style que le modèle n'a pas, pour les rôles
+  // qu'elle crée : la finition l'installe dans le document produit, jamais
+  // dans le modèle (sauf demande, « Ajouter au modèle les styles
+  // manquants »). `base` : le nom du style dont il hérite. Les figures et les
+  // légendes sont centrées, le titre d'un tableau reste avec lui ; le
+  // tableau académique a trois filets.
+  static get DEFINITIONS_STYLES() {
+    const centre = '<w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="center"/>';
+    return {
+      figure: { type: 'paragraph', base: 'normal',
+        corps: '<w:pPr><w:keepNext/><w:spacing w:before="120" w:after="60"/>' + centre + '</w:pPr>' },
+      legende: { type: 'paragraph', base: 'caption',
+        corps: '<w:pPr><w:spacing w:after="240"/>' + centre + '</w:pPr>' },
+      titreTableau: { type: 'paragraph', base: 'caption',
+        corps: '<w:pPr><w:keepNext/>' + centre + '</w:pPr>' },
+      tableau: { type: 'table', base: 'normal table',
+        corps: '<w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>'
+          + '<w:tblPr><w:jc w:val="center"/><w:tblBorders>'
+          + '<w:top w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
+          + '<w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/></w:tblBorders>'
+          + '<w:tblCellMar><w:top w:w="57" w:type="dxa"/><w:left w:w="108" w:type="dxa"/>'
+          + '<w:bottom w:w="57" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+          + '<w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:bCs/></w:rPr><w:tblPr/>'
+          + '<w:tcPr><w:tcBorders><w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/></w:tcBorders></w:tcPr>'
+          + '</w:tblStylePr>' },
+      caseTableau: { type: 'paragraph', base: 'normal',
+        corps: '<w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+          + '<w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="left"/></w:pPr>'
+          + '<w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>' },
+      enteteTableau: { type: 'paragraph', base: 'normal',
+        corps: '<w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+          + '<w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="left"/></w:pPr>'
+          + '<w:rPr><w:b/><w:bCs/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>' },
+    };
+  }
+
+  // Les définitions des rôles réglés, par nom de style : ce que la finition
+  // installe quand le modèle n'a pas le style.
+  definitionsStyles(roles) {
+    const out = [];
+    for (const [cle, d] of Object.entries(Ariane.DEFINITIONS_STYLES)) {
+      const nom = String((roles || {})[cle] || '').trim();
+      if (nom) out.push(Object.assign({ role: cle, nom }, d));
+    }
+    return out;
+  }
+
+  // L'état de chaque rôle face au modèle : 'modele' (le modèle a le style),
+  // 'ariane' (Ariane le fournit au document), 'pandoc' (rôle vide, ou style
+  // sans définition absent du modèle : celui de pandoc). `nomsModele` : les
+  // noms des styles du modèle.
+  static etatRoles(roles, nomsModele) {
+    const noms = new Set((nomsModele || []).map((n) => String(n).trim().toLowerCase()));
+    const a = (n) => noms.has(n.toLowerCase()) || noms.has(n.toLowerCase().replace(/\s+/g, ''));
+    return Ariane.ROLES_EXPORT.map((role) => {
+      const nom = String((roles || {})[role.cle] || '').trim();
+      let etat = 'pandoc';
+      if (nom && a(nom)) etat = 'modele';
+      else if (nom && Ariane.DEFINITIONS_STYLES[role.cle]) etat = 'ariane';
+      return { cle: role.cle, libelle: role.nom, nom, etat };
+    });
+  }
+
+  // Les noms des styles du modèle Word (vide sans modèle).
+  async nomsStylesModele() {
+    const modele = this.settings.exportModeleWord;
+    if (!modele || !require('fs').existsSync(modele)) return null;
+    const script = this.cheminScriptPandoc('remap-styles.py');
+    const out = await new Promise((resolve, reject) => {
+      executerPython([script, '--list', modele], { env: envOutils(), maxBuffer: 8 * 1024 * 1024 },
+        (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
+    });
+    return JSON.parse(out);
+  }
+
+  // Le vérificateur de modèle : par rôle, d'où vient son style.
+  async verifierModeleExport() {
+    let noms;
+    try { noms = await this.nomsStylesModele(); } catch (e) {
+      new obsidian.Notice(tr('Lecture du modèle impossible : ') + (e && e.message ? e.message : e)); return;
+    }
+    if (!noms) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
+    new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms)).open();
+  }
+
+  // Ajoute au modèle les styles de rôle qu'il n'a pas, après en avoir gardé
+  // une copie à côté de lui. Rend le nombre de styles ajoutés.
+  async ajouterStylesManquantsAuModele() {
+    const fs = require('fs'), pathMod = require('path'), os = require('os');
+    const modele = this.settings.exportModeleWord;
+    if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
+    const ext = pathMod.extname(modele);
+    const copie = modele.slice(0, -ext.length) + ' (avant styles d’Ariane ' + jourIsoDe(new Date()) + ')' + ext;
+    if (!fs.existsSync(copie)) fs.copyFileSync(modele, copie);
+    const defs = pathMod.join(os.tmpdir(), 'ariane-styles-' + Date.now() + '.json');
+    fs.writeFileSync(defs, JSON.stringify(this.definitionsStyles(this.rolesExport())), 'utf8');
+    try {
+      const out = await new Promise((resolve, reject) => {
+        executerPython([this.cheminScriptPandoc('finition.py'), '--ajouter-styles', modele, defs], { env: envOutils() },
+          (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
+      });
+      const n = JSON.parse(out).ajoutes || 0;
+      new obsidian.Notice(n ? n + tr(' style(s) ajouté(s) au modèle. Copie gardée : ') + pathMod.basename(copie)
+        : tr('Le modèle avait déjà tous les styles.'), 8000);
+      return n;
+    } catch (e) {
+      new obsidian.Notice(tr('Ajout au modèle impossible : ') + (e && e.message ? e.message : e), 10000);
+      return 0;
+    } finally { try { fs.unlinkSync(defs); } catch (e) { /* */ } }
   }
 
   // Les rôles tirés des anciens réglages (exportMapStyles, exportStyle…),
@@ -1443,8 +1555,8 @@ const avecNoteBiblio = (Base) => class extends Base {
     if ('BodyText' in m) r.corps = v(m.BodyText);
     for (const n of [1, 2, 3, 4]) if (('Heading' + n) in m) r['titre' + n] = v(m['Heading' + n]);
     if ('BlockText' in m) r.citation = v(m.BlockText);
-    if (m.ImageCaption) r.legende = v(m.ImageCaption);
-    if (m.TableCaption) r.titreTableau = v(m.TableCaption);
+    if (v(m.ImageCaption)) r.legende = v(m.ImageCaption);
+    if (v(m.TableCaption)) r.titreTableau = v(m.TableCaption);
     if (x.exportStyleEncadre != null) r.encadre = v(x.exportStyleEncadre);
     if (x.exportStyleTableau != null) r.tableau = v(x.exportStyleTableau);
     if (x.exportStyleEnteteTableau != null) r.enteteTableau = v(x.exportStyleEnteteTableau);
@@ -1455,6 +1567,18 @@ const avecNoteBiblio = (Base) => class extends Base {
   // Les rôles en vigueur, complétés des défauts pour un rôle jamais réglé.
   rolesExport() {
     return Object.assign({}, DEFAULT_SETTINGS.exportRoles, this.settings.exportRoles || {});
+  }
+
+  // Le filtre d'Ariane (pandoc/ariane.lua) et ses réglages : styles des
+  // figures et des tableaux, libellés. À placer avant les autres arguments.
+  argumentsFiltreAriane() {
+    const roles = this.rolesExport();
+    const lib = Object.assign({ figure: 'Figure', tableau: 'Tableau' }, this.settings.exportLibelles || {});
+    const meta = (cle, v) => (String(v || '').trim() ? ['-M', cle + '=' + String(v).trim()] : []);
+    return ['--lua-filter', this.cheminScriptPandoc('ariane.lua')]
+      .concat(meta('ariane-style-figure', roles.figure), meta('ariane-style-legende', roles.legende),
+        meta('ariane-style-titre-tableau', roles.titreTableau),
+        meta('ariane-libelle-figure', lib.figure), meta('ariane-libelle-tableau', lib.tableau));
   }
 
   // Le filtre Lua des citations Zotero : celui du réglage s'il existe, sinon
@@ -1718,7 +1842,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       const env = envOutils({
         LUA_PATH: pathMod.join(dirFiltre, '?.lua') + ';' + pathMod.join(dirFiltre, '?', 'init.lua') + ';;',
       });
-      const args = ['--lua-filter', filtre];
+      const args = this.argumentsFiltreAriane().concat(['--lua-filter', filtre]);
       const modele = this.settings.exportModeleWord;
       if (modele && fs.existsSync(modele)) args.push('--reference-doc', modele);
       args.push(tmp, '-s', '-o', outPath);
@@ -1794,7 +1918,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       const refs = pathMod.join(dossier, 'references.json');
       fs.writeFileSync(md, markdownPourPdf(corps, { locale: style.locale, bibliographie: biblio }), 'utf8');
       fs.writeFileSync(refs, JSON.stringify(items), 'utf8');
-      const args = ['--citeproc', '--bibliography', refs, '--csl', csl];
+      const args = this.argumentsFiltreAriane().concat(['--citeproc', '--bibliography', refs, '--csl', csl]);
       if (aModele) args.push('--reference-doc', modele);
       args.push(md, '-s', '-o', docx);
       await new Promise((resolve, reject) => {
@@ -1914,6 +2038,8 @@ const avecNoteBiblio = (Base) => class extends Base {
       // Les styles du modèle, par rôle : la finition relie ceux de pandoc
       // aux rôles (ROLES_PANDOC) et applique ceux du modèle.
       roles: this.rolesExport(),
+      // Ce qu'il faut mettre dans un style de rôle que le modèle n'a pas.
+      definitions: this.definitionsStyles(this.rolesExport()),
     }), 'utf8');
 
     try {

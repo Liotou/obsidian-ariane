@@ -15,6 +15,7 @@ const { fautesOrdre } = require('./ooxml-ordre.js');
 const { preparerMarkdownExport } = Ariane._test;
 
 const FINITION = path.join(__dirname, '..', 'pandoc', 'finition.py');
+const LUA = path.join(__dirname, '..', 'pandoc', 'ariane.lua');
 
 function disponible(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: 'utf-8' });
@@ -51,6 +52,13 @@ function documentXml(docx) {
   return r.stdout;
 }
 
+function stylesXml(docx) {
+  const r = spawnSync('python3', ['-I', '-c',
+    'import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read("word/styles.xml").decode("utf-8"))', docx],
+  { encoding: 'utf-8', maxBuffer: 32 * 1024 * 1024 });
+  return r.stdout;
+}
+
 test('export Word de bout en bout : rôles, figures, tableaux, formules, conformité', (t) => {
   if (!disponible('pandoc', ['--version']) || !disponible('python3', ['--version'])) { t.skip('pandoc ou python3 absent'); return; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ariane-chaine-'));
@@ -69,28 +77,36 @@ test('export Word de bout en bout : rôles, figures, tableaux, formules, conform
     const md = path.join(dir, 'note.md');
     fs.writeFileSync(md, preparerMarkdownExport(note, () => null, {}), 'utf8');
     const docx = path.join(dir, 'note.docx');
-    const p = spawnSync('pandoc', [md, '--reference-doc', modele, '-s', '-o', docx], { encoding: 'utf-8' });
+    const p = spawnSync('pandoc', [md, '--lua-filter', LUA, '--reference-doc', modele, '-s', '-o', docx], { encoding: 'utf-8' });
     assert.equal(p.status, 0, p.stderr);
     const ordres = path.join(dir, 'ordres.json');
-    // Des rôles : la citation au style « Block Text » du modèle de pandoc, le
-    // reste aux défauts (un style de tableau absent : la grille).
-    fs.writeFileSync(ordres, JSON.stringify({ modele, valeurs: {}, proprietes: [], bibliographie: false,
-      roles: { citation: 'Block Text', tableau: 'Tableau absent du modèle' } }));
+    // Les rôles par défaut, la citation au style « Block Text » du modèle de
+    // pandoc ; les styles de rôle absents du modèle, installés par la finition.
+    const roles = Object.assign({}, Ariane._test.DEFAULT_SETTINGS.exportRoles, { citation: 'Block Text', corps: '' });
+    const definitions = Ariane.prototype.definitionsStyles(roles);
+    fs.writeFileSync(ordres, JSON.stringify({ modele, valeurs: {}, proprietes: [], bibliographie: false, roles, definitions }));
     const f = spawnSync('python3', ['-I', FINITION, docx, ordres], { encoding: 'utf-8' });
     assert.equal(f.status, 0, f.stderr);
-    assert.match(f.stdout, /figures : 1 \| tableaux : 2/);
+    assert.match(f.stdout, /figures : 1 \| tableaux : 2 \| styles installés : 5/);
 
     const doc = documentXml(docx);
-    // Figure et tableaux numérotés, légendes au style Légende, centrées.
+    // Figure et tableaux numérotés, aux styles de leur rôle ; le centrage
+    // vient des styles, plus d'un formatage direct.
     assert.equal((doc.match(/SEQ Figure/g) || []).length, 1);
     assert.equal((doc.match(/SEQ Tableau/g) || []).length, 2);
-    assert.match(doc, /<w:pStyle w:val="Caption" \/><w:keepNext\/><w:ind w:left="0" w:right="0" w:firstLine="0"\/><w:jc w:val="center"\/>/);
+    assert.match(doc, /<w:pStyle w:val="Légendedefigure" ?\/><\/w:pPr><w:r><w:t xml:space="preserve">Figure <\/w:t>/);
+    assert.equal((doc.match(/<w:pStyle w:val="Légendedetableau" ?\/>/g) || []).length, 2);
+    assert.doesNotMatch(doc, /<w:jc w:val="center"\/>/, 'aucun centrage posé à la main');
+    const styles = stylesXml(docx);
+    assert.match(styles, /w:styleId="Légendedefigure"><w:name w:val="Légende de figure"\/><w:basedOn w:val="Caption"\/>.*?<w:jc w:val="center"\/>/);
     // La formule, une vraie équation.
     assert.match(doc, /<m:oMathPara>/);
     // La citation au style de son rôle.
     assert.match(doc, /<w:pStyle w:val="BlockText" ?\/>/);
-    // Style de tableau absent du modèle : la grille, bordures posées.
-    assert.match(doc, /<w:tblBorders>/);
+    // Le tableau académique, installé : son style porte les filets.
+    assert.match(doc, /<w:tblStyle w:val="Tableauacadémique"\/>/);
+    assert.doesNotMatch(doc, /<w:tblBorders>/);
+    assert.match(doc, /<w:pStyle w:val="En-têtedetableauacadémique"\/>/);
     // Conformité : l'ordre des éléments, partout.
     assert.deepEqual(fautesOrdre(doc), []);
   } finally {

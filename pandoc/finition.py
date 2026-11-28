@@ -204,107 +204,62 @@ def remapper_styles(doc, table, correspondances):
 
 
 # --------------------------------------------------------------------------
-# Figures
+# Styles des rôles absents du modèle
 #
-# Pandoc fait d'une image légendée, seule dans son paragraphe, une figure :
-# l'image, puis un paragraphe de style « ImageCaption » qui porte la légende,
-# sans numéro. On y pose « Figure », un champ SEQ Figure et « . », comme une
-# légende insérée par Word : le numéro se met à jour dans Word, et la table
-# des illustrations sait relever ces légendes. Le paragraphe prend le style
-# Légende du modèle, sauf correspondance choisie dans les réglages.
-#
-# L'image (paragraphe « CaptionedFigure ») et sa légende sont centrées sur la
-# page, quel que soit l'alignement des styles du modèle : centrage et retraits
-# nuls posés en propre sur chacun des deux paragraphes (un retrait de première
-# ligne du modèle décalerait sinon la figure).
+# Les figures et les tableaux sont numérotés et mis en forme par le filtre
+# pandoc/ariane.lua, par des styles de rôle (« Figure », « Légende de
+# figure », « Légende de tableau », « Tableau académique »…). Un style que le
+# modèle n'a pas, pandoc le crée nu (hérité du corps de texte) ou pas du tout
+# (styles de tableau, de cases) : on y met la définition fournie par Ariane
+# (réglage exportRoles, DEFINITIONS_STYLES), dans le document produit
+# seulement. Un style que le modèle définit n'est jamais touché.
 # --------------------------------------------------------------------------
 
-# Ordre imposé des enfants de <w:pPr> (CT_PPrBase) : <w:ind> vient avant ces
-# éléments-ci, <w:jc> avant les seconds.
-_APRES_IND = ("contextualSpacing", "mirrorIndents", "suppressOverlap", "jc")
-_APRES_JC = ("textDirection", "textAlignment", "textboxTightWrap", "outlineLvl",
-             "divId", "cnfStyle", "rPr", "sectPr", "pPrChange")
-CENTRE_IND = '<w:ind w:left="0" w:right="0" w:firstLine="0"/>'
-CENTRE_JC = '<w:jc w:val="center"/>'
+def compacter(nom):
+    return re.sub(r"\s+", "", str(nom or ""))
 
 
-def centrer_ppr(ppr):
-    """Centre un paragraphe : <w:pPr>…</w:pPr> avec retraits nuls et jc center,
-    à leur place dans l'ordre du schéma (Word refuse un ordre faux)."""
-    ppr = re.sub(r'<w:(?:ind|jc)\b[^>]*/>', '', ppr)
-    ppr = re.sub(r'<w:(ind|jc)\b[^>]*>.*?</w:\1>', '', ppr, flags=re.S)
-
-    def avant(xml, noms, morceau):
-        m = re.search(r'<w:(?:%s)\b' % '|'.join(noms), xml)
-        i = m.start() if m else xml.rindex('</w:pPr>')
-        return xml[:i] + morceau + xml[i:]
-
-    ppr = avant(ppr, _APRES_JC, CENTRE_JC)
-    return avant(ppr, _APRES_IND, CENTRE_IND)
+def noms_du_modele(chemin_modele):
+    """Les noms (et formes compactées) des styles du modèle, en minuscules."""
+    if not chemin_modele or not os.path.exists(chemin_modele):
+        return set()
+    with zipfile.ZipFile(chemin_modele) as z:
+        t = styles_du_docx({"word/styles.xml": z.read("word/styles.xml")})
+    return set(t.keys())
 
 
-def centrer_images_figures(doc):
-    return re.sub(r'<w:pPr>\s*<w:pStyle w:val="CaptionedFigure"\s*/>(?:(?!</w:pPr>).)*</w:pPr>',
-                  lambda m: centrer_ppr(m.group(0)), doc, flags=re.S)
+def definition_style(d, sid, base):
+    return ('<w:style w:type="%s" w:customStyle="1" w:styleId="%s"><w:name w:val="%s"/>%s<w:qFormat/>%s</w:style>'
+            % (d.get("type", "paragraph"), sid, echapper(d["nom"]),
+               ('<w:basedOn w:val="%s"/>' % base) if base else "", d.get("corps", "")))
 
 
-def numeroter_figures(doc, table, roles):
-    cible = identifiant(table, (roles or {}).get("legende") or "caption", "")
-    n = [0]
-
-    def sur_legende(m):
-        n[0] += 1
-        ppr, reste = centrer_ppr(m.group(1)), m.group(2)
-        if cible:
-            ppr = ppr.replace('w:val="ImageCaption"', 'w:val="%s"' % cible, 1)
-        # « Figure 1. Légende » ; une figure sans légende (une espace
-        # insécable pour pandoc) : le numéro seul, sans point.
-        vide = not texte_de(reste).replace("\u00a0", " ").strip()
-        return ppr + (
-            '<w:r><w:t xml:space="preserve">Figure </w:t></w:r>'
-            '<w:fldSimple w:instr=" SEQ Figure \\* ARABIC "><w:r><w:rPr><w:noProof/></w:rPr>'
-            '<w:t>%d</w:t></w:r></w:fldSimple>') % n[0] + (
-            "" if vide else '<w:r><w:t xml:space="preserve">. </w:t></w:r>' + reste)
-
-    doc = re.sub(r'(<w:pPr>\s*<w:pStyle w:val="ImageCaption"\s*/>(?:(?!</w:pPr>).)*</w:pPr>)'
-                 r'((?:(?!</w:p>).)*)(?=</w:p>)',
-                 sur_legende, doc, flags=re.S)
-    return centrer_images_figures(doc), n[0]
-
-
-# --------------------------------------------------------------------------
-# Tableaux
-#
-# Ariane donne un titre à chaque tableau (une espace insécable s'il n'en a
-# pas) : pandoc en fait un paragraphe « TableCaption », au-dessus du tableau.
-# On y pose « Tableau », un champ SEQ Tableau et « . », comme pour les
-# figures : la table des tableaux de Word sait relever ces titres. Le
-# paragraphe prend le style Légende du modèle, sauf correspondance choisie
-# dans les réglages ; il est centré, et reste sur la page de son tableau.
-# --------------------------------------------------------------------------
-
-def numeroter_tableaux(doc, table, roles):
-    cible = identifiant(table, (roles or {}).get("titreTableau") or "caption", "")
-    n = [0]
-
-    def sur_titre(m):
-        n[0] += 1
-        ppr, reste = centrer_ppr(m.group(1)), m.group(2)
-        if cible:
-            ppr = ppr.replace('w:val="TableCaption"', 'w:val="%s"' % cible, 1)
-        if "<w:keepNext" not in ppr:
-            ppr = re.sub(r'(<w:pStyle\b[^>]*/>)', r'\1<w:keepNext/>', ppr, count=1)
-        vide = not texte_de(reste).replace("\u00a0", " ").strip()
-        return ppr + (
-            '<w:r><w:t xml:space="preserve">Tableau </w:t></w:r>'
-            '<w:fldSimple w:instr=" SEQ Tableau \\* ARABIC "><w:r><w:rPr><w:noProof/></w:rPr>'
-            '<w:t>%d</w:t></w:r></w:fldSimple>') % n[0] + (
-            "" if vide else '<w:r><w:t xml:space="preserve">. </w:t></w:r>' + reste)
-
-    doc = re.sub(r'(<w:pPr>\s*<w:pStyle w:val="TableCaption"\s*/>(?:(?!</w:pPr>).)*</w:pPr>)'
-                 r'((?:(?!</w:p>).)*)(?=</w:p>)',
-                 sur_titre, doc, flags=re.S)
-    return doc, n[0]
+def installer_styles(pieces, noms_modele, definitions):
+    """Installe dans le document les styles de rôle que le modèle n'a pas.
+    Rend le nombre de styles installés."""
+    xml = pieces.get("word/styles.xml", b"").decode("utf-8")
+    if not xml or not definitions:
+        return 0
+    n = 0
+    for d in definitions:
+        nom = str(d.get("nom") or "").strip()
+        if not nom:
+            continue
+        cle = nom.lower()
+        if cle in noms_modele or cle.replace(" ", "") in noms_modele:
+            continue
+        table = styles_du_docx({"word/styles.xml": xml.encode("utf-8")})
+        sid = table.get(cle) or compacter(nom)
+        base = table.get(str(d.get("base") or "").lower(), "")
+        neuf = definition_style(d, sid, base)
+        ancien = re.search(r'<w:style\b[^>]*w:styleId="%s"[^>]*>.*?</w:style>' % re.escape(sid), xml, re.S)
+        if ancien:
+            xml = xml[:ancien.start()] + neuf + xml[ancien.end():]
+        else:
+            xml = xml.replace("</w:styles>", neuf + "</w:styles>", 1)
+        n += 1
+    pieces["word/styles.xml"] = xml.encode("utf-8")
+    return n
 
 
 # --------------------------------------------------------------------------
@@ -1215,9 +1170,30 @@ def fils(chemin, ffils):
     return 0
 
 
+def ajouter_styles_au_modele(chemin_modele, fdefs):
+    """Écrit dans le modèle les styles de rôle qu'il n'a pas (la copie de
+    sauvegarde est faite par Ariane avant l'appel). Imprime leur nombre."""
+    defs = json.load(io.open(fdefs, encoding="utf-8"))
+    with zipfile.ZipFile(chemin_modele) as z:
+        infos = z.infolist()
+        pieces = {i.filename: z.read(i.filename) for i in infos}
+    n = installer_styles(pieces, noms_du_modele(chemin_modele), defs)
+    if n:
+        ET.fromstring(pieces["word/styles.xml"])  # le XML reste bien formé
+        tmp = chemin_modele + ".tmp"
+        with zipfile.ZipFile(tmp, "w") as z:
+            for i in infos:
+                z.writestr(i, pieces[i.filename], compress_type=i.compress_type)
+        os.replace(tmp, chemin_modele)
+    print(json.dumps({"ajoutes": n}))
+    return 0
+
+
 def main():
     if len(sys.argv) >= 3 and sys.argv[1] == "--verifier":
         return verifier(sys.argv[2])
+    if len(sys.argv) >= 4 and sys.argv[1] == "--ajouter-styles":
+        return ajouter_styles_au_modele(sys.argv[2], sys.argv[3])
     if len(sys.argv) >= 4 and sys.argv[1] == "--fils":
         return fils(sys.argv[2], sys.argv[3])
     if len(sys.argv) < 3:
@@ -1246,12 +1222,15 @@ def main():
 
     zotero_avant = doc.count("ZOTERO_ITEM")
 
+    # Les styles de rôle que le modèle n'a pas, avant de lire la table des
+    # styles : le tableau et ses cases les trouvent ainsi.
+    installes = installer_styles(pieces, noms_du_modele(modele), ordres.get("definitions") or [])
     table = styles_du_docx(pieces)
     refs_modele, titlepg = section_du_modele(modele)
     doc, resume = rattacher_entetes(doc, rels, refs_modele, titlepg)
-    # Avant le remappage : les légendes s'y reconnaissent à leur style pandoc.
-    doc, figures = numeroter_figures(doc, table, roles)
-    doc, tableaux = numeroter_tableaux(doc, table, roles)
+    # Figures et tableaux : numérotés par le filtre pandoc/ariane.lua.
+    figures = doc.count("SEQ Figure")
+    tableaux = doc.count("SEQ Tableau")
     doc, remappes = remapper_styles(doc, table, correspondances_des_roles(roles))
     st_tableau = style_du_modele(table, roles.get("tableau", ""))
     doc = habiller_tableaux(doc,
@@ -1330,9 +1309,9 @@ def main():
     print("section : %s | jetons : %d en-tête(s), %d corps | rangs répétés : %d "
           "| numérotations recopiées : %d | préférences Zotero : %d tranche(s) "
           "| styles remappés : %d | entités redressées : %d | encadrés : %d "
-          "| figures : %d | tableaux : %d | bibliographie : %s"
+          "| figures : %d | tableaux : %d | styles installés : %d | bibliographie : %s"
           % (", ".join(resume) or "—", jetons_entetes, jetons_corps, rangs,
-             numeros, tranches, remappes, entites, encadres, figures, tableaux,
+             numeros, tranches, remappes, entites, encadres, figures, tableaux, installes,
              "posée" if biblio else "—"))
     for a in alertes:
         print("ATTENTION : %s" % a)

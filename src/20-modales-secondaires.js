@@ -161,6 +161,44 @@ class StylesModeleModal extends obsidian.Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+// Le vérificateur de modèle (export Word) : pour chaque rôle, le style
+// employé et d'où il vient ; un bouton ajoute au modèle ceux qu'Ariane
+// fournit, après une copie.
+class ModaleVerificationModele extends obsidian.Modal {
+  constructor(app, plugin, lignes) { super(app); this.plugin = plugin; this.lignes = lignes || []; }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h3', { text: tr('Le modèle Word, rôle par rôle') });
+    const etats = {
+      modele: tr('dans le modèle'),
+      ariane: tr('absent : Ariane le fournit au document'),
+      pandoc: tr('style de pandoc'),
+    };
+    const liste = contentEl.createDiv({ cls: 'zfa-verif-modele' });
+    for (const l of this.lignes) {
+      const row = liste.createDiv({ cls: 'zfa-verif-modele-l est-' + l.etat });
+      row.createSpan({ cls: 'zfa-verif-modele-role', text: tr(l.libelle) });
+      row.createSpan({ cls: 'zfa-verif-modele-nom', text: l.nom || tr('(vide)') });
+      row.createSpan({ cls: 'zfa-verif-modele-etat', text: etats[l.etat] });
+    }
+    const manquants = this.lignes.filter((l) => l.etat === 'ariane').length;
+    contentEl.createEl('p', { cls: 'zfa-dedup-info', text: manquants
+      ? tr('Les styles absents sont fournis par Ariane à chaque export, dans le document seulement. Les ajouter au modèle permet de les retoucher dans Word.')
+      : tr('Le modèle fournit tous les styles réglés.') });
+    if (manquants) {
+      new obsidian.Setting(contentEl).addButton((b) => b.setButtonText(tr('Ajouter au modèle les styles manquants')).setCta()
+        .onClick(async () => {
+          b.setDisabled(true);
+          await this.plugin.ajouterStylesManquantsAuModele();
+          this.close();
+          this.plugin.verifierModeleExport();
+        }));
+    }
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class FusionAuteursModal extends obsidian.Modal {
   constructor(app, plugin, conflits, clusters, dossier) {
     super(app);

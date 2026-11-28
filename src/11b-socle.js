@@ -530,6 +530,14 @@ const avecSocle = (Base) => class extends Base {
     if (charge && !charge.exportRoles) {
       this.settings.exportRoles = Ariane.rolesDepuisAnciensReglages(Object.assign({}, this.settings));
     }
+    // Les figures et les tableaux passent par des styles à eux (filtre
+    // pandoc/ariane.lua) : un rôle resté vide prend son style par défaut,
+    // centré, qu'Ariane fournit si le modèle ne l'a pas.
+    if (this.settings.exportRoles && !this.settings._rolesFigures) {
+      const r = this.settings.exportRoles;
+      for (const k of ['figure', 'legende', 'titreTableau']) if (!String(r[k] || '').trim()) r[k] = DEFAULT_SETTINGS.exportRoles[k];
+      this.settings._rolesFigures = true;
+    }
     // Migration : une seule liste de catégories d'activité (celle de l'IA) ;
     // les règles y prennent la leur (voir unifierCategoriesActivite).
     if (!this.settings._categoriesUniques) {

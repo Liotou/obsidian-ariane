@@ -5350,3 +5350,11 @@ body {
 
 /* Calendrier : une note lâchée sur un créneau ou un événement lui est jointe. */
 .zfa-cal-depot-joint { outline: 2px dashed var(--interactive-accent); outline-offset: 1px; }
+
+/* Export Word : le vérificateur de modèle, un rôle par ligne. */
+.zfa-verif-modele { display: grid; grid-template-columns: max-content 1fr max-content; gap: var(--size-2-2) var(--size-4-3); margin-bottom: var(--size-4-3); }
+.zfa-verif-modele-l { display: contents; }
+.zfa-verif-modele-nom { color: var(--text-muted); }
+.zfa-verif-modele-etat { font-size: var(--font-smaller); color: var(--text-muted); }
+.zfa-verif-modele-l.est-modele .zfa-verif-modele-etat { color: var(--color-green); }
+.zfa-verif-modele-l.est-ariane .zfa-verif-modele-etat { color: var(--color-orange); }

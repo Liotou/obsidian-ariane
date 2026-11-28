@@ -4,8 +4,6 @@
 // devient un titre pandoc (« Table: »), que la finition numérote.
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
-const { spawnSync } = require('child_process');
 const Ariane = require('./obsidian-factice.js');
 const { tableauxDeNote, tableauDeLigne, lignesAvecTitreTableau, ecartDeLignes, titreTableauLisible,
   preparerMarkdownExport } = Ariane._test;
@@ -92,31 +90,4 @@ test('export : chaque tableau reçoit un titre pandoc, au-dessus de lui', () => 
   // (l'espace devant le deux-points y devient insécable, comme tout le texte)
   assert.match(brut, /Tableau\s:\sLes actants/, brut);
   assert.ok(!brut.includes('Table: \u00a0'), brut);
-});
-
-const SCRIPT = path.join(__dirname, '..', 'pandoc', 'finition.py');
-const FINITION = `
-import sys, json, importlib.util
-spec = importlib.util.spec_from_file_location('finition', sys.argv[1])
-f = importlib.util.module_from_spec(spec); spec.loader.exec_module(f)
-doc = ('<w:body>'
-  '<w:p><w:pPr><w:pStyle w:val="TableCaption" /></w:pPr><w:r><w:t>Les actants</w:t></w:r></w:p><w:tbl/>'
-  '<w:p><w:pPr><w:pStyle w:val="TableCaption" /></w:pPr><w:r><w:t xml:space="preserve">\\u00a0</w:t></w:r></w:p><w:tbl/>'
-  '</w:body>')
-d, n = f.numeroter_tableaux(doc, {}, {})
-print(json.dumps({'doc': d, 'n': n}))
-`;
-
-test('export Word : « Tableau N. Titre », style Légende, centré, gardé avec son tableau', (t) => {
-  const r = spawnSync('python3', ['-I', '-c', FINITION, SCRIPT], { encoding: 'utf-8' });
-  if (r.error) { t.skip('python3 absent'); return; }
-  assert.equal(r.status, 0, r.stderr);
-  const { doc, n } = JSON.parse(r.stdout);
-  assert.equal(n, 2);
-  const ppr = '<w:pPr><w:pStyle w:val="caption" /><w:keepNext/><w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="center"/></w:pPr>';
-  const champ = (k) => '<w:r><w:t xml:space="preserve">Tableau </w:t></w:r><w:fldSimple w:instr=" SEQ Tableau \\* ARABIC ">'
-    + '<w:r><w:rPr><w:noProof/></w:rPr><w:t>' + k + '</w:t></w:r></w:fldSimple>';
-  assert.ok(doc.includes(ppr + champ(1) + '<w:r><w:t xml:space="preserve">. </w:t></w:r><w:r><w:t>Les actants</w:t></w:r></w:p>'), doc);
-  // Sans titre : le numéro seul, sans point.
-  assert.ok(doc.includes(ppr + champ(2) + '</w:p>'), doc);
 });
