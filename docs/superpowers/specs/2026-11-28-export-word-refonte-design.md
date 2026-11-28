@@ -116,3 +116,20 @@ chaque étape.
 Le filtre Lua d'Ariane, les libellés réglables, le vérificateur de modèle
 (étape 2) ; les contrôles de contenu (étape 3) ; la finition en JavaScript et
 les profils multiples (étape 4).
+
+## Avancement
+
+Les quatre étapes sont faites (2026-11-28) :
+
+- étape 1 : `dad32e5` ;
+- étape 2 : `5afc622` (filtre `pandoc/ariane.lua`, styles fournis au
+  document, vérificateur de modèle) ;
+- étape 3 : `6a358d1` (gabarits balisés) ;
+- étape 4 : `5375588` (finition en JavaScript, `FinitionWord`, section 7 ;
+  comparée à la version Python sur les mêmes documents, toutes pièces XML
+  identiques, avant le retrait du Python) et `f93afb1` (profils d'export).
+
+Le modèle de Monsieur a reçu les styles « Figure », « Légende de figure »,
+« Légende de tableau » et ses deux gabarits balisés ; les copies d'avant sont
+gardées à côté de lui.
+
