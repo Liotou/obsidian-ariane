@@ -2440,6 +2440,36 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           { cle: 'motifs', place: tr('app:Zotero, .pdf, cairn.info'), large: true },
         ],
       });
+      // Le temps passé dans Obsidian, par genre de fichier au premier plan :
+      // ces règles d'Ariane passent avant les vôtres.
+      this._sousTitre(c, tr('Temps passé dans Obsidian'));
+      this._aide(c, tr("Ariane lit dans le titre de la fenêtre le fichier au premier plan et classe ce temps d'après lui, avant vos règles. L'IA suit le même classement quand elle résume un créneau. Chaque liste propose vos catégories de l'IA."));
+      const choixObs = Object.assign({}, s.activiteObsidian || {});
+      const nomsCats = Ariane.compilerCategoriesIA(s.activiteCategoriesIA).map((x) => x.nom);
+      const defauts = Ariane.categoriesObsidian(Ariane.compilerCategoriesIA(s.activiteCategoriesIA), {});
+      const libelles = {
+        note: [tr('Une note du coffre'), tr('Une note ouverte, quel que soit son dossier.')],
+        document: [tr('Un document'), tr('Word, PowerPoint ou Excel ouvert dans OnlyOffice (et OnlyOffice lui-même), un schéma draw.io.')],
+        lecture: [tr('Un PDF ou un EPUB'), tr('Lecteur de PDF d’Obsidian ou de ZotFlow.')],
+        reste: [tr('Le reste d’Obsidian'), tr('Bases (« Tâches »), calendrier, frise, paramètres, nouvel onglet.')],
+      };
+      for (const g of Ariane.GENRES_OBSIDIAN) {
+        new obsidian.Setting(c)
+          .setName(libelles[g.cle][0])
+          .setDesc(libelles[g.cle][1])
+          .addDropdown((d) => {
+            d.addOption('', tr('Par défaut : ') + defauts[g.cle].nom);
+            for (const n of nomsCats) d.addOption(n, n);
+            d.addOption('-', tr('Ne pas compter'));
+            const v = String(choixObs[g.cle] || '');
+            if (v && v !== '-' && !nomsCats.includes(v)) d.addOption(v, v);
+            d.setValue(v).onChange(async (x) => {
+              choixObs[g.cle] = x;
+              s.activiteObsidian = Object.assign({}, choixObs);
+              await maj(); this.plugin._rafraichirActiviteDiffere();
+            });
+          });
+      }
       new obsidian.Setting(c)
         .setName(tr('Catégorie par défaut'))
         .setDesc(tr("Pour ce qu'aucune règle ne classe. Vide : ce temps n'est pas affiché."))

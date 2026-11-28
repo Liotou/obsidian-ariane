@@ -117,13 +117,45 @@ test('rail : sessions réunies en plages continues, tâche dominante', () => {
   assert.equal(r[0].x.fin, '2026-10-08T12:56');
 });
 
-test('règles d\'Ariane : Obsidian hors note, organisation ; draw.io, travail sur les notes', () => {
-  const regles = Ariane.reglesIntegrees([{ nom: 'Organisation', couleur: '#7c5cbf' }]).concat(Ariane.compilerReglesActivite('Notes #111111 = app:Obsidian'));
-  const cat = (app, titre) => Ariane.classerActivite({ app, titre, url: '' }, regles).categorie;
-  assert.equal(cat('Obsidian', 'Tâches - Obsidian Vault - Obsidian 1.14.4'), 'Organisation');
-  assert.equal(cat('Obsidian', 'FS001 - Rivière.drawio.svg - Obsidian Vault - Obsidian 1.14.4'), 'Travail sur les notes');
-  assert.equal(cat('Obsidian', 'AG-2026_bilan-perspectives_WP1.pptx - Obsidian Vault - Obsidian 1.15.1'), 'Travail sur les notes', 'PowerPoint dans OnlyOffice');
-  assert.equal(cat('Obsidian', 'Note pédagogique - Session 4 - FR.docx - Obsidian Vault - Obsidian 1.1'), 'Travail sur les notes');
-  assert.equal(cat('Obsidian', 'Tâches.base - Obsidian Vault - Obsidian 1.15.1'), 'Organisation');
+test('règles d\'Ariane : le temps dans Obsidian classé d\'après le fichier au premier plan', () => {
+  const cats = [{ nom: 'Rédaction', couleur: '#4a7fd6' }, { nom: 'Lecture', couleur: '#4f9d69' },
+    { nom: 'Organisation', couleur: '#7c5cbf' }, { nom: 'Enseignement', couleur: '#2a9d8f' }];
+  const notes = new Set(['NP-261204-09', 'T076', 'FS035 - Méthodologie de conception de la base des actants']);
+  const opts = { estNote: (n) => notes.has(n), coffre: 'Obsidian Vault' };
+  const regles = Ariane.reglesIntegrees(cats, opts).concat(Ariane.compilerReglesActivite('Notes #111111 = app:Obsidian'));
+  const cat = (app, titre, r) => {
+    const x = Ariane.classerActivite({ app, titre, url: '' }, r || regles);
+    return x === null ? null : x && x.categorie;
+  };
+  const v = (nom) => nom + ' - Obsidian Vault - Obsidian 1.15.1';
+  assert.equal(cat('Obsidian', v('NP-261204-09')), 'Rédaction', 'une note');
+  assert.equal(cat('Obsidian', v('FS035 - Méthodologie de conception de la base des actants')), 'Rédaction', 'un nom à tirets');
+  assert.equal(cat('Obsidian', v('AG-2026_bilan-perspectives_WP1.pptx')), 'Rédaction', 'PowerPoint dans OnlyOffice');
+  assert.equal(cat('Obsidian', v('Note pédagogique - Session 4 - FR.docx')), 'Rédaction');
+  assert.equal(cat('Obsidian', v('Draw.io Editor')), 'Rédaction');
+  assert.equal(cat('ONLYOFFICE', 'Rapport.docx'), 'Rédaction', 'OnlyOffice hors d\'Obsidian');
+  assert.equal(cat('Obsidian', v('hardyOrganizingRiskOrganization2020.pdf')), 'Lecture');
+  assert.equal(cat('Obsidian', v('Programme détaillé journée GT Technologies.docx-2.pdf')), 'Lecture');
+  assert.equal(cat('Obsidian', v('Tâches')), 'Organisation', 'une base');
+  assert.equal(cat('Obsidian', v('Paramètres')), 'Organisation');
+  assert.equal(cat('Obsidian', 'Obsidian Vault - Obsidian 1.15.1'), 'Organisation', 'aucun fichier');
   assert.equal(Ariane.classerActivite({ app: 'draw.io', titre: 'x.drawio', url: '' }, regles), undefined, 'draw.io hors d\'Obsidian : vos règles décident');
+  // Réglé dans l'onglet Temps : une autre catégorie, ou écarté.
+  const reglees = Ariane.reglesIntegrees(cats, Object.assign({ choix: { note: 'Enseignement', reste: '-' } }, opts));
+  assert.equal(cat('Obsidian', v('T076'), reglees), 'Enseignement');
+  assert.equal(Ariane.classerActivite({ app: 'Obsidian', titre: v('T076'), url: '' }, reglees).couleur, '#2a9d8f');
+  assert.equal(cat('Obsidian', v('Tâches'), reglees), null, 'écarté');
+  assert.equal(cat('Obsidian', v('x.pdf'), reglees), 'Lecture', 'les autres genres gardent leur défaut');
+  // Le fichier, lu dans le titre, avec ou sans le nom du coffre.
+  assert.equal(Ariane.fichierDeFenetreObsidian(v('FS035 - Méthodo'), 'Obsidian Vault'), 'FS035 - Méthodo');
+  assert.equal(Ariane.fichierDeFenetreObsidian(v('FS035 - Méthodo')), 'FS035 - Méthodo');
+  assert.equal(Ariane.fichierDeFenetreObsidian('Obsidian Vault - Obsidian 1.15.1', 'Obsidian Vault'), '');
+});
+
+test('résumé par l\'IA : la consigne suit le classement d\'Obsidian réglé', () => {
+  const cats = [{ nom: 'Rédaction' }, { nom: 'Lecture' }, { nom: 'Organisation' }];
+  const p = Ariane.promptResumeActivite([], cats, '', { reste: '-' });
+  assert.match(p, /Une note \(un nom sans extension, comme « NP-261204-09 » ou « T076 »\) : Rédaction\./);
+  assert.match(p, /Un PDF ou un EPUB \(lecteur de PDF, ZotFlow\) : Lecture\./);
+  assert.match(p, /nouvel onglet\) : ne compte pas\./);
 });

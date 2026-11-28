@@ -520,6 +520,14 @@ const avecSocle = (Base) => class extends Base {
       if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
       this.settings._tableauxAcademiques = true;
     }
+    // Migration : « Organisation » ne recouvre plus les notes, qui sont de la
+    // rédaction (voir reglesIntegrees). La description restée à l'ancien
+    // défaut suit le nouveau ; une description retouchée est gardée.
+    if (typeof this.settings.activiteCategoriesIA === 'string') {
+      this.settings.activiteCategoriesIA = this.settings.activiteCategoriesIA.replace(
+        "Organisation #7c5cbf : planifier, gérer tâches et agenda, notes d'organisation",
+        "Organisation #7c5cbf : planifier, gérer tâches et agenda (bases, calendrier et vues d'Obsidian)");
+    }
     // Sur téléphone, les défauts et les reprises ci-dessus ne valent pas une
     // écriture : l'ordinateur les fera de son côté.
     if (surMobile()) {

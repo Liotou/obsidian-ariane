@@ -1096,6 +1096,18 @@ const TEXTES = {
     "Candidats soumis": "Candidates submitted",
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
+    "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Ariane lit dans le titre de la fenêtre le fichier au premier plan et classe ce temps d'après lui, avant vos règles. L'IA suit le même classement quand elle résume un créneau. Chaque liste propose vos catégories de l'IA.": "Ariane reads the frontmost file from the window title and classifies this time by it, before your rules. The AI follows the same classification when it summarises a slot. Each list offers your AI categories.",
+    "Une note du coffre": "A note of the vault",
+    "Une note ouverte, quel que soit son dossier.": "An open note, whatever its folder.",
+    "Un document": "A document",
+    "Word, PowerPoint ou Excel ouvert dans OnlyOffice (et OnlyOffice lui-même), un schéma draw.io.": "Word, PowerPoint or Excel opened in OnlyOffice (and OnlyOffice itself), a draw.io diagram.",
+    "Un PDF ou un EPUB": "A PDF or an EPUB",
+    "Lecteur de PDF d’Obsidian ou de ZotFlow.": "Obsidian's or ZotFlow's PDF reader.",
+    "Le reste d’Obsidian": "The rest of Obsidian",
+    "Bases (« Tâches »), calendrier, frise, paramètres, nouvel onglet.": "Bases (“Tâches”), calendar, timeline, settings, new tab.",
+    "Par défaut : ": "Default: ",
+    "Ne pas compter": "Do not count",
     "Style des tableaux": "Table style",
     "Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.": "Table style of the template, applied as is to the note's tables: its borders, alignment and margins are set in Word (Table Design tab, right-click the style, Modify). Missing from the template: the grid, with black borders everywhere.",
     "Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau ».": "Paragraph style of the first row of tables. Missing from the template: “Titre de tableau”.",
@@ -2944,6 +2956,10 @@ const DEFAULT_SETTINGS = {
   donneesJourVersion: 0,                // 1 : données rangées par jour ; 2 : dans .ariane/jours, sans journal du temps
   activiteIAAuto: false,                // résumer seul les journées passées affichées
   activiteIACouleur: true,              // colorer les créneaux résumés selon leur catégorie IA
+  // Le temps passé dans Obsidian, par genre de fichier au premier plan : nom
+  // de catégorie, « - » pour l'écarter, vide pour la valeur d'origine
+  // (note et document : Rédaction ; PDF ou EPUB : Lecture ; reste : Organisation).
+  activiteObsidian: { note: '', document: '', lecture: '', reste: '' },
   activiteIAContexte: "Monsieur est doctorant en sciences de gestion (risque systémique, accidents NaTech) et enseigne (cours, TD, ateliers). Il travaille surtout dans Obsidian, Zotero, Word, Excel, Teams, Mail et Safari.",
   activiteCategoriesIA: [
     'Rédaction #4a7fd6 : écrire la thèse, des articles, des notes de fond, des documents (Word, Pages, Obsidian en écriture)',
@@ -2952,7 +2968,7 @@ const DEFAULT_SETTINGS = {
     'Enseignement #2a9d8f : préparer ou donner des cours, TD et ateliers, corriger, échanger avec les étudiants',
     'Réunions #6c8ead : visioconférences, réunions et appels de travail',
     'Messagerie et administratif #8a8a8a : courriels et messageries de travail, démarches, formulaires',
-    'Organisation #7c5cbf : planifier, gérer tâches et agenda, notes d\'organisation',
+    'Organisation #7c5cbf : planifier, gérer tâches et agenda (bases, calendrier et vues d\'Obsidian)',
     'Outils et technique #d1603d : configurer des logiciels, programmer, travailler avec des assistants IA',
     'Personnel et distraction #b5527a : tout ce qui n\'a rien à voir avec le travail : achats en ligne, vidéos de divertissement (YouTube), réseaux sociaux, actualités générales, loisirs, messages privés',
   ].join('\n'),
@@ -7123,6 +7139,14 @@ const avecSocle = (Base) => class extends Base {
       if (this.settings.exportStyleEnteteTableau === 'Titre de tableau') this.settings.exportStyleEnteteTableau = DEFAULT_SETTINGS.exportStyleEnteteTableau;
       if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
       this.settings._tableauxAcademiques = true;
+    }
+    // Migration : « Organisation » ne recouvre plus les notes, qui sont de la
+    // rédaction (voir reglesIntegrees). La description restée à l'ancien
+    // défaut suit le nouveau ; une description retouchée est gardée.
+    if (typeof this.settings.activiteCategoriesIA === 'string') {
+      this.settings.activiteCategoriesIA = this.settings.activiteCategoriesIA.replace(
+        "Organisation #7c5cbf : planifier, gérer tâches et agenda, notes d'organisation",
+        "Organisation #7c5cbf : planifier, gérer tâches et agenda (bases, calendrier et vues d'Obsidian)");
     }
     // Sur téléphone, les défauts et les reprises ci-dessus ne valent pas une
     // écriture : l'ordinateur les fera de son côté.
@@ -27199,26 +27223,94 @@ const avecActivite = (Base) => class extends Base {
   // draw.io (au sein d'Obsidian), même catégorie partout.
   static get CATEGORIE_NOTES() { return 'Travail sur les notes'; }
 
-  // Les règles d'Ariane, avant celles de Monsieur : le temps passé dans
-  // Obsidian hors d'une note (les sessions d'Ariane comptent les notes)
-  // est de l'organisation (bases, calendrier, frise, chronologie), sauf le
-  // dessin dans draw.io et un document ouvert dans Obsidian (PowerPoint ou
-  // Word dans OnlyOffice, PDF…), qui sont du travail sur les notes : la
-  // fenêtre porte alors le nom du fichier. `categoriesIA` donne sa couleur
-  // à « Organisation » si elle y figure.
-  static reglesIntegrees(categoriesIA) {
-    const orga = (categoriesIA || []).find((c) => /^organisation$/i.test(c.nom));
+  // Le fichier au premier plan d'Obsidian, lu dans le titre de sa fenêtre :
+  // « FS035 - Méthodologie - Obsidian Vault - Obsidian 1.15.1 » donne
+  // « FS035 - Méthodologie ». Le nom du coffre, s'il est connu, ôte toute
+  // ambiguïté ; sans fichier (« Obsidian Vault - Obsidian 1.15.1 ») : ''.
+  static fichierDeFenetreObsidian(titre, coffre) {
+    const t = String(titre || '').replace(/ - Obsidian(?: v?[\d.]+)?\s*$/, '');
+    if (coffre) {
+      const fin = ' - ' + coffre;
+      return t.endsWith(fin) ? t.slice(0, -fin.length).trim() : '';
+    }
+    const m = /^(.*) - [^\n]+$/.exec(t);
+    return m ? m[1].trim() : '';
+  }
+
+  // Les catégories du temps passé dans Obsidian, par genre de fichier au
+  // premier plan : une note, un document (OnlyOffice, draw.io), un PDF ou un
+  // EPUB, le reste (bases, calendrier, paramètres). `choix` les règle (onglet
+  // Temps, réglage activiteObsidian) : le nom d'une catégorie, « - » pour
+  // écarter ce temps, vide pour la valeur d'origine. La couleur vient de la
+  // catégorie de l'IA du même nom. Rend { note, document, lecture, reste },
+  // chacun { nom, couleur, ignorer }.
+  static get GENRES_OBSIDIAN() {
     return [
-      { categorie: Ariane.CATEGORIE_NOTES, couleur: 'var(--interactive-accent)', ignorer: false,
-        motifs: [{ re: /^obsidian\n[^\n]*(\.drawio|draw\.io|\.(pptx?|docx?|xlsx?|od[tpsg]|pdf|rtf|csv|epub)\b)/i }] },
-      { categorie: orga ? orga.nom : 'Organisation', couleur: (orga && orga.couleur) || '#7c5cbf', ignorer: false,
-        motifs: [{ champ: 'app', re: /^obsidian$/i }] },
+      { cle: 'note', defaut: /^r[ée]daction/i, nom: 'Rédaction', couleur: '#4a7fd6' },
+      { cle: 'document', defaut: /^r[ée]daction/i, nom: 'Rédaction', couleur: '#4a7fd6' },
+      { cle: 'lecture', defaut: /^lecture/i, nom: 'Lecture', couleur: '#4f9d69' },
+      { cle: 'reste', defaut: /^organisation/i, nom: 'Organisation', couleur: '#7c5cbf' },
+    ];
+  }
+
+  static categoriesObsidian(categoriesIA, choix) {
+    const cats = categoriesIA || [];
+    const ch = choix || {};
+    const out = {};
+    for (const g of Ariane.GENRES_OBSIDIAN) {
+      const voulu = String(ch[g.cle] || '').trim();
+      if (voulu === '-') { out[g.cle] = { nom: '', couleur: '', ignorer: true }; continue; }
+      const c = voulu ? cats.find((x) => x.nom === voulu) : cats.find((x) => g.defaut.test(x.nom));
+      const nom = voulu || (c ? c.nom : g.nom);
+      out[g.cle] = { nom, couleur: (c && c.couleur) || (voulu ? Ariane.couleurActivite(nom) : g.couleur), ignorer: false };
+    }
+    return out;
+  }
+
+  // Les règles d'Ariane, avant celles de Monsieur, pour le temps passé dans
+  // Obsidian, d'après le fichier au premier plan (le titre de la fenêtre) :
+  //   - un PDF ou un EPUB (lecteur de PDF, ZotFlow) : lecture ;
+  //   - une note du coffre, un document ouvert dans OnlyOffice (Word,
+  //     PowerPoint, Excel…), un schéma draw.io : rédaction ; OnlyOffice
+  //     hors d'Obsidian aussi ;
+  //   - le reste (bases comme « Tâches », calendrier, frise, paramètres,
+  //     nouvel onglet) : organisation.
+  // Les catégories se règlent dans l'onglet Temps (`opts.choix`, voir
+  // categoriesObsidian). `opts.estNote(nom)` dit si un nom désigne une note
+  // du coffre ; `opts.coffre` est le nom du coffre, tel qu'il paraît dans le
+  // titre.
+  static reglesIntegrees(categoriesIA, opts) {
+    const o = opts || {};
+    const c = Ariane.categoriesObsidian(categoriesIA, o.choix);
+    const dansObsidian = (ch) => /^obsidian$/i.test(ch.app);
+    const fichier = (ch) => Ariane.fichierDeFenetreObsidian(ch.titre, o.coffre);
+    const DOCUMENT = /\.(docx?|pptx?|xlsx?|od[tpsg]|rtf|csv|drawio(?:\.svg|\.png)?)$/i;
+    const regle = (g, motifs) => ({ categorie: g.nom, couleur: g.couleur, ignorer: g.ignorer, motifs });
+    return [
+      regle(c.lecture, [{ fn: (ch) => dansObsidian(ch) && /\.(pdf|epub)$/i.test(fichier(ch)) }]),
+      regle(c.document, [{ champ: 'app', re: /onlyoffice/i }, { fn: (ch) => {
+        if (!dansObsidian(ch)) return false;
+        const f = fichier(ch);
+        return DOCUMENT.test(f) || /^draw\.io/i.test(f);
+      } }]),
+      regle(c.note, [{ fn: (ch) => {
+        if (!dansObsidian(ch)) return false;
+        const f = fichier(ch);
+        return !!f && !!(o.estNote && o.estNote(f));
+      } }]),
+      regle(c.reste, [{ champ: 'app', re: /^obsidian$/i }]),
     ];
   }
 
   // Les règles en vigueur : celles d'Ariane, puis celles de Monsieur.
   reglesActivite() {
-    return Ariane.reglesIntegrees(this.categoriesIA ? this.categoriesIA() : []).concat(Ariane.compilerReglesActivite(this.settings.activiteRegles));
+    const estNote = (nom) => {
+      const f = this.app.metadataCache.getFirstLinkpathDest(nom, '');
+      return !!f && f.extension === 'md';
+    };
+    return Ariane.reglesIntegrees(this.categoriesIA ? this.categoriesIA() : [],
+      { estNote, coffre: this.app.vault.getName ? this.app.vault.getName() : '', choix: this.settings.activiteObsidian })
+      .concat(Ariane.compilerReglesActivite(this.settings.activiteRegles));
   }
 
   // Les règles et les catégories restent rangées en texte dans les réglages
@@ -27261,7 +27353,7 @@ const avecActivite = (Base) => class extends Base {
     for (const r of (regles || [])) {
       for (const m of r.motifs) {
         const cible = m.champ ? champs[m.champ] : tout;
-        const ok = m.re ? m.re.test(cible)
+        const ok = m.fn ? m.fn(champs) : m.re ? m.re.test(cible)
           : (m.champ ? cible.toLowerCase() : toutBas).includes(m.txt);
         if (ok) return r.ignorer ? null : r;
       }
@@ -27453,7 +27545,7 @@ const avecActivite = (Base) => class extends Base {
   // L'invite : qui est Monsieur, les catégories avec leur portée, puis les
   // créneaux avec ce qui les a occupés. L'IA rend, pour chacun, une catégorie
   // de la liste et un résumé factuel.
-  static promptResumeActivite(blocs, categories, contexte) {
+  static promptResumeActivite(blocs, categories, contexte, choixObsidian) {
     const l = [];
     l.push('Tu résumes le travail réel d\'une journée, créneau par créneau, à partir du relevé automatique d\'ActivityWatch (application au premier plan, titre de la fenêtre, site web).');
     if (contexte) l.push('Contexte : ' + contexte);
@@ -27466,6 +27558,16 @@ const avecActivite = (Base) => class extends Base {
     l.push('- Vie privée et distractions (la catégorie de la liste qui les recouvre) : tout ce qui n\'a rien à voir avec le travail, même bref s\'il domine : achats en ligne, vidéos de divertissement, réseaux sociaux, actualités générales, loisirs, messages privés. Juge sur le titre et le site, pas sur l\'application : une vidéo YouTube de conférence scientifique est du travail, une vidéo de divertissement non.');
     l.push('- Un titre de fenêtre Safari commençant par « Personnel — » vient du profil Safari personnel : indice fort, mais pas une preuve, de navigation privée.');
     l.push('- « loginwindow » est l\'écran verrouillé : ce n\'est pas une activité.');
+    {
+      // Le classement réglé dans l'onglet Temps, que l'IA suit aussi.
+      const c = Ariane.categoriesObsidian(categories, choixObsidian);
+      const dit = (g) => (g.ignorer ? 'ne compte pas' : g.nom);
+      l.push('- Obsidian : le titre de la fenêtre est « fichier - coffre - Obsidian ». Une note (un nom sans extension, comme « NP-261204-09 » ou « T076 ») : '
+        + dit(c.note) + '. Un document Word, PowerPoint ou Excel (ouvert dans OnlyOffice) ou un schéma draw.io : ' + dit(c.document)
+        + '. Un PDF ou un EPUB (lecteur de PDF, ZotFlow) : ' + dit(c.lecture)
+        + '. Le reste d\'Obsidian (bases comme « Tâches », calendrier, paramètres, nouvel onglet) : ' + dit(c.reste)
+        + '. Cette règle l\'emporte sur la description des catégories.');
+    }
     l.push('- resume : une phrase factuelle en français, 140 caractères au plus, qui dit ce qui a été fait (par exemple « Animation du TD1 Atelier IA sur Teams, échanges avec les groupes 1 à 6 »). Reprends les noms propres, sigles et intitulés tels qu\'ils apparaissent. N\'invente rien qui ne soit dans le relevé. Pas de tiret cadratin ni demi-cadratin.');
     l.push('- personnel : true si le créneau relève de la vie privée ou de la distraction, sinon false.');
     l.push('');
@@ -27806,7 +27908,8 @@ const avecActivite = (Base) => class extends Base {
   // créneaux calculés, pas les segments lus.
   _signatureActivite() {
     const s = this.settings;
-    return [s.activiteRegles, s.activiteAutre, s.activiteGrainMin, s.activiteDureeMin, s.activiteCategoriesIA].join('\u0001');
+    return [s.activiteRegles, s.activiteAutre, s.activiteGrainMin, s.activiteDureeMin, s.activiteCategoriesIA,
+      JSON.stringify(s.activiteObsidian || {})].join('\u0001');
   }
 
   // Créneaux réels de plusieurs jours : Map(jour → créneaux). Trois jours lus
@@ -28003,7 +28106,7 @@ const avecActivite = (Base) => class extends Base {
         const lot = vises.slice(i, i + 12).map((b, k) => Object.assign({}, b, { id: k + 1,
           contenu: Ariane.contenuActivite(segs, new Date(b.debut).getTime(),
             new Date(b.fin).getTime() + 60000, 15) }));
-        const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte);
+        const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian);
         const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux');
         const lus = Ariane.lireResumesActivite(rep, cats);
         const modele = this.iaPour('activite-creneaux').f;
@@ -37696,6 +37799,36 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           { cle: 'motifs', place: tr('app:Zotero, .pdf, cairn.info'), large: true },
         ],
       });
+      // Le temps passé dans Obsidian, par genre de fichier au premier plan :
+      // ces règles d'Ariane passent avant les vôtres.
+      this._sousTitre(c, tr('Temps passé dans Obsidian'));
+      this._aide(c, tr("Ariane lit dans le titre de la fenêtre le fichier au premier plan et classe ce temps d'après lui, avant vos règles. L'IA suit le même classement quand elle résume un créneau. Chaque liste propose vos catégories de l'IA."));
+      const choixObs = Object.assign({}, s.activiteObsidian || {});
+      const nomsCats = Ariane.compilerCategoriesIA(s.activiteCategoriesIA).map((x) => x.nom);
+      const defauts = Ariane.categoriesObsidian(Ariane.compilerCategoriesIA(s.activiteCategoriesIA), {});
+      const libelles = {
+        note: [tr('Une note du coffre'), tr('Une note ouverte, quel que soit son dossier.')],
+        document: [tr('Un document'), tr('Word, PowerPoint ou Excel ouvert dans OnlyOffice (et OnlyOffice lui-même), un schéma draw.io.')],
+        lecture: [tr('Un PDF ou un EPUB'), tr('Lecteur de PDF d’Obsidian ou de ZotFlow.')],
+        reste: [tr('Le reste d’Obsidian'), tr('Bases (« Tâches »), calendrier, frise, paramètres, nouvel onglet.')],
+      };
+      for (const g of Ariane.GENRES_OBSIDIAN) {
+        new obsidian.Setting(c)
+          .setName(libelles[g.cle][0])
+          .setDesc(libelles[g.cle][1])
+          .addDropdown((d) => {
+            d.addOption('', tr('Par défaut : ') + defauts[g.cle].nom);
+            for (const n of nomsCats) d.addOption(n, n);
+            d.addOption('-', tr('Ne pas compter'));
+            const v = String(choixObs[g.cle] || '');
+            if (v && v !== '-' && !nomsCats.includes(v)) d.addOption(v, v);
+            d.setValue(v).onChange(async (x) => {
+              choixObs[g.cle] = x;
+              s.activiteObsidian = Object.assign({}, choixObs);
+              await maj(); this.plugin._rafraichirActiviteDiffere();
+            });
+          });
+      }
       new obsidian.Setting(c)
         .setName(tr('Catégorie par défaut'))
         .setDesc(tr("Pour ce qu'aucune règle ne classe. Vide : ce temps n'est pas affiché."))

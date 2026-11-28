@@ -889,6 +889,18 @@ const TEXTES = {
     "Candidats soumis": "Candidates submitted",
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
+    "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Ariane lit dans le titre de la fenêtre le fichier au premier plan et classe ce temps d'après lui, avant vos règles. L'IA suit le même classement quand elle résume un créneau. Chaque liste propose vos catégories de l'IA.": "Ariane reads the frontmost file from the window title and classifies this time by it, before your rules. The AI follows the same classification when it summarises a slot. Each list offers your AI categories.",
+    "Une note du coffre": "A note of the vault",
+    "Une note ouverte, quel que soit son dossier.": "An open note, whatever its folder.",
+    "Un document": "A document",
+    "Word, PowerPoint ou Excel ouvert dans OnlyOffice (et OnlyOffice lui-même), un schéma draw.io.": "Word, PowerPoint or Excel opened in OnlyOffice (and OnlyOffice itself), a draw.io diagram.",
+    "Un PDF ou un EPUB": "A PDF or an EPUB",
+    "Lecteur de PDF d’Obsidian ou de ZotFlow.": "Obsidian's or ZotFlow's PDF reader.",
+    "Le reste d’Obsidian": "The rest of Obsidian",
+    "Bases (« Tâches »), calendrier, frise, paramètres, nouvel onglet.": "Bases (“Tâches”), calendar, timeline, settings, new tab.",
+    "Par défaut : ": "Default: ",
+    "Ne pas compter": "Do not count",
     "Style des tableaux": "Table style",
     "Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.": "Table style of the template, applied as is to the note's tables: its borders, alignment and margins are set in Word (Table Design tab, right-click the style, Modify). Missing from the template: the grid, with black borders everywhere.",
     "Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau ».": "Paragraph style of the first row of tables. Missing from the template: “Titre de tableau”.",
@@ -2737,6 +2749,10 @@ const DEFAULT_SETTINGS = {
   donneesJourVersion: 0,                // 1 : données rangées par jour ; 2 : dans .ariane/jours, sans journal du temps
   activiteIAAuto: false,                // résumer seul les journées passées affichées
   activiteIACouleur: true,              // colorer les créneaux résumés selon leur catégorie IA
+  // Le temps passé dans Obsidian, par genre de fichier au premier plan : nom
+  // de catégorie, « - » pour l'écarter, vide pour la valeur d'origine
+  // (note et document : Rédaction ; PDF ou EPUB : Lecture ; reste : Organisation).
+  activiteObsidian: { note: '', document: '', lecture: '', reste: '' },
   activiteIAContexte: "Monsieur est doctorant en sciences de gestion (risque systémique, accidents NaTech) et enseigne (cours, TD, ateliers). Il travaille surtout dans Obsidian, Zotero, Word, Excel, Teams, Mail et Safari.",
   activiteCategoriesIA: [
     'Rédaction #4a7fd6 : écrire la thèse, des articles, des notes de fond, des documents (Word, Pages, Obsidian en écriture)',
@@ -2745,7 +2761,7 @@ const DEFAULT_SETTINGS = {
     'Enseignement #2a9d8f : préparer ou donner des cours, TD et ateliers, corriger, échanger avec les étudiants',
     'Réunions #6c8ead : visioconférences, réunions et appels de travail',
     'Messagerie et administratif #8a8a8a : courriels et messageries de travail, démarches, formulaires',
-    'Organisation #7c5cbf : planifier, gérer tâches et agenda, notes d\'organisation',
+    'Organisation #7c5cbf : planifier, gérer tâches et agenda (bases, calendrier et vues d\'Obsidian)',
     'Outils et technique #d1603d : configurer des logiciels, programmer, travailler avec des assistants IA',
     'Personnel et distraction #b5527a : tout ce qui n\'a rien à voir avec le travail : achats en ligne, vidéos de divertissement (YouTube), réseaux sociaux, actualités générales, loisirs, messages privés',
   ].join('\n'),
