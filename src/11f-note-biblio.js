@@ -1516,7 +1516,45 @@ const avecNoteBiblio = (Base) => class extends Base {
       new obsidian.Notice(tr('Lecture du modèle impossible : ') + (e && e.message ? e.message : e)); return;
     }
     if (!noms) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
-    new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms)).open();
+    let gabarits = null;
+    try { gabarits = JSON.parse(await this._finitionModele('--gabarits')); } catch (e) { gabarits = null; }
+    new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms), gabarits).open();
+  }
+
+  // Une commande de la finition sur le modèle (--gabarits, --baliser-modele).
+  _finitionModele(commande) {
+    return new Promise((resolve, reject) => {
+      executerPython([this.cheminScriptPandoc('finition.py'), commande, this.settings.exportModeleWord], { env: envOutils() },
+        (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
+    });
+  }
+
+  // La copie du modèle gardée avant qu'Ariane le modifie, à côté de lui.
+  _copieModele(motif) {
+    const fs = require('fs'), pathMod = require('path');
+    const modele = this.settings.exportModeleWord;
+    const ext = pathMod.extname(modele);
+    const copie = modele.slice(0, -ext.length) + ' (avant ' + motif + ' ' + jourIsoDe(new Date()) + ')' + ext;
+    if (!fs.existsSync(copie)) fs.copyFileSync(modele, copie);
+    return copie;
+  }
+
+  // Balise les gabarits du modèle (tableau des propriétés, encadré) reconnus
+  // à leurs jetons : un contrôle de contenu Word étiqueté les enveloppe,
+  // après une copie du modèle. Rend le nombre de gabarits balisés.
+  async baliserGabaritsModele() {
+    const modele = this.settings.exportModeleWord;
+    if (!modele || !require('fs').existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
+    const copie = this._copieModele(tr('balisage d’Ariane'));
+    try {
+      const n = JSON.parse(await this._finitionModele('--baliser-modele')).balises || 0;
+      new obsidian.Notice(n ? n + tr(' gabarit(s) balisé(s) dans le modèle. Copie gardée : ') + require('path').basename(copie)
+        : tr('Les gabarits du modèle étaient déjà balisés.'), 8000);
+      return n;
+    } catch (e) {
+      new obsidian.Notice(tr('Balisage impossible : ') + (e && e.message ? e.message : e), 10000);
+      return 0;
+    }
   }
 
   // Ajoute au modèle les styles de rôle qu'il n'a pas, après en avoir gardé
@@ -1525,9 +1563,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     const fs = require('fs'), pathMod = require('path'), os = require('os');
     const modele = this.settings.exportModeleWord;
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
-    const ext = pathMod.extname(modele);
-    const copie = modele.slice(0, -ext.length) + ' (avant styles d’Ariane ' + jourIsoDe(new Date()) + ')' + ext;
-    if (!fs.existsSync(copie)) fs.copyFileSync(modele, copie);
+    const copie = this._copieModele(tr('styles d’Ariane'));
     const defs = pathMod.join(os.tmpdir(), 'ariane-styles-' + Date.now() + '.json');
     fs.writeFileSync(defs, JSON.stringify(this.definitionsStyles(this.rolesExport())), 'utf8');
     try {

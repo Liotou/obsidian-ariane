@@ -704,39 +704,124 @@ def controler_modele(chemin_modele):
     return constats, anomalies
 
 
-def gabarits_du_modele(chemin_modele):
-    """Extrait du corps du modèle ses gabarits de tableau, chacun reconnu aux
-    jetons qu'il porte — c'est ainsi que le modèle se désigne lui-même, sans
-    que le code ait à nommer ses tableaux. Chaque gabarit emporte le paragraphe
-    qui le suit : sans lui, deux tableaux voisins se colleraient dans Word."""
-    vide = {"proprietes": None, "encadre": None}
+# Les gabarits du modèle se désignent de deux façons :
+#   - balisés (étape 3 de la refonte, 2026-11-28) : un contrôle de contenu
+#     Word étiqueté « ariane:proprietes » ou « ariane:encadre » enveloppe le
+#     tableau. Word l'affiche, avec son titre, à qui ouvre le modèle ;
+#   - à défaut, reconnus aux jetons qu'ils portent ({{propriétés.…}},
+#     {{encadre.…}}), comme avant.
+# La commande « Baliser les gabarits » (--baliser-modele) passe un modèle de la
+# seconde forme à la première.
+GENRES_GABARIT = {
+    "proprietes": "Ariane : tableau des propriétés",
+    "encadre": "Ariane : encadré",
+}
+
+
+def corps_du_modele(chemin_modele):
+    """Le document.xml du modèle et le début de son corps, ou (None, -1)."""
     if not chemin_modele or not os.path.exists(chemin_modele):
-        return vide
+        return None, -1
     try:
         with zipfile.ZipFile(chemin_modele) as z:
             doc = z.read("word/document.xml").decode("utf-8")
     except (KeyError, zipfile.BadZipFile):
-        return vide
-    corps = doc.find("<w:body>")
-    if corps == -1:
-        return vide
-    gabarits = dict(vide)
+        return None, -1
+    return doc, doc.find("<w:body>")
+
+
+def tableaux_balises(doc, corps):
+    """{ genre : (début, fin) du tableau } des gabarits balisés."""
+    out = {}
+    for a, b in elements(doc, "w:sdt", corps):
+        frag = doc[a:b]
+        tete = frag[:frag.find("<w:sdtContent>")] if "<w:sdtContent>" in frag else frag
+        m = re.search(r'<w:tag w:val="ariane:(\w+)"\s*/>', tete)
+        if not m or m.group(1) not in GENRES_GABARIT or m.group(1) in out:
+            continue
+        tbls = elements(doc, "w:tbl", a, b)
+        if tbls:
+            out[m.group(1)] = tbls[0]
+    return out
+
+
+def tableaux_par_jetons(doc, corps):
+    """{ genre : (début, fin) du tableau } reconnus aux jetons qu'ils portent."""
+    out = {}
     for a, b in elements(doc, "w:tbl", corps):
         cles = cles_du_fragment(doc[a:b])
         if not cles:
             continue
         genre = ("encadre" if any(c.startswith(PREFIXE_ENCADRE) for c in cles)
                  else "proprietes")
-        if gabarits[genre]:
+        out.setdefault(genre, (a, b))
+    return out
+
+
+def gabarits_du_modele(chemin_modele):
+    """Extrait du corps du modèle ses gabarits de tableau : balisés d'abord,
+    sinon reconnus à leurs jetons. Chaque gabarit emporte le paragraphe qui
+    le suit : sans lui, deux tableaux voisins se colleraient dans Word."""
+    vide = {"proprietes": None, "encadre": None}
+    doc, corps = corps_du_modele(chemin_modele)
+    if doc is None or corps == -1:
+        return vide
+    gabarits = dict(vide)
+    balises = tableaux_balises(doc, corps)
+    jetons = tableaux_par_jetons(doc, corps)
+    for genre in vide:
+        pos = balises.get(genre) or jetons.get(genre)
+        if not pos:
             continue
+        a, b = pos
         tbl = nettoyer_clone(doc[a:b])
         suivants = elements(doc, "w:p", b)
         para = nettoyer_clone(doc[suivants[0][0]:suivants[0][1]]) if suivants else ""
         gabarits[genre] = {
-            "tbl": tbl, "para": para,
+            "tbl": tbl, "para": para, "balise": genre in balises,
             "numids": sorted(set(re.findall(r'<w:numId w:val="(\d+)"', tbl))),
         }
     return gabarits
+
+
+def etat_gabarits(chemin_modele):
+    """{ genre : 'balise' | 'jetons' | 'absent' }."""
+    doc, corps = corps_du_modele(chemin_modele)
+    if doc is None or corps == -1:
+        return {g: "absent" for g in GENRES_GABARIT}
+    balises = tableaux_balises(doc, corps)
+    jetons = tableaux_par_jetons(doc, corps)
+    return {g: ("balise" if g in balises else "jetons" if g in jetons else "absent")
+            for g in GENRES_GABARIT}
+
+
+def baliser_modele(chemin_modele):
+    """Enveloppe d'un contrôle de contenu étiqueté chaque gabarit reconnu à
+    ses jetons et pas encore balisé (la copie de sauvegarde est faite par
+    Ariane avant l'appel). Rend le nombre de gabarits balisés."""
+    doc, corps = corps_du_modele(chemin_modele)
+    if doc is None or corps == -1:
+        return 0
+    balises = tableaux_balises(doc, corps)
+    a_faire = sorted(((pos, g) for g, pos in tableaux_par_jetons(doc, corps).items()
+                      if g not in balises), reverse=True)
+    for (a, b), genre in a_faire:
+        ident = random.randint(10 ** 8, 2 ** 31 - 1)
+        sdt = ('<w:sdt><w:sdtPr><w:alias w:val="%s"/><w:tag w:val="ariane:%s"/><w:id w:val="%d"/></w:sdtPr>'
+               '<w:sdtContent>' % (echapper(GENRES_GABARIT[genre]), genre, ident))
+        doc = doc[:a] + sdt + doc[a:b] + "</w:sdtContent></w:sdt>" + doc[b:]
+    if a_faire:
+        ET.fromstring(doc.encode("utf-8"))  # le XML reste bien formé
+        with zipfile.ZipFile(chemin_modele) as z:
+            infos = z.infolist()
+            pieces = {i.filename: z.read(i.filename) for i in infos}
+        pieces["word/document.xml"] = doc.encode("utf-8")
+        tmp = chemin_modele + ".tmp"
+        with zipfile.ZipFile(tmp, "w") as z:
+            for i in infos:
+                z.writestr(i, pieces[i.filename], compress_type=i.compress_type)
+        os.replace(tmp, chemin_modele)
+    return len(a_faire)
 
 
 # --------------------------------------------------------------------------
@@ -1192,6 +1277,12 @@ def ajouter_styles_au_modele(chemin_modele, fdefs):
 def main():
     if len(sys.argv) >= 3 and sys.argv[1] == "--verifier":
         return verifier(sys.argv[2])
+    if len(sys.argv) >= 3 and sys.argv[1] == "--gabarits":
+        print(json.dumps(etat_gabarits(sys.argv[2])))
+        return 0
+    if len(sys.argv) >= 3 and sys.argv[1] == "--baliser-modele":
+        print(json.dumps({"balises": baliser_modele(sys.argv[2])}))
+        return 0
     if len(sys.argv) >= 4 and sys.argv[1] == "--ajouter-styles":
         return ajouter_styles_au_modele(sys.argv[2], sys.argv[3])
     if len(sys.argv) >= 4 and sys.argv[1] == "--fils":

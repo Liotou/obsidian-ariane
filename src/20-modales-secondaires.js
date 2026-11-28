@@ -165,7 +165,7 @@ class StylesModeleModal extends obsidian.Modal {
 // employé et d'où il vient ; un bouton ajoute au modèle ceux qu'Ariane
 // fournit, après une copie.
 class ModaleVerificationModele extends obsidian.Modal {
-  constructor(app, plugin, lignes) { super(app); this.plugin = plugin; this.lignes = lignes || []; }
+  constructor(app, plugin, lignes, gabarits) { super(app); this.plugin = plugin; this.lignes = lignes || []; this.gabarits = gabarits; }
   onOpen() {
     const { contentEl } = this;
     contentEl.empty();
@@ -194,6 +194,31 @@ class ModaleVerificationModele extends obsidian.Modal {
           this.close();
           this.plugin.verifierModeleExport();
         }));
+    }
+    // Les gabarits : balisés (contrôle de contenu étiqueté), reconnus à
+    // leurs jetons, ou absents.
+    if (this.gabarits) {
+      contentEl.createEl('h4', { text: tr('Gabarits du modèle') });
+      const g = contentEl.createDiv({ cls: 'zfa-verif-modele' });
+      const noms = { proprietes: tr('Tableau des propriétés'), encadre: tr('Encadré') };
+      const etats = { balise: tr('balisé'), jetons: tr('reconnu à ses jetons'), absent: tr('absent') };
+      for (const genre of ['proprietes', 'encadre']) {
+        const e = this.gabarits[genre] || 'absent';
+        const row = g.createDiv({ cls: 'zfa-verif-modele-l est-' + (e === 'balise' ? 'modele' : e === 'jetons' ? 'ariane' : 'pandoc') });
+        row.createSpan({ cls: 'zfa-verif-modele-role', text: noms[genre] });
+        row.createSpan({ cls: 'zfa-verif-modele-nom', text: '' });
+        row.createSpan({ cls: 'zfa-verif-modele-etat', text: etats[e] });
+      }
+      if (Object.values(this.gabarits).includes('jetons')) {
+        contentEl.createEl('p', { cls: 'zfa-dedup-info',
+          text: tr('Un gabarit balisé est enveloppé d’un contrôle de contenu Word étiqueté : Ariane le reconnaît sans se fier à ses jetons, et Word en affiche le titre à qui ouvre le modèle.') });
+        new obsidian.Setting(contentEl).addButton((b) => b.setButtonText(tr('Baliser les gabarits')).onClick(async () => {
+          b.setDisabled(true);
+          await this.plugin.baliserGabaritsModele();
+          this.close();
+          this.plugin.verifierModeleExport();
+        }));
+      }
     }
   }
   onClose() { this.contentEl.empty(); }

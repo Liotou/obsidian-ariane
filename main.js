@@ -1100,6 +1100,19 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "balisage d’Ariane": "Ariane's tagging",
+    "styles d’Ariane": "Ariane's styles",
+    " gabarit(s) balisé(s) dans le modèle. Copie gardée : ": " template block(s) tagged. Backup kept: ",
+    "Les gabarits du modèle étaient déjà balisés.": "The template blocks were already tagged.",
+    "Balisage impossible : ": "Tagging failed: ",
+    "Gabarits du modèle": "Template blocks",
+    "Tableau des propriétés": "Properties table",
+    "Encadré": "Callout",
+    "balisé": "tagged",
+    "reconnu à ses jetons": "recognised by its tokens",
+    "absent": "missing",
+    "Un gabarit balisé est enveloppé d’un contrôle de contenu Word étiqueté : Ariane le reconnaît sans se fier à ses jetons, et Word en affiche le titre à qui ouvre le modèle.": "A tagged block is wrapped in a labelled Word content control: Ariane recognises it without relying on its tokens, and Word shows its title to whoever opens the template.",
+    "Baliser les gabarits": "Tag the blocks",
     "Vérifier le modèle": "Check the template",
     "Pour chaque rôle, d'où vient son style : du modèle, d'Ariane (qui le fournit au document quand le modèle ne l'a pas), ou de pandoc. Les styles qu'Ariane fournit peuvent être ajoutés au modèle, après une copie, pour être retouchés dans Word.": "For each role, where its style comes from: the template, Ariane (which supplies it to the document when the template lacks it), or pandoc. The styles Ariane supplies can be added to the template, after a backup, to be adjusted in Word.",
     "Libellé des figures": "Figure label",
@@ -14939,7 +14952,45 @@ const avecNoteBiblio = (Base) => class extends Base {
       new obsidian.Notice(tr('Lecture du modèle impossible : ') + (e && e.message ? e.message : e)); return;
     }
     if (!noms) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
-    new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms)).open();
+    let gabarits = null;
+    try { gabarits = JSON.parse(await this._finitionModele('--gabarits')); } catch (e) { gabarits = null; }
+    new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms), gabarits).open();
+  }
+
+  // Une commande de la finition sur le modèle (--gabarits, --baliser-modele).
+  _finitionModele(commande) {
+    return new Promise((resolve, reject) => {
+      executerPython([this.cheminScriptPandoc('finition.py'), commande, this.settings.exportModeleWord], { env: envOutils() },
+        (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
+    });
+  }
+
+  // La copie du modèle gardée avant qu'Ariane le modifie, à côté de lui.
+  _copieModele(motif) {
+    const fs = require('fs'), pathMod = require('path');
+    const modele = this.settings.exportModeleWord;
+    const ext = pathMod.extname(modele);
+    const copie = modele.slice(0, -ext.length) + ' (avant ' + motif + ' ' + jourIsoDe(new Date()) + ')' + ext;
+    if (!fs.existsSync(copie)) fs.copyFileSync(modele, copie);
+    return copie;
+  }
+
+  // Balise les gabarits du modèle (tableau des propriétés, encadré) reconnus
+  // à leurs jetons : un contrôle de contenu Word étiqueté les enveloppe,
+  // après une copie du modèle. Rend le nombre de gabarits balisés.
+  async baliserGabaritsModele() {
+    const modele = this.settings.exportModeleWord;
+    if (!modele || !require('fs').existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
+    const copie = this._copieModele(tr('balisage d’Ariane'));
+    try {
+      const n = JSON.parse(await this._finitionModele('--baliser-modele')).balises || 0;
+      new obsidian.Notice(n ? n + tr(' gabarit(s) balisé(s) dans le modèle. Copie gardée : ') + require('path').basename(copie)
+        : tr('Les gabarits du modèle étaient déjà balisés.'), 8000);
+      return n;
+    } catch (e) {
+      new obsidian.Notice(tr('Balisage impossible : ') + (e && e.message ? e.message : e), 10000);
+      return 0;
+    }
   }
 
   // Ajoute au modèle les styles de rôle qu'il n'a pas, après en avoir gardé
@@ -14948,9 +14999,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     const fs = require('fs'), pathMod = require('path'), os = require('os');
     const modele = this.settings.exportModeleWord;
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
-    const ext = pathMod.extname(modele);
-    const copie = modele.slice(0, -ext.length) + ' (avant styles d’Ariane ' + jourIsoDe(new Date()) + ')' + ext;
-    if (!fs.existsSync(copie)) fs.copyFileSync(modele, copie);
+    const copie = this._copieModele(tr('styles d’Ariane'));
     const defs = pathMod.join(os.tmpdir(), 'ariane-styles-' + Date.now() + '.json');
     fs.writeFileSync(defs, JSON.stringify(this.definitionsStyles(this.rolesExport())), 'utf8');
     try {
@@ -55947,7 +55996,7 @@ class StylesModeleModal extends obsidian.Modal {
 // employé et d'où il vient ; un bouton ajoute au modèle ceux qu'Ariane
 // fournit, après une copie.
 class ModaleVerificationModele extends obsidian.Modal {
-  constructor(app, plugin, lignes) { super(app); this.plugin = plugin; this.lignes = lignes || []; }
+  constructor(app, plugin, lignes, gabarits) { super(app); this.plugin = plugin; this.lignes = lignes || []; this.gabarits = gabarits; }
   onOpen() {
     const { contentEl } = this;
     contentEl.empty();
@@ -55976,6 +56025,31 @@ class ModaleVerificationModele extends obsidian.Modal {
           this.close();
           this.plugin.verifierModeleExport();
         }));
+    }
+    // Les gabarits : balisés (contrôle de contenu étiqueté), reconnus à
+    // leurs jetons, ou absents.
+    if (this.gabarits) {
+      contentEl.createEl('h4', { text: tr('Gabarits du modèle') });
+      const g = contentEl.createDiv({ cls: 'zfa-verif-modele' });
+      const noms = { proprietes: tr('Tableau des propriétés'), encadre: tr('Encadré') };
+      const etats = { balise: tr('balisé'), jetons: tr('reconnu à ses jetons'), absent: tr('absent') };
+      for (const genre of ['proprietes', 'encadre']) {
+        const e = this.gabarits[genre] || 'absent';
+        const row = g.createDiv({ cls: 'zfa-verif-modele-l est-' + (e === 'balise' ? 'modele' : e === 'jetons' ? 'ariane' : 'pandoc') });
+        row.createSpan({ cls: 'zfa-verif-modele-role', text: noms[genre] });
+        row.createSpan({ cls: 'zfa-verif-modele-nom', text: '' });
+        row.createSpan({ cls: 'zfa-verif-modele-etat', text: etats[e] });
+      }
+      if (Object.values(this.gabarits).includes('jetons')) {
+        contentEl.createEl('p', { cls: 'zfa-dedup-info',
+          text: tr('Un gabarit balisé est enveloppé d’un contrôle de contenu Word étiqueté : Ariane le reconnaît sans se fier à ses jetons, et Word en affiche le titre à qui ouvre le modèle.') });
+        new obsidian.Setting(contentEl).addButton((b) => b.setButtonText(tr('Baliser les gabarits')).onClick(async () => {
+          b.setDisabled(true);
+          await this.plugin.baliserGabaritsModele();
+          this.close();
+          this.plugin.verifierModeleExport();
+        }));
+      }
     }
   }
   onClose() { this.contentEl.empty(); }
