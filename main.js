@@ -53444,6 +53444,11 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
           e.dataTransfer.setData('text/plain', '[[' + sug.basename + ']]');
           e.dataTransfer.effectAllowed = 'copy';
         }
+        // Pendant le survol, la charge du glisser reste illisible : sans
+        // cette note de départ, Ariane ne reconnaîtrait la citation qu'au
+        // dépôt, sans étiquette ni touche pour changer de style. Le glisser
+        // part d'un <div>, que noterSourceGlissee ne lit pas.
+        this.plugin._sourceGlissee = sug.path || sug.basename;
       });
     }
   }
