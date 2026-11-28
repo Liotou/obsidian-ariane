@@ -145,6 +145,41 @@ def identifiant(table, voulu, defaut=""):
     return table.get(v) or table.get(v.replace(" ", "")) or defaut or voulu
 
 
+# Les styles que pandoc invente, par rôle d'Ariane (réglage exportRoles). Les
+# légendes, titres de tableaux et cases de tableau ont leur propre passe.
+ROLES_PANDOC = {
+    "BodyText": "corps", "FirstParagraph": "corps", "Compact": "corps",
+    "Heading1": "titre1", "Heading2": "titre2", "Heading3": "titre3", "Heading4": "titre4",
+    "BlockText": "citation",
+}
+
+
+def correspondances_des_roles(roles):
+    """{ style de pandoc : nom de style du modèle } d'après les rôles."""
+    out = {}
+    for pandoc, role in ROLES_PANDOC.items():
+        v = str((roles or {}).get(role) or "").strip()
+        if v:
+            out[pandoc] = v
+    return out
+
+
+# Une installation d'avant les rôles envoie encore « styles » et les
+# « style…Tableau » : on en tire les rôles.
+def roles_des_ordres(ordres):
+    if ordres.get("roles"):
+        return ordres["roles"]
+    m = ordres.get("styles") or {}
+    r = {"corps": m.get("BodyText", ""), "citation": m.get("BlockText", ""),
+         "legende": m.get("ImageCaption", ""), "titreTableau": m.get("TableCaption", ""),
+         "tableau": ordres.get("styleTableau", ""),
+         "enteteTableau": ordres.get("styleEnteteTableau", ""),
+         "caseTableau": ordres.get("styleCelluleTableau", "")}
+    for n in (1, 2, 3, 4):
+        r["titre%d" % n] = m.get("Heading%d" % n, "")
+    return r
+
+
 def remapper_styles(doc, table, correspondances):
     """Remplace les styles inventés par pandoc par ceux du modèle."""
     if not correspondances:
@@ -213,8 +248,8 @@ def centrer_images_figures(doc):
                   lambda m: centrer_ppr(m.group(0)), doc, flags=re.S)
 
 
-def numeroter_figures(doc, table, correspondances):
-    cible = "" if (correspondances or {}).get("ImageCaption") else identifiant(table, "caption", "")
+def numeroter_figures(doc, table, roles):
+    cible = identifiant(table, (roles or {}).get("legende") or "caption", "")
     n = [0]
 
     def sur_legende(m):
@@ -248,8 +283,8 @@ def numeroter_figures(doc, table, correspondances):
 # dans les réglages ; il est centré, et reste sur la page de son tableau.
 # --------------------------------------------------------------------------
 
-def numeroter_tableaux(doc, table, correspondances):
-    cible = "" if (correspondances or {}).get("TableCaption") else identifiant(table, "caption", "")
+def numeroter_tableaux(doc, table, roles):
+    cible = identifiant(table, (roles or {}).get("titreTableau") or "caption", "")
     n = [0]
 
     def sur_titre(m):
@@ -1195,8 +1230,9 @@ def main():
     modele = ordres.get("modele", "")
     valeurs = {cle_jeton(c): str(v) for c, v in (ordres.get("valeurs") or {}).items()}
     proprietes = [(str(e), str(v)) for e, v in ordres.get("proprietes", [])]
-    st_entete = ordres.get("styleEnteteTableau", "Titredetableau")
-    st_cellule = ordres.get("styleCelluleTableau", "Champdetableau")
+    roles = roles_des_ordres(ordres)
+    st_entete = roles.get("enteteTableau", "")
+    st_cellule = roles.get("caseTableau", "")
 
     with zipfile.ZipFile(chemin) as z:
         pieces = {n: z.read(n) for n in z.namelist()}
@@ -1214,10 +1250,10 @@ def main():
     refs_modele, titlepg = section_du_modele(modele)
     doc, resume = rattacher_entetes(doc, rels, refs_modele, titlepg)
     # Avant le remappage : les légendes s'y reconnaissent à leur style pandoc.
-    doc, figures = numeroter_figures(doc, table, ordres.get("styles") or {})
-    doc, tableaux = numeroter_tableaux(doc, table, ordres.get("styles") or {})
-    doc, remappes = remapper_styles(doc, table, ordres.get("styles") or {})
-    st_tableau = style_du_modele(table, ordres.get("styleTableau", ""))
+    doc, figures = numeroter_figures(doc, table, roles)
+    doc, tableaux = numeroter_tableaux(doc, table, roles)
+    doc, remappes = remapper_styles(doc, table, correspondances_des_roles(roles))
+    st_tableau = style_du_modele(table, roles.get("tableau", ""))
     doc = habiller_tableaux(doc,
                             style_du_modele(table, st_entete) or identifiant(table, "Titre de tableau", "Titredetableau"),
                             style_du_modele(table, st_cellule) or identifiant(table, "Champ de tableau", "Champdetableau"),

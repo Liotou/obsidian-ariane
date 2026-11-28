@@ -172,6 +172,13 @@ dans le dossier du greffon) :
 cp -R mcp competence "$HOME/Obsidian Vault/.obsidian/plugins/obsidian-ariane/"
 ```
 
+Et, quand `pandoc/` a changé (finition du Word, filtre Zotero, que l'export va
+chercher dans le dossier du greffon) :
+
+```bash
+cp -R pandoc "$HOME/Obsidian Vault/.obsidian/plugins/obsidian-ariane/"
+```
+
 **Jamais `data.json`** : ce sont les réglages de l'utilisateur. Et ne pas
 synchroniser le coffre sans que Monsieur l'ait demandé — il teste lui-même.
 

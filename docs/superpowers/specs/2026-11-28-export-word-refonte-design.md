@@ -99,7 +99,7 @@ chaque étape.
 - La passe `remap-styles.py --remap` disparaît ; `--list` reste pour
   « Voir les styles ».
 - Les deux rubriques de styles de l'onglet d'export n'en font plus qu'une,
-  « Styles du modèle, par rôle ».
+  « Styles du modèle employés », un rôle par ligne.
 
 ### 1c. Les tests
 

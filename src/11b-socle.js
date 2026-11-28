@@ -525,6 +525,11 @@ const avecSocle = (Base) => class extends Base {
       if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
       this.settings._tableauxAcademiques = true;
     }
+    // Migration : les styles d'export, par rôle (exportRoles), repris des
+    // anciens réglages une fois, après la migration des tableaux académiques.
+    if (charge && !charge.exportRoles) {
+      this.settings.exportRoles = Ariane.rolesDepuisAnciensReglages(Object.assign({}, this.settings));
+    }
     // Migration : une seule liste de catégories d'activité (celle de l'IA) ;
     // les règles y prennent la leur (voir unifierCategoriesActivite).
     if (!this.settings._categoriesUniques) {

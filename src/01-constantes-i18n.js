@@ -890,6 +890,27 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Les styles employés pour chaque élément de la note se règlent plus bas, rubrique « Styles du modèle employés ».": "The styles used for each element of the note are set below, in “Template styles in use”.",
+    "Pour chaque élément de la note, le style de votre modèle Word, par son nom tel que Word l'affiche. Vide : le style de pandoc. Ariane résout les noms en identifiants : « Corps de texte » se range sous « Corpsdetexte ».": "For each element of the note, the style of your Word template, by its name as Word shows it. Empty: pandoc's style. Ariane resolves names into identifiers: “Body Text” is stored as “BodyText”.",
+    "style de pandoc": "pandoc's style",
+    "Corps de texte": "Body text",
+    "Paragraphes ordinaires.": "Ordinary paragraphs.",
+    "Titre 1  (##)": "Heading 1  (##)",
+    "Titre 2  (###)": "Heading 2  (###)",
+    "Titre 3  (####)": "Heading 3  (####)",
+    "Titre 4  (#####)": "Heading 4  (#####)",
+    "Le « # » de la note est le titre du document, porté par l’en-tête.": "The note's “#” is the document title, carried by the header.",
+    "Contenu des mises en avant « > [!info] ».": "Content of “> [!info]” callouts.",
+    "Légende des figures": "Figure caption",
+    "Titre des tableaux": "Table title",
+    "Vide : le style Légende du modèle.": "Empty: the template's Caption style.",
+    "Style de tableau : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.": "Table style: its borders, alignment and margins are set in Word (Table Design tab, right-click the style, Modify). Missing from the template: the grid, with black borders everywhere.",
+    "Case de tableau": "Table cell",
+    "Première ligne des tableaux. Absent du modèle : « Titre de tableau ».": "First row of tables. Missing from the template: “Titre de tableau”.",
+    "Lignes suivantes. Absent du modèle : « Champ de tableau ».": "Following rows. Missing from the template: “Champ de tableau”.",
+    "Vide : celui que porte Ariane, copie du filtre de Better BibTeX. Un chemin vers une autre version reste prioritaire.": "Empty: the one Ariane ships, a copy of Better BibTeX's filter. A path to another version takes precedence.",
+    "celui d’Ariane": "Ariane's",
+    "filtre Lua introuvable : ": "Lua filter not found: ",
     "Votre appellation": "How to call you",
     "Comment les consignes de l'IA vous désignent : « Monsieur », un prénom… Vide : « l'utilisateur ».": "How the AI prompts refer to you: “Monsieur”, a first name… Empty: “the user”.",
     "l’utilisateur": "the user",
@@ -2887,6 +2908,14 @@ const DEFAULT_SETTINGS = {
   citeDans: ', cité dans ',
   exportCiteDansActif: true,    // sinon, on ne cite que la source consultée
   exportModeleWord: '',
+  // Les styles du modèle Word, par rôle (voir ROLES_EXPORT) : un nom de style
+  // du modèle, vide pour le style de pandoc. Remplace exportMapStyles et les
+  // exportStyle…, repris une fois (voir rolesDepuisAnciensReglages).
+  exportRoles: {
+    corps: 'Corps de texte', titre1: '', titre2: '', titre3: '', titre4: '',
+    citation: 'Citation intense', encadre: 'Items de réflexion', legende: '', titreTableau: '',
+    tableau: 'Tableau académique', enteteTableau: 'En-tête de tableau académique', caseTableau: 'Case de tableau académique',
+  },
   exportMapStyles: { Heading1: '', Heading2: '', Heading3: '', Heading4: '', BodyText: 'Corps de texte', BlockText: 'Citation intense', Compact: 'Corps de texte' },
   validationRattachement: true, // confirmer les rattachements AMBIGUS (risque d'homonymie)
   rattachementAutoCertain: true, // rattacher sans confirmation les correspondances certaines (unique appariement fort)

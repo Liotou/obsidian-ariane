@@ -2723,13 +2723,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setDesc(tr('.docx dont les styles seront appliqués (titres, corps, citation, etc.).'))
       .addText((t) => t.setValue(s.exportModeleWord || '').onChange(async (v) => { s.exportModeleWord = v.trim(); await maj(); }))
       .addButton((b) => b.setButtonText(tr('Voir les styles')).onClick(() => this.plugin.listerStylesModele()));
-    this._aide(c, tr('Associez chaque niveau markdown à un nom de style de votre modèle (laisser vide = style pandoc par défaut).'));
-    s.exportMapStyles = s.exportMapStyles || { Heading1: '', Heading2: '', Heading3: '', Heading4: '', BodyText: 'Corps de texte', BlockText: 'Citation intense', Compact: 'Corps de texte' };
-    for (const [cle, lbl] of [['Heading1', tr('Titre 1  (#)')], ['Heading2', tr('Titre 2  (##)')], ['Heading3', tr('Titre 3  (###)')], ['Heading4', tr('Titre 4  (####)')], ['BodyText', 'Corps de texte'], ['BlockText', tr('Citation  (>)')]]) {
-      new obsidian.Setting(c)
-        .setName(lbl)
-        .addText((t) => t.setValue(s.exportMapStyles[cle] || '').onChange(async (v) => { s.exportMapStyles[cle] = v.trim(); await maj(); }));
-    }
+    this._aide(c, tr('Les styles employés pour chaque élément de la note se règlent plus bas, rubrique « Styles du modèle employés ».'));
 
     new obsidian.Setting(c).setName(tr('Références citées (apparat « cité dans »)')).setHeading();
     this._aide(c, tr("Quand une annotation cite une référence absente de Zotero, la citation prend la forme : « Auteurs, année<texte ci-dessous>Source, p. XX ». Si la référence citée existe dans Zotero, elle est citée directement."));
@@ -2769,15 +2763,17 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addToggle((t) => t.setValue(s.exportNettoyerLiens !== false).onChange(async (v) => { s.exportNettoyerLiens = v; await maj(); }));
 
     this._section(c, tr('Styles du modèle employés'));
-    this._aide(c, tr("Noms de styles tels qu'ils figurent dans votre modèle Word. Ariane les résout en identifiants : « Corps de texte » se range sous « Corpsdetexte »."));
-    const style = (nom, cle, defaut, desc) => new obsidian.Setting(c)
-      .setName(nom).setDesc(desc || '')
-      .addText((t) => t.setPlaceholder(defaut).setValue(s[cle] || '')
-        .onChange(async (v) => { s[cle] = v.trim() || defaut; await maj(); }));
-    style(tr('Encadrés'), 'exportStyleEncadre', 'Items de réflexion', tr("Style du contenu des mises en avant « > [!info] »."));
-    style(tr('Style des tableaux'), 'exportStyleTableau', 'Tableau académique', tr("Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires."));
-    style(tr('En-tête de tableau'), 'exportStyleEnteteTableau', 'En-tête de tableau académique', tr("Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau »."));
-    style(tr('Cellule de tableau'), 'exportStyleCelluleTableau', 'Case de tableau académique', tr("Style de paragraphe des lignes suivantes. Absent du modèle : « Champ de tableau »."));
+    this._aide(c, tr("Pour chaque élément de la note, le style de votre modèle Word, par son nom tel que Word l'affiche. Vide : le style de pandoc. Ariane résout les noms en identifiants : « Corps de texte » se range sous « Corpsdetexte »."));
+    // Un rôle par ligne (Ariane.ROLES_EXPORT), rangé dans exportRoles.
+    for (const role of Ariane.ROLES_EXPORT) {
+      new obsidian.Setting(c)
+        .setName(tr(role.nom)).setDesc(role.aide ? tr(role.aide) : '')
+        .addText((t) => t.setPlaceholder(tr('style de pandoc')).setValue(this.plugin.rolesExport()[role.cle] || '')
+          .onChange(async (v) => {
+            s.exportRoles = Object.assign({}, this.plugin.rolesExport(), { [role.cle]: v.trim() });
+            await maj();
+          }));
+    }
 
     this._section(c, tr('Référence de la note'));
     this._aide(c, tr("Le jeton {{réf}} de votre modèle. Ariane cherche les propriétés ci-dessous, dans l'ordre, accents et majuscules indifférents."));
@@ -2906,8 +2902,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .onChange(async (v) => { s.dossierZotero = v.trim(); this.plugin._textesPdf = null; await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Filtre Lua (BetterBibTeX)'))
-      .setDesc(tr('pandoc-zotero-live-citemarkers.lua avec ses dépendances.'))
-      .addText((t) => t.setValue(s.exportFiltreLua).onChange(async (v) => { s.exportFiltreLua = v.trim(); await maj(); }));
+      .setDesc(tr("Vide : celui que porte Ariane, copie du filtre de Better BibTeX. Un chemin vers une autre version reste prioritaire."))
+      .addText((t) => t.setPlaceholder(tr('celui d’Ariane')).setValue(s.exportFiltreLua || '').onChange(async (v) => { s.exportFiltreLua = v.trim(); await maj(); }));
 
     this._section(c, 'Annota');
     this._etatGreffonZotero(c, 'annota@equiriconi');

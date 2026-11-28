@@ -1411,23 +1411,59 @@ const avecNoteBiblio = (Base) => class extends Base {
     return require('path').join(this.cheminAbsoluVault(this.manifest.dir), 'pandoc', nom);
   }
 
-  // Applique les styles du modèle Word en remappant les identifiants pandoc.
-  async remapperStyles(outPath, env) {
-    const map = this.settings.exportMapStyles || {};
-    if (!Object.values(map).some((v) => v && String(v).trim())) return;
-    const m = Object.assign({}, map);
-    if (m.BodyText) m.FirstParagraph = m.BodyText;
-    const script = this.cheminScriptPandoc('remap-styles.py');
-    try {
-      await new Promise((resolve, reject) => {
-        executerPython([script, '--remap', outPath, JSON.stringify(m)],
-          { env: env || envOutils() },
-          (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve());
-      });
-    } catch (e) {
-      new obsidian.Notice(tr('Styles du modèle non appliqués : ') + (e && e.message ? e.message : e));
-      console.error('[Ariane] remap styles', e);
-    }
+  // ── styles du modèle, par rôle ──
+  //  Ariane ne connaît que des rôles ; le réglage exportRoles dit, pour
+  //  chacun, quel style du modèle Word employer (vide : celui de pandoc). La
+  //  finition (pandoc/finition.py, ROLES_PANDOC) relie les styles de pandoc
+  //  aux rôles. Ordre et libellés de l'onglet d'export.
+  static get ROLES_EXPORT() {
+    return [
+      { cle: 'corps', nom: 'Corps de texte', aide: 'Paragraphes ordinaires.' },
+      { cle: 'titre1', nom: 'Titre 1  (##)', aide: 'Le « # » de la note est le titre du document, porté par l’en-tête.' },
+      { cle: 'titre2', nom: 'Titre 2  (###)' },
+      { cle: 'titre3', nom: 'Titre 3  (####)' },
+      { cle: 'titre4', nom: 'Titre 4  (#####)' },
+      { cle: 'citation', nom: 'Citation  (>)' },
+      { cle: 'encadre', nom: 'Encadrés', aide: 'Contenu des mises en avant « > [!info] ».' },
+      { cle: 'legende', nom: 'Légende des figures', aide: 'Vide : le style Légende du modèle.' },
+      { cle: 'titreTableau', nom: 'Titre des tableaux', aide: 'Vide : le style Légende du modèle.' },
+      { cle: 'tableau', nom: 'Style des tableaux', aide: 'Style de tableau : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.' },
+      { cle: 'enteteTableau', nom: 'En-tête de tableau', aide: 'Première ligne des tableaux. Absent du modèle : « Titre de tableau ».' },
+      { cle: 'caseTableau', nom: 'Case de tableau', aide: 'Lignes suivantes. Absent du modèle : « Champ de tableau ».' },
+    ];
+  }
+
+  // Les rôles tirés des anciens réglages (exportMapStyles, exportStyle…),
+  // pour une installation d'avant les rôles.
+  static rolesDepuisAnciensReglages(s) {
+    const x = s || {};
+    const m = x.exportMapStyles || {};
+    const v = (a) => String(a == null ? '' : a).trim();
+    const r = Object.assign({}, DEFAULT_SETTINGS.exportRoles);
+    if ('BodyText' in m) r.corps = v(m.BodyText);
+    for (const n of [1, 2, 3, 4]) if (('Heading' + n) in m) r['titre' + n] = v(m['Heading' + n]);
+    if ('BlockText' in m) r.citation = v(m.BlockText);
+    if (m.ImageCaption) r.legende = v(m.ImageCaption);
+    if (m.TableCaption) r.titreTableau = v(m.TableCaption);
+    if (x.exportStyleEncadre != null) r.encadre = v(x.exportStyleEncadre);
+    if (x.exportStyleTableau != null) r.tableau = v(x.exportStyleTableau);
+    if (x.exportStyleEnteteTableau != null) r.enteteTableau = v(x.exportStyleEnteteTableau);
+    if (x.exportStyleCelluleTableau != null) r.caseTableau = v(x.exportStyleCelluleTableau);
+    return r;
+  }
+
+  // Les rôles en vigueur, complétés des défauts pour un rôle jamais réglé.
+  rolesExport() {
+    return Object.assign({}, DEFAULT_SETTINGS.exportRoles, this.settings.exportRoles || {});
+  }
+
+  // Le filtre Lua des citations Zotero : celui du réglage s'il existe, sinon
+  // celui que porte Ariane (pandoc/zotero, copie du filtre de Better BibTeX).
+  cheminFiltreLua() {
+    const fs = require('fs');
+    const regle = String(this.settings.exportFiltreLua || '').trim();
+    if (regle && fs.existsSync(regle)) return regle;
+    return this.cheminScriptPandoc(require('path').join('zotero', 'pandoc-zotero-live-citemarkers.lua'));
   }
 
   // Liste les styles du modèle Word dans une fenêtre.
@@ -1653,7 +1689,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       commentaires: this.settings.exportCommentaires || 'tous',
       auteurCommentaires: this.auteurCommentaires ? this.auteurCommentaires() : '',
       fils,
-      styleEncadre: this.settings.exportStyleEncadre || 'Items de réflexion',
+      styleEncadre: this.rolesExport().encadre || 'Items de réflexion',
       insecables: this.settings.exportInsecables !== false,
       decalerTitres: this.settings.exportDecalerTitres !== false,
       retirerNumerotation: this.settings.exportRetirerNumerotation !== false,
@@ -1675,12 +1711,14 @@ const avecNoteBiblio = (Base) => class extends Base {
     const outPath = pathMod.join(this.cheminAbsoluVault(this.settings.exportDossier), file.basename + '.docx');
     const notice = new obsidian.Notice(tr('Export Word (Zotero)…'), 0);
     try {
-      const dirFiltre = pathMod.dirname(this.settings.exportFiltreLua);
+      const filtre = this.cheminFiltreLua();
+      if (!fs.existsSync(filtre)) throw new Error(tr('filtre Lua introuvable : ') + filtre);
+      const dirFiltre = pathMod.dirname(filtre);
       // LUA_PATH sépare ses motifs par « ; » sur tout système.
       const env = envOutils({
         LUA_PATH: pathMod.join(dirFiltre, '?.lua') + ';' + pathMod.join(dirFiltre, '?', 'init.lua') + ';;',
       });
-      const args = ['--lua-filter', this.settings.exportFiltreLua];
+      const args = ['--lua-filter', filtre];
       const modele = this.settings.exportModeleWord;
       if (modele && fs.existsSync(modele)) args.push('--reference-doc', modele);
       args.push(tmp, '-s', '-o', outPath);
@@ -1690,7 +1728,6 @@ const avecNoteBiblio = (Base) => class extends Base {
           { maxBuffer: 64 * 1024 * 1024, env, cwd: dirFiltre },
           (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 400))) : resolve());
       });
-      await this.remapperStyles(outPath, env);
       await this.finirDocument(outPath, env, file);
       await this.enfilerCommentaires(outPath, env, fils);
       notice.hide();
@@ -1764,7 +1801,6 @@ const avecNoteBiblio = (Base) => class extends Base {
         executer(this.settings.exportPandocBin || 'pandoc', args, { maxBuffer: 64 * 1024 * 1024, env, cwd },
           (e, so, se) => (e ? reject(new Error(String(se || e.message || e).slice(0, 400))) : resolve()));
       });
-      await this.remapperStyles(docx, env);
       await this.finirDocument(docx, env, file, { bibliographie: false, silencieux: true });
       const etat = await this._osascriptAS('return application "Microsoft Word" is running', 10000);
       await new Promise((resolve, reject) => {
@@ -1875,12 +1911,9 @@ const avecNoteBiblio = (Base) => class extends Base {
       modele: this.settings.exportModeleWord || '',
       // Le champ ZOTERO_BIBL, que le filtre ne pose que pour l'ODT.
       bibliographie: o.bibliographie !== false && this.settings.exportBibliographie !== false,
-      styleTableau: this.settings.exportStyleTableau || '',
-      styleEnteteTableau: this.settings.exportStyleEnteteTableau || 'Titre de tableau',
-      styleCelluleTableau: this.settings.exportStyleCelluleTableau || 'Champ de tableau',
-      // Les styles que pandoc invente pour le corps de texte sont ramenés à
-      // ceux du modèle. La finition résout les noms en identifiants.
-      styles: this.settings.exportMapStyles || {},
+      // Les styles du modèle, par rôle : la finition relie ceux de pandoc
+      // aux rôles (ROLES_PANDOC) et applique ceux du modèle.
+      roles: this.rolesExport(),
     }), 'utf8');
 
     try {
