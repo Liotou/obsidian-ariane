@@ -1268,7 +1268,7 @@ const TEXTES = {
     "Export Word (Zotero)…": "Word export (Zotero)…",
     "Export terminé : ": "Export finished: ",
     "Export — échec : ": "Export failed: ",
-    "Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org), ainsi que Python 3 pour la mise en forme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».": "Exports the active note to .docx, where each citation becomes a live Zotero field, through pandoc and the BetterBibTeX filter. Zotero must be running and pandoc must be installed.",
+    "Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org). La mise en forme se fait dans Ariane, sans autre programme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».": "Exports the active note to .docx, where each citation becomes a live Zotero field, through pandoc and the BetterBibTeX filter. Zotero must be running and pandoc must be installed.",
     "Exporter": "Export",
     "Exporter en Word avec citations Zotero (Pandoc)": "Export to Word with live Zotero citations (pandoc)",
     "Familles de notes": "Note families",
@@ -6079,7 +6079,7 @@ function dateCommentaireWord(h) {
 
 // Remplace les repères par les spans de pandoc. Les réponses deviennent des
 // commentaires sur le même passage, juste après celui qu'elles suivent ; la
-// finition (finition.py --fils) les rattache ensuite en fil de discussion.
+// finition (FinitionWord.fils, section 7) les rattache ensuite en fil de discussion.
 // o.fils, s'il est donné, reçoit pour chaque commentaire écrit { id, parent,
 // fait } : parent est l'id du commentaire d'origine, fait vaut pour résolu.
 function commentairesVersPandoc(texte, liste, opts) {
@@ -8383,7 +8383,7 @@ const avecSocle = (Base) => class extends Base {
     }
     // Migration : les tableaux exportés passent au format académique. Les
     // styles restés aux anciens défauts suivent les nouveaux ; un modèle qui
-    // ne les a pas garde la grille (voir finition.py, habiller_tableaux).
+    // ne les a pas garde la grille (voir FinitionWord, habillerTableaux).
     if (!this.settings._tableauxAcademiques) {
       if (this.settings.exportStyleEnteteTableau === 'Titre de tableau') this.settings.exportStyleEnteteTableau = DEFAULT_SETTINGS.exportStyleEnteteTableau;
       if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
@@ -15978,7 +15978,7 @@ const avecNoteBiblio = (Base) => class extends Base {
   // ── styles du modèle, par rôle ──
   //  Ariane ne connaît que des rôles ; le réglage exportRoles dit, pour
   //  chacun, quel style du modèle Word employer (vide : celui de pandoc). La
-  //  finition (pandoc/finition.py, ROLES_PANDOC) relie les styles de pandoc
+  //  finition (FinitionWord, ROLES_PANDOC) relie les styles de pandoc
   //  aux rôles. Ordre et libellés de l'onglet d'export.
   static get ROLES_EXPORT() {
     return [
@@ -39563,7 +39563,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
   }
 
   ongletExport(c, s, maj) {
-    this._aide(c, tr('Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org), ainsi que Python 3 pour la mise en forme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».'));
+    this._aide(c, tr('Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org). La mise en forme se fait dans Ariane, sans autre programme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».'));
 
     new obsidian.Setting(c).setName(tr('Moteur')).setHeading();
     this._aide(c, tr("Le filtre Lua de Better BibTeX se règle dans l'onglet « Greffons liés »."));
