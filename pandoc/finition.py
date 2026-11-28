@@ -979,22 +979,53 @@ def bordures():
         for c in ("top", "left", "bottom", "right", "insideH", "insideV"))
 
 
-def habiller_tableaux(doc, style_entete, style_cellule, style_tableau, connus):
+# Ordre imposé des enfants de <w:tblPr> (CT_TblPr) : <w:tblBorders> vient
+# avant ceux-ci. Placées en tête, avant <w:tblStyle>, les bordures rendaient
+# le document non conforme (Word le tolère, d'autres logiciels non).
+_APRES_BORDURES = ("shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription")
+
+
+def poser_bordures(t):
+    if "<w:tblPr>" not in t:
+        return t.replace("<w:tbl>", "<w:tbl><w:tblPr>" + bordures() + "</w:tblPr>", 1)
+    debut = t.index("<w:tblPr>")
+    fin = t.index("</w:tblPr>", debut)
+    ppr = t[debut:fin]
+    m = re.search(r"<w:(?:%s)\b" % "|".join(_APRES_BORDURES), ppr)
+    i = debut + (m.start() if m else len(ppr))
+    return t[:i] + bordures() + t[i:]
+
+
+def style_du_modele(table, nom):
+    """L'identifiant du style `nom` s'il est dans le modèle, sinon ""."""
+    v = str(nom or "").strip().lower()
+    return (table.get(v) or table.get(v.replace(" ", "")) or "") if v else ""
+
+
+# Les tableaux de la note prennent le style de tableau choisi dans les
+# réglages (« Tableau académique » : trois filets, centré), s'il est dans le
+# modèle : ses bordures et son alignement font foi, et se règlent dans Word.
+# Sans lui, la grille du modèle, toutes bordures noires, comme avant.
+def habiller_tableaux(doc, style_entete, style_cellule, style_tableau, connus, style_propre=False):
     def sur_table(m):
         t = m.group(0)
         # Pandoc renvoie à un style de tableau « Table » qui n'existe pas dans
         # le modèle : Word l'ignore en silence, mais un style inconnu reste un
-        # défaut. On le ramène à la grille du modèle.
+        # défaut. On le ramène à la grille du modèle, ou au style choisi.
         def sur_tblstyle(s):
+            if style_propre:
+                return '<w:tblStyle w:val="%s"/>' % style_tableau
             return ('<w:tblStyle w:val="%s"/>'
                     % (s.group(1) if s.group(1) in connus else style_tableau))
 
         t = re.sub(r'<w:tblStyle w:val="([^"]+)"\s*/>', sur_tblstyle, t)
-        if "<w:tblBorders>" not in t:
-            if "<w:tblPr>" in t:
-                t = t.replace("<w:tblPr>", "<w:tblPr>" + bordures(), 1)
-            else:
-                t = t.replace("<w:tbl>", "<w:tbl><w:tblPr>" + bordures() + "</w:tblPr>", 1)
+        if style_propre:
+            if "<w:tblStyle " not in t:
+                t = (t.replace("<w:tblPr>", '<w:tblPr><w:tblStyle w:val="%s"/>' % style_tableau, 1)
+                     if "<w:tblPr>" in t else
+                     t.replace("<w:tbl>", '<w:tbl><w:tblPr><w:tblStyle w:val="%s"/></w:tblPr>' % style_tableau, 1))
+        elif "<w:tblBorders>" not in t:
+            t = poser_bordures(t)
         rangs = re.findall(r"<w:tr\b.*?</w:tr>", t, re.S)
         for i, rang in enumerate(rangs):
             style = style_entete if i == 0 else style_cellule
@@ -1186,11 +1217,12 @@ def main():
     doc, figures = numeroter_figures(doc, table, ordres.get("styles") or {})
     doc, tableaux = numeroter_tableaux(doc, table, ordres.get("styles") or {})
     doc, remappes = remapper_styles(doc, table, ordres.get("styles") or {})
+    st_tableau = style_du_modele(table, ordres.get("styleTableau", ""))
     doc = habiller_tableaux(doc,
-                            identifiant(table, st_entete, "Titredetableau"),
-                            identifiant(table, st_cellule, "Champdetableau"),
-                            identifiant(table, "Table Grid", "Grilledutableau"),
-                            set(table.values()))
+                            style_du_modele(table, st_entete) or identifiant(table, "Titre de tableau", "Titredetableau"),
+                            style_du_modele(table, st_cellule) or identifiant(table, "Champ de tableau", "Champdetableau"),
+                            st_tableau or identifiant(table, "Table Grid", "Grilledutableau"),
+                            set(table.values()), bool(st_tableau))
 
     # L'en-tête secondaire vient APRÈS l'habillage des tableaux : il porte ses
     # propres styles, qu'un habillage général écraserait.

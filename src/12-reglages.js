@@ -2706,8 +2706,9 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addText((t) => t.setPlaceholder(defaut).setValue(s[cle] || '')
         .onChange(async (v) => { s[cle] = v.trim() || defaut; await maj(); }));
     style(tr('Encadrés'), 'exportStyleEncadre', 'Items de réflexion', tr("Style du contenu des mises en avant « > [!info] »."));
-    style(tr('En-tête de tableau'), 'exportStyleEnteteTableau', 'Titre de tableau', tr("Première ligne des tableaux markdown."));
-    style(tr('Cellule de tableau'), 'exportStyleCelluleTableau', 'Champ de tableau', tr("Lignes suivantes."));
+    style(tr('Style des tableaux'), 'exportStyleTableau', 'Tableau académique', tr("Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires."));
+    style(tr('En-tête de tableau'), 'exportStyleEnteteTableau', 'En-tête de tableau académique', tr("Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau »."));
+    style(tr('Cellule de tableau'), 'exportStyleCelluleTableau', 'Case de tableau académique', tr("Style de paragraphe des lignes suivantes. Absent du modèle : « Champ de tableau »."));
 
     this._section(c, tr('Référence de la note'));
     this._aide(c, tr("Le jeton {{réf}} de votre modèle. Ariane cherche les propriétés ci-dessous, dans l'ordre, accents et majuscules indifférents."));

@@ -889,6 +889,10 @@ const TEXTES = {
     "Candidats soumis": "Candidates submitted",
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
+    "Style des tableaux": "Table style",
+    "Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.": "Table style of the template, applied as is to the note's tables: its borders, alignment and margins are set in Word (Table Design tab, right-click the style, Modify). Missing from the template: the grid, with black borders everywhere.",
+    "Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau ».": "Paragraph style of the first row of tables. Missing from the template: “Titre de tableau”.",
+    "Style de paragraphe des lignes suivantes. Absent du modèle : « Champ de tableau ».": "Paragraph style of the following rows. Missing from the template: “Champ de tableau”.",
     "Certaines seulement, ignorer les ambiguës": "Certain matches only, skip ambiguous ones",
     "Ces dossiers ne décrivent pas vos types de notes, mais les emplacements dont Ariane a besoin. Laissez vide ce dont vous ne vous servez pas.": "These folders do not describe your note types. They are the places Ariane needs in order to work. Leave empty whatever you do not use.",
     "Ces notes nourrissent le panneau de suggestions": "These notes feed the suggestions panel",
@@ -2831,8 +2835,12 @@ const DEFAULT_SETTINGS = {
   proprietesRepliees: true,     // les propriétés d'une note s'ouvrent repliées
   toujoursNouvelOnglet: true,   // une note s'ouvre dans un nouvel onglet
   exportCommentaires: 'tous',   // commentaires en marge -> Word : tous, ouverts, aucun
-  exportStyleEnteteTableau: 'Titre de tableau',
-  exportStyleCelluleTableau: 'Champ de tableau',
+  // Les tableaux de la note : style de tableau (trois filets, centré) et
+  // styles de paragraphe de l'en-tête et des cases. Absents du modèle, la
+  // grille et « Titre de tableau » / « Champ de tableau » en tiennent lieu.
+  exportStyleTableau: 'Tableau académique',
+  exportStyleEnteteTableau: 'En-tête de tableau académique',
+  exportStyleCelluleTableau: 'Case de tableau académique',
   exportEntetes: true,          // rattacher les en-têtes du modèle
   exportNettoyerLiens: true,    // [[Prénom Nom]] -> Prénom Nom dans les propriétés
   exportProprieteReference: 'ref, reference, réf, référence',

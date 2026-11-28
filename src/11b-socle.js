@@ -512,6 +512,14 @@ const avecSocle = (Base) => class extends Base {
     if (this.settings.pageRegex === '\\.pdf,\\s*p\\.\\s*([^\\]]+?)\\]\\(obsidian') {
       this.settings.pageRegex = DEFAULT_SETTINGS.pageRegex;
     }
+    // Migration : les tableaux exportés passent au format académique. Les
+    // styles restés aux anciens défauts suivent les nouveaux ; un modèle qui
+    // ne les a pas garde la grille (voir finition.py, habiller_tableaux).
+    if (!this.settings._tableauxAcademiques) {
+      if (this.settings.exportStyleEnteteTableau === 'Titre de tableau') this.settings.exportStyleEnteteTableau = DEFAULT_SETTINGS.exportStyleEnteteTableau;
+      if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
+      this.settings._tableauxAcademiques = true;
+    }
     // Sur téléphone, les défauts et les reprises ci-dessus ne valent pas une
     // écriture : l'ordinateur les fera de son côté.
     if (surMobile()) {

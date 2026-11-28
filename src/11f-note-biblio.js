@@ -1875,6 +1875,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       modele: this.settings.exportModeleWord || '',
       // Le champ ZOTERO_BIBL, que le filtre ne pose que pour l'ODT.
       bibliographie: o.bibliographie !== false && this.settings.exportBibliographie !== false,
+      styleTableau: this.settings.exportStyleTableau || '',
       styleEnteteTableau: this.settings.exportStyleEnteteTableau || 'Titre de tableau',
       styleCelluleTableau: this.settings.exportStyleCelluleTableau || 'Champ de tableau',
       // Les styles que pandoc invente pour le corps de texte sont ramenés à

@@ -1096,6 +1096,10 @@ const TEXTES = {
     "Candidats soumis": "Candidates submitted",
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
+    "Style des tableaux": "Table style",
+    "Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires.": "Table style of the template, applied as is to the note's tables: its borders, alignment and margins are set in Word (Table Design tab, right-click the style, Modify). Missing from the template: the grid, with black borders everywhere.",
+    "Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau ».": "Paragraph style of the first row of tables. Missing from the template: “Titre de tableau”.",
+    "Style de paragraphe des lignes suivantes. Absent du modèle : « Champ de tableau ».": "Paragraph style of the following rows. Missing from the template: “Champ de tableau”.",
     "Certaines seulement, ignorer les ambiguës": "Certain matches only, skip ambiguous ones",
     "Ces dossiers ne décrivent pas vos types de notes, mais les emplacements dont Ariane a besoin. Laissez vide ce dont vous ne vous servez pas.": "These folders do not describe your note types. They are the places Ariane needs in order to work. Leave empty whatever you do not use.",
     "Ces notes nourrissent le panneau de suggestions": "These notes feed the suggestions panel",
@@ -3038,8 +3042,12 @@ const DEFAULT_SETTINGS = {
   proprietesRepliees: true,     // les propriétés d'une note s'ouvrent repliées
   toujoursNouvelOnglet: true,   // une note s'ouvre dans un nouvel onglet
   exportCommentaires: 'tous',   // commentaires en marge -> Word : tous, ouverts, aucun
-  exportStyleEnteteTableau: 'Titre de tableau',
-  exportStyleCelluleTableau: 'Champ de tableau',
+  // Les tableaux de la note : style de tableau (trois filets, centré) et
+  // styles de paragraphe de l'en-tête et des cases. Absents du modèle, la
+  // grille et « Titre de tableau » / « Champ de tableau » en tiennent lieu.
+  exportStyleTableau: 'Tableau académique',
+  exportStyleEnteteTableau: 'En-tête de tableau académique',
+  exportStyleCelluleTableau: 'Case de tableau académique',
   exportEntetes: true,          // rattacher les en-têtes du modèle
   exportNettoyerLiens: true,    // [[Prénom Nom]] -> Prénom Nom dans les propriétés
   exportProprieteReference: 'ref, reference, réf, référence',
@@ -7071,6 +7079,14 @@ const avecSocle = (Base) => class extends Base {
     // à l'ancien défaut, qui ne connaissait que « .pdf », suit le nouveau.
     if (this.settings.pageRegex === '\\.pdf,\\s*p\\.\\s*([^\\]]+?)\\]\\(obsidian') {
       this.settings.pageRegex = DEFAULT_SETTINGS.pageRegex;
+    }
+    // Migration : les tableaux exportés passent au format académique. Les
+    // styles restés aux anciens défauts suivent les nouveaux ; un modèle qui
+    // ne les a pas garde la grille (voir finition.py, habiller_tableaux).
+    if (!this.settings._tableauxAcademiques) {
+      if (this.settings.exportStyleEnteteTableau === 'Titre de tableau') this.settings.exportStyleEnteteTableau = DEFAULT_SETTINGS.exportStyleEnteteTableau;
+      if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
+      this.settings._tableauxAcademiques = true;
     }
     // Sur téléphone, les défauts et les reprises ci-dessus ne valent pas une
     // écriture : l'ordinateur les fera de son côté.
@@ -15091,6 +15107,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       modele: this.settings.exportModeleWord || '',
       // Le champ ZOTERO_BIBL, que le filtre ne pose que pour l'ODT.
       bibliographie: o.bibliographie !== false && this.settings.exportBibliographie !== false,
+      styleTableau: this.settings.exportStyleTableau || '',
       styleEnteteTableau: this.settings.exportStyleEnteteTableau || 'Titre de tableau',
       styleCelluleTableau: this.settings.exportStyleCelluleTableau || 'Champ de tableau',
       // Les styles que pandoc invente pour le corps de texte sont ramenés à
@@ -37909,8 +37926,9 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addText((t) => t.setPlaceholder(defaut).setValue(s[cle] || '')
         .onChange(async (v) => { s[cle] = v.trim() || defaut; await maj(); }));
     style(tr('Encadrés'), 'exportStyleEncadre', 'Items de réflexion', tr("Style du contenu des mises en avant « > [!info] »."));
-    style(tr('En-tête de tableau'), 'exportStyleEnteteTableau', 'Titre de tableau', tr("Première ligne des tableaux markdown."));
-    style(tr('Cellule de tableau'), 'exportStyleCelluleTableau', 'Champ de tableau', tr("Lignes suivantes."));
+    style(tr('Style des tableaux'), 'exportStyleTableau', 'Tableau académique', tr("Style de tableau du modèle, appliqué tel quel aux tableaux de la note : ses bordures, son alignement et ses marges se règlent dans Word (onglet Création de tableau, clic droit sur le style, Modifier). Absent du modèle : la grille, toutes bordures noires."));
+    style(tr('En-tête de tableau'), 'exportStyleEnteteTableau', 'En-tête de tableau académique', tr("Style de paragraphe de la première ligne des tableaux. Absent du modèle : « Titre de tableau »."));
+    style(tr('Cellule de tableau'), 'exportStyleCelluleTableau', 'Case de tableau académique', tr("Style de paragraphe des lignes suivantes. Absent du modèle : « Champ de tableau »."));
 
     this._section(c, tr('Référence de la note'));
     this._aide(c, tr("Le jeton {{réf}} de votre modèle. Ariane cherche les propriétés ci-dessous, dans l'ordre, accents et majuscules indifférents."));
