@@ -83,7 +83,10 @@
  *            11h  avecTachesStatiques       fonctions pures des tâches
  *            11i  avecFriseStatiques        Gantt, périodes, tri
  *            11j  avecArticulationStatiques graphe, disposition, lignée
- *            11k  avecTaches     notes de tâche, temps, synchro Apple
+ *            11k  avecTaches     notes de tâche, ressources, fusion, temps de travail
+ *            11r  avecJournalTaches  journal des tâches, tableau de bord de l'organisation
+ *            11x  avecSynchroAgendas Rappels et Calendrier Apple, Google, Microsoft, iCal
+ *            11y  avecNotesEvenements notes d'événements, pièces et notes jointes
  *            11l  avecPublicationSite   miroir vault -> content/, commit, push
  *            11m  avecActivite   activité réelle (ActivityWatch)
  *            11n  avecChronologie  journal d'activité du coffre

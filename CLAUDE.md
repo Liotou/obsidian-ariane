@@ -30,6 +30,43 @@ Conséquences pratiques : les fragments partagent **une seule portée** — ni
 Chaque fragment doit être du JavaScript valide au premier niveau (`npm run
 check`), sinon une coupure mal placée ne se voit qu'au chargement du greffon.
 
+## Où vit quoi
+
+Pour une fonction que l'utilisateur voit, le fragment où regarder d'abord.
+La carte complète des sections est en tête de `src/00-entete.js`.
+
+| Fonction | Fragments |
+|---|---|
+| Registre des modules et des fonctions IA, réglages par défaut, traductions | `01` |
+| Notes d'annotation tirées de Zotero (atomisation, panier, glisser-déposer) | `05`, `11e`, `03` |
+| Citations, bibliographie, repli des citations | `06`, `11f`, `11e` (lecture), `11z` (édition) |
+| Export Word et PDF | `07` (préparation du markdown), `11f` (appel de pandoc), `pandoc/finition.py` (styles, figures, tableaux, Zotero) |
+| Figures et titres de tableaux numérotés | `02` (repérage), `11e` (lecture), `11z` (édition), `07` et `pandoc/finition.py` (export) |
+| Schémas draw.io | `08`, `11g` |
+| Suggestions de notes voisines, IA d'encodage | `04`, `11c`, `19` (panneau) |
+| Réglages, un onglet par module | `12` (`ArianeSettingTab.COMPOSITION`) |
+| Tâches : notes, ressources, fusion, séances | `11h` (fonctions pures), `11k`, `13` (fenêtres), `10` (blocs tenus par Ariane) |
+| Journal des tâches, tableau de bord de l'organisation | `11r` |
+| Synchronisation Rappels, Calendrier, Google, Microsoft | `11x` |
+| Notes d'événements, pièces et notes jointes | `11y` |
+| Frise (Gantt) | `11i`, `14`, `15a`, `15b`, `15c` |
+| Calendrier | `17`, `14`, `11y`, `11x` |
+| Canevas, articulation des tâches | `16`, `11j` |
+| Temps de travail et sessions dans Obsidian | `11k` (région « temps de travail ») |
+| Activité hors d'Obsidian (ActivityWatch), catégories, résumés IA | `11m` |
+| Chronologie, données par jour, iPhone, concentration | `11n`, `11o`, `11p`, `11q`, `19` (panneau) |
+| Extensions de l'éditeur (insécables, légendes, renvois) | `11z` (`onload`) |
+| Barre d'édition | `21` |
+| Commentaires en marge | `23`, `11t` |
+| Assistant IA, outils d'écriture | `24`, `11u` |
+| Paragraphes numérotés et déplaçables | `25`, `11v` |
+| Notes manuscrites (Boox) | `11w` |
+| Publication du site | `11l` |
+| Présentation, tutoriel, premier lancement | `11s` |
+| Correcteur Apple | `18` |
+| Pont avec Claude (serveurs MCP, compétences) | `22`, `mcp/`, `competence/` |
+| Fonctions pures exposées aux tests (`Ariane._test`) | `26` |
+
 ## class Ariane est assemblée de mixins
 
 `class Ariane extends composer(obsidian.Plugin, avecSocle, avecIa, …)`. Chaque
