@@ -5237,22 +5237,23 @@ body {
   .zfa-corr-ia .cm-tooltip:has(> .zfa-corr-bulle)::before { animation: none; }
 }
 
-/* Légende d'une figure : « Figure N : légende », à gauche sous l'image,
-   avec un blanc franc avant le paragraphe suivant. Des marges internes
-   plutôt qu'externes : l'éditeur mesure mal un bloc qui a des marges. */
+/* Légende d'une figure : « Figure N. Légende », centrée sous l'image comme
+   dans Word, avec un blanc franc avant le paragraphe suivant. Des marges
+   internes plutôt qu'externes : l'éditeur mesure mal un bloc qui a des
+   marges. */
 .zfa-figure-legende {
   display: block;
   margin: 0;
   padding: var(--size-2-2) 0 1.1em;
-  text-align: left;
+  text-align: center;
   color: var(--text-muted);
   font-size: var(--font-smaller, 0.875em);
   line-height: 1.4;
 }
 .zfa-figure-legende { cursor: pointer; user-select: none; }
 /* En édition, la légende vit dans l'image rendue, qu'Obsidian dispose en
-   « flex » (en ligne) : elle y passe à la ligne, sous l'image, alignée sur
-   son bord gauche. */
+   « flex » (en ligne) : elle y passe à la ligne, sous l'image, sur toute
+   la largeur, centrée. */
 .markdown-source-view .zfa-a-legende { flex-wrap: wrap; }
 .markdown-source-view .zfa-a-legende > .zfa-figure-legende { flex: 0 0 100%; width: 100%; white-space: normal; }
 .zfa-figure-legende:hover .zfa-figure-numero { color: var(--text-accent); }
@@ -5276,6 +5277,13 @@ body {
 .markdown-source-view .cm-line > .zfa-tableau-titre.est-edition { display: inline-block; width: 100%; }
 /* Dans le tableau rendu, au-dessus de ses rangées. */
 .cm-table-widget > .zfa-tableau-titre { width: 100%; }
+/* Les tableaux des notes, centrés sur la page, comme dans Word. Plus large
+   que la page, un tableau reprend toute la largeur et défile comme avant :
+   la marge automatique tombe alors à zéro. En édition, c'est l'enveloppe
+   du tableau (déjà à la largeur de son contenu) qu'on centre, pour que les
+   poignées d'Obsidian le suivent. */
+.markdown-rendered .el-table > table { margin-inline: auto; }
+.markdown-source-view.mod-cm6 .cm-table-widget .table-wrapper { margin-inline: auto; }
 /* Un renvoi à une figure : un lien interne, qui se lit « figure N ». */
 .zfa-renvoi-figure { color: var(--link-color); cursor: pointer; text-decoration: var(--link-decoration); }
 .zfa-renvoi-figure:hover { color: var(--link-color-hover); text-decoration: var(--link-decoration-hover); }
