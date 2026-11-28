@@ -383,7 +383,7 @@ class PontClaude extends obsidian.Component {
     const choix = await this._demanderValidation(String(o.motif || '').trim(), valides, erreurs);
     if (choix === null) {
       return { acceptes: [], refuses: [], ecartes: erreurs, sans_reponse: true,
-        message: "Pas de réponse de Monsieur en dix minutes : rien n'a été appliqué." };
+        message: 'Pas de réponse de ' + appellationIA() + " en dix minutes : rien n'a été appliqué." };
     }
     const retenus = valides.filter((v) => choix.includes(v.id));
     const refuses = valides.filter((v) => !choix.includes(v.id))

@@ -490,6 +490,11 @@ const avecSocle = (Base) => class extends Base {
       this.settings.profils = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.profils));
     }
     definirLangue(this.settings.langue || 'auto');
+    // Une installation d'avant ces réglages : l'appellation et le profil
+    // Safari privé que les consignes de l'IA supposaient jusqu'ici.
+    if (charge && charge.iaAppellation === undefined) this.settings.iaAppellation = 'Monsieur';
+    if (charge && charge.activiteSafariProfilPrive === undefined) this.settings.activiteSafariProfilPrive = 'Personnel';
+    definirAppellationIA(this.settings.iaAppellation);
 
     // Reprise des anciens réglages de dossiers vers la table des familles.
     const migrees = this.migrerFamilles();

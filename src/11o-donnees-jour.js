@@ -403,13 +403,13 @@ const avecDonneesJour = (Base) => class extends Base {
     const groupes = Ariane.grouperAjoutsAuto((o.chronologie || []).slice().sort((a, b) => b.t - a.t));
     const crees = groupes.filter((e) => e.type === 'note-creee' || e.type === 'capture');
     if (crees.length) {
-      l.push('', 'NOTES CRÉÉES PAR MONSIEUR :');
+      l.push('', 'NOTES CRÉÉES PAR ' + appellationIA().toUpperCase() + ' :');
       for (const e of crees.slice(0, 10)) l.push('- ' + (e.titre || String(e.chemin || '').split('/').pop()));
       if (crees.length > 10) l.push('- et ' + (crees.length - 10) + ' autres');
     }
     const lots = groupes.filter((e) => e.type === 'ajouts-auto');
     if (lots.length) {
-      l.push('', 'AJOUTS AUTOMATIQUES (synchronisations, sans intervention de Monsieur ; ne pas les compter comme du travail) :');
+      l.push('', 'AJOUTS AUTOMATIQUES (synchronisations, sans intervention de ' + appellationIA() + ' ; ne pas les compter comme du travail) :');
       for (const e of lots) l.push('- ' + e.n + ' notes dans ' + (e.source || e.dossier || 'le coffre'));
     }
     return l.join('\n').trim();

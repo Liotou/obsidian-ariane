@@ -172,6 +172,7 @@ module.exports._test = {
   titreTableauLisible,
   abriterFormules,
   nomSelonFormat,
+  definirAppellationIA,
   rendreFormules,
   parseAuteurSeul,
   compilerProfils,

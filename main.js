@@ -1097,6 +1097,11 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Votre appellation": "How to call you",
+    "Comment les consignes de l'IA vous désignent : « Monsieur », un prénom… Vide : « l'utilisateur ».": "How the AI prompts refer to you: “Monsieur”, a first name… Empty: “the user”.",
+    "l’utilisateur": "the user",
+    "Profil Safari privé": "Private Safari profile",
+    "Le nom du profil Safari réservé à la vie privée : l'IA de l'activité y voit un indice de navigation personnelle. Vide : aucun.": "The name of the Safari profile kept for private life: the activity AI takes it as a hint of personal browsing. Empty: none.",
     "Nom des notes d'événements": "Name of event notes",
     "Nom des notes": "Name of notes",
     "Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom.": "Tokens: {{date}} (YYYYMMDD), {{heure}} (HHMM), {{titre}}, or {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. A separator left alone by an empty token disappears. Notes already created keep their name.",
@@ -2970,7 +2975,10 @@ const DEFAULT_SETTINGS = {
   // de catégorie, « - » pour l'écarter, vide pour la valeur d'origine
   // (note et document : Rédaction ; PDF ou EPUB : Lecture ; reste : Organisation).
   activiteObsidian: { note: '', document: '', lecture: '', reste: '' },
-  activiteIAContexte: "Monsieur est doctorant en sciences de gestion (risque systémique, accidents NaTech) et enseigne (cours, TD, ateliers). Il travaille surtout dans Obsidian, Zotero, Word, Excel, Teams, Mail et Safari.",
+  // Qui est la personne et sur quoi elle travaille, pour l'IA de l'activité.
+  activiteIAContexte: '',
+  activiteSafariProfilPrive: '',        // profil Safari réservé à la vie privée (« Personnel ») ; vide : aucun
+  iaAppellation: '',                    // comment les consignes de l'IA désignent la personne ; vide : « l'utilisateur »
   activiteCategoriesIA: [
     'Rédaction #4a7fd6 : écrire la thèse, des articles, des notes de fond, des documents (Word, Pages, Obsidian en écriture)',
     'Lecture #4f9d69 : lire des articles, des livres, des PDF (Zotero, lecteur PDF, revues en ligne)',
@@ -3612,6 +3620,14 @@ function tableauxDeNote(lignes) {
 function tableauDeLigne(lignes, n) {
   return tableauxDeNote(lignes).find((x) => n >= (x.ligneTitre >= 0 ? x.ligneTitre : x.ligne) && n <= x.fin) || null;
 }
+
+// Comment les consignes de l'IA désignent la personne qui travaille
+// (réglage iaAppellation : « Monsieur », un prénom…) ; vide : « l'utilisateur ».
+// Tenu ici, à jour au chargement et à chaque retouche, pour les consignes
+// écrites par des fonctions statiques, qui ne lisent pas les réglages.
+let ZFA_APPELLATION_IA = '';
+function definirAppellationIA(v) { ZFA_APPELLATION_IA = String(v || '').trim(); }
+function appellationIA() { return ZFA_APPELLATION_IA || tr('l’utilisateur'); }
 
 // Le nom d'une note qu'Ariane crée, d'après un format réglable : {{date}}
 // (AAAAMMJJ), {{heure}} (HHMM, vide pour une journée entière), {{titre}},
@@ -7142,6 +7158,11 @@ const avecSocle = (Base) => class extends Base {
       this.settings.profils = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.profils));
     }
     definirLangue(this.settings.langue || 'auto');
+    // Une installation d'avant ces réglages : l'appellation et le profil
+    // Safari privé que les consignes de l'IA supposaient jusqu'ici.
+    if (charge && charge.iaAppellation === undefined) this.settings.iaAppellation = 'Monsieur';
+    if (charge && charge.activiteSafariProfilPrive === undefined) this.settings.activiteSafariProfilPrive = 'Personnel';
+    definirAppellationIA(this.settings.iaAppellation);
 
     // Reprise des anciens réglages de dossiers vers la table des familles.
     const migrees = this.migrerFamilles();
@@ -18381,7 +18402,7 @@ const avecTachesStatiques = (Base) => class extends Base {
       const bouts = [c.ref, c.intitule,
         'famille : ' + (f ? f.nom + (f.description ? ' (' + String(f.description).slice(0, 120) + ')' : '') : (c.famille || '?')),
         'statut : ' + c.statut + ', avancement ' + c.avancement + ' %'];
-      if (c.tempsEstime) bouts.push('temps estimé par Monsieur : ' + h(c.tempsEstime) + ' au total');
+      if (c.tempsEstime) bouts.push('temps estimé par ' + appellationIA() + ' : ' + h(c.tempsEstime) + ' au total');
       if (c.echeance) {
         bouts.push('échéance ' + c.echeance + ' (' + (c.joursRestants < 0 ? 'dépassée de ' + (-c.joursRestants) + ' j' : 'dans ' + c.joursRestants + ' j') + ')');
       } else bouts.push('sans échéance');
@@ -27625,7 +27646,7 @@ const avecActivite = (Base) => class extends Base {
   // L'invite : qui est Monsieur, les catégories avec leur portée, puis les
   // créneaux avec ce qui les a occupés. L'IA rend, pour chacun, une catégorie
   // de la liste et un résumé factuel.
-  static promptResumeActivite(blocs, categories, contexte, choixObsidian) {
+  static promptResumeActivite(blocs, categories, contexte, choixObsidian, profilSafariPrive) {
     const l = [];
     l.push('Tu résumes le travail réel d\'une journée, créneau par créneau, à partir du relevé automatique d\'ActivityWatch (application au premier plan, titre de la fenêtre, site web).');
     if (contexte) l.push('Contexte : ' + contexte);
@@ -27636,7 +27657,9 @@ const avecActivite = (Base) => class extends Base {
     l.push('RÈGLES :');
     l.push('- Une seule catégorie par créneau : celle qui domine le temps passé.');
     l.push('- Vie privée et distractions (la catégorie de la liste qui les recouvre) : tout ce qui n\'a rien à voir avec le travail, même bref s\'il domine : achats en ligne, vidéos de divertissement, réseaux sociaux, actualités générales, loisirs, messages privés. Juge sur le titre et le site, pas sur l\'application : une vidéo YouTube de conférence scientifique est du travail, une vidéo de divertissement non.');
-    l.push('- Un titre de fenêtre Safari commençant par « Personnel — » vient du profil Safari personnel : indice fort, mais pas une preuve, de navigation privée.');
+    // Le profil Safari réservé à la vie privée (réglage activiteSafariProfilPrive).
+    const profil = String(profilSafariPrive || '').trim();
+    if (profil) l.push('- Un titre de fenêtre Safari commençant par « ' + profil + ' — » vient du profil Safari « ' + profil + ' », réservé à la vie privée : indice fort, mais pas une preuve, de navigation privée.');
     l.push('- « loginwindow » est l\'écran verrouillé : ce n\'est pas une activité.');
     {
       // Le classement réglé dans l'onglet Temps, que l'IA suit aussi.
@@ -27824,7 +27847,7 @@ const avecActivite = (Base) => class extends Base {
   // trois tâches avec la part du temps qui leur revient.
   static promptRattachement(blocs, taches, contexte) {
     const l = [];
-    l.push('Tu rattaches des créneaux de travail réel (relevés hors d\'Obsidian par ActivityWatch) aux tâches de Monsieur.');
+    l.push('Tu rattaches des créneaux de travail réel (relevés hors d\'Obsidian par ActivityWatch) aux tâches de ' + appellationIA() + '.');
     if (contexte) l.push('Contexte : ' + contexte);
     l.push('');
     l.push('RÈGLES :');
@@ -28186,7 +28209,8 @@ const avecActivite = (Base) => class extends Base {
         const lot = vises.slice(i, i + 12).map((b, k) => Object.assign({}, b, { id: k + 1,
           contenu: Ariane.contenuActivite(segs, new Date(b.debut).getTime(),
             new Date(b.fin).getTime() + 60000, 15) }));
-        const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian);
+        const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian,
+          this.settings.activiteSafariProfilPrive);
         const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux');
         const lus = Ariane.lireResumesActivite(rep, cats);
         const modele = this.iaPour('activite-creneaux').f;
@@ -30181,13 +30205,13 @@ const avecDonneesJour = (Base) => class extends Base {
     const groupes = Ariane.grouperAjoutsAuto((o.chronologie || []).slice().sort((a, b) => b.t - a.t));
     const crees = groupes.filter((e) => e.type === 'note-creee' || e.type === 'capture');
     if (crees.length) {
-      l.push('', 'NOTES CRÉÉES PAR MONSIEUR :');
+      l.push('', 'NOTES CRÉÉES PAR ' + appellationIA().toUpperCase() + ' :');
       for (const e of crees.slice(0, 10)) l.push('- ' + (e.titre || String(e.chemin || '').split('/').pop()));
       if (crees.length > 10) l.push('- et ' + (crees.length - 10) + ' autres');
     }
     const lots = groupes.filter((e) => e.type === 'ajouts-auto');
     if (lots.length) {
-      l.push('', 'AJOUTS AUTOMATIQUES (synchronisations, sans intervention de Monsieur ; ne pas les compter comme du travail) :');
+      l.push('', 'AJOUTS AUTOMATIQUES (synchronisations, sans intervention de ' + appellationIA() + ' ; ne pas les compter comme du travail) :');
       for (const e of lots) l.push('- ' + e.n + ' notes dans ' + (e.source || e.dossier || 'le coffre'));
     }
     return l.join('\n').trim();
@@ -38068,6 +38092,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     }
 
     this._section(c, tr('L’IA de chaque fonction'));
+    new obsidian.Setting(c)
+      .setName(tr('Votre appellation'))
+      .setDesc(tr("Comment les consignes de l'IA vous désignent : « Monsieur », un prénom… Vide : « l'utilisateur »."))
+      .addText((t) => t.setPlaceholder(tr('l’utilisateur')).setValue(s.iaAppellation || '')
+        .onChange(async (v) => { s.iaAppellation = v.trim(); definirAppellationIA(s.iaAppellation); await maj(); }));
     this._aide(c, mobile
       ? tr('Sur ce téléphone, toutes passent par Mistral, quel que soit le choix fait ici : ni Claude Code, ni Ollama, ni LM Studio, ni Apple Intelligence n’y tournent pour un greffon.')
       : tr('Le fournisseur et le modèle de chaque fonction. Modèle vide : celui du fournisseur par défaut (mistral-small-latest, llama3.2, ou celui de Claude Code). Mistral et Claude reçoivent le texte en jeu ; Ollama, LM Studio et Apple Intelligence restent sur l’ordinateur. Chaque proposition est revue avant d’être appliquée.'));
@@ -38110,6 +38139,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       this._aide(c, tr("Sur chaque créneau réel, l'IA écrit ce qui a été fait et le range dans une de vos catégories, dont une pour la vie privée et les distractions (rayée dans le calendrier). Clic droit sur un créneau réel : résumer ce créneau ou la journée ; commande « Activité réelle : résumer la semaine affichée (IA) ». Les résumés sont gardés dans les fichiers du jour (« .ariane/jours »). Avec un fournisseur en ligne (Mistral, Claude), les titres de fenêtres et les sites lui sont envoyés ; Ollama et LM Studio restent sur l'ordinateur."));
       this._aide(c, tr('L’IA de chacune de ces tâches se choisit plus haut, sous « Activité ». Le premier jet des rattachements est local, sans IA.'));
       this._aide(c, tr("Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA."));
+      new obsidian.Setting(c)
+        .setName(tr('Profil Safari privé'))
+        .setDesc(tr("Le nom du profil Safari réservé à la vie privée : l'IA de l'activité y voit un indice de navigation personnelle. Vide : aucun."))
+        .addText((t) => t.setPlaceholder('Personnel').setValue(s.activiteSafariProfilPrive || '')
+          .onChange(async (v) => { s.activiteSafariProfilPrive = v.trim(); await maj(); }));
       new obsidian.Setting(c)
         .setName(tr('Contexte donné à l\'IA'))
         .setDesc(tr('Qui vous êtes et sur quoi vous travaillez : de quoi distinguer le travail du reste.'))
@@ -58597,7 +58631,7 @@ class PontClaude extends obsidian.Component {
     const choix = await this._demanderValidation(String(o.motif || '').trim(), valides, erreurs);
     if (choix === null) {
       return { acceptes: [], refuses: [], ecartes: erreurs, sans_reponse: true,
-        message: "Pas de réponse de Monsieur en dix minutes : rien n'a été appliqué." };
+        message: 'Pas de réponse de ' + appellationIA() + " en dix minutes : rien n'a été appliqué." };
     }
     const retenus = valides.filter((v) => choix.includes(v.id));
     const refuses = valides.filter((v) => !choix.includes(v.id))
@@ -61525,6 +61559,7 @@ module.exports._test = {
   titreTableauLisible,
   abriterFormules,
   nomSelonFormat,
+  definirAppellationIA,
   rendreFormules,
   parseAuteurSeul,
   compilerProfils,

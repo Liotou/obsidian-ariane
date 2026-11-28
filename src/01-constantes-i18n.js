@@ -890,6 +890,11 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Votre appellation": "How to call you",
+    "Comment les consignes de l'IA vous désignent : « Monsieur », un prénom… Vide : « l'utilisateur ».": "How the AI prompts refer to you: “Monsieur”, a first name… Empty: “the user”.",
+    "l’utilisateur": "the user",
+    "Profil Safari privé": "Private Safari profile",
+    "Le nom du profil Safari réservé à la vie privée : l'IA de l'activité y voit un indice de navigation personnelle. Vide : aucun.": "The name of the Safari profile kept for private life: the activity AI takes it as a hint of personal browsing. Empty: none.",
     "Nom des notes d'événements": "Name of event notes",
     "Nom des notes": "Name of notes",
     "Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom.": "Tokens: {{date}} (YYYYMMDD), {{heure}} (HHMM), {{titre}}, or {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. A separator left alone by an empty token disappears. Notes already created keep their name.",
@@ -2763,7 +2768,10 @@ const DEFAULT_SETTINGS = {
   // de catégorie, « - » pour l'écarter, vide pour la valeur d'origine
   // (note et document : Rédaction ; PDF ou EPUB : Lecture ; reste : Organisation).
   activiteObsidian: { note: '', document: '', lecture: '', reste: '' },
-  activiteIAContexte: "Monsieur est doctorant en sciences de gestion (risque systémique, accidents NaTech) et enseigne (cours, TD, ateliers). Il travaille surtout dans Obsidian, Zotero, Word, Excel, Teams, Mail et Safari.",
+  // Qui est la personne et sur quoi elle travaille, pour l'IA de l'activité.
+  activiteIAContexte: '',
+  activiteSafariProfilPrive: '',        // profil Safari réservé à la vie privée (« Personnel ») ; vide : aucun
+  iaAppellation: '',                    // comment les consignes de l'IA désignent la personne ; vide : « l'utilisateur »
   activiteCategoriesIA: [
     'Rédaction #4a7fd6 : écrire la thèse, des articles, des notes de fond, des documents (Word, Pages, Obsidian en écriture)',
     'Lecture #4f9d69 : lire des articles, des livres, des PDF (Zotero, lecteur PDF, revues en ligne)',

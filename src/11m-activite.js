@@ -550,7 +550,7 @@ const avecActivite = (Base) => class extends Base {
   // L'invite : qui est Monsieur, les catégories avec leur portée, puis les
   // créneaux avec ce qui les a occupés. L'IA rend, pour chacun, une catégorie
   // de la liste et un résumé factuel.
-  static promptResumeActivite(blocs, categories, contexte, choixObsidian) {
+  static promptResumeActivite(blocs, categories, contexte, choixObsidian, profilSafariPrive) {
     const l = [];
     l.push('Tu résumes le travail réel d\'une journée, créneau par créneau, à partir du relevé automatique d\'ActivityWatch (application au premier plan, titre de la fenêtre, site web).');
     if (contexte) l.push('Contexte : ' + contexte);
@@ -561,7 +561,9 @@ const avecActivite = (Base) => class extends Base {
     l.push('RÈGLES :');
     l.push('- Une seule catégorie par créneau : celle qui domine le temps passé.');
     l.push('- Vie privée et distractions (la catégorie de la liste qui les recouvre) : tout ce qui n\'a rien à voir avec le travail, même bref s\'il domine : achats en ligne, vidéos de divertissement, réseaux sociaux, actualités générales, loisirs, messages privés. Juge sur le titre et le site, pas sur l\'application : une vidéo YouTube de conférence scientifique est du travail, une vidéo de divertissement non.');
-    l.push('- Un titre de fenêtre Safari commençant par « Personnel — » vient du profil Safari personnel : indice fort, mais pas une preuve, de navigation privée.');
+    // Le profil Safari réservé à la vie privée (réglage activiteSafariProfilPrive).
+    const profil = String(profilSafariPrive || '').trim();
+    if (profil) l.push('- Un titre de fenêtre Safari commençant par « ' + profil + ' — » vient du profil Safari « ' + profil + ' », réservé à la vie privée : indice fort, mais pas une preuve, de navigation privée.');
     l.push('- « loginwindow » est l\'écran verrouillé : ce n\'est pas une activité.');
     {
       // Le classement réglé dans l'onglet Temps, que l'IA suit aussi.
@@ -749,7 +751,7 @@ const avecActivite = (Base) => class extends Base {
   // trois tâches avec la part du temps qui leur revient.
   static promptRattachement(blocs, taches, contexte) {
     const l = [];
-    l.push('Tu rattaches des créneaux de travail réel (relevés hors d\'Obsidian par ActivityWatch) aux tâches de Monsieur.');
+    l.push('Tu rattaches des créneaux de travail réel (relevés hors d\'Obsidian par ActivityWatch) aux tâches de ' + appellationIA() + '.');
     if (contexte) l.push('Contexte : ' + contexte);
     l.push('');
     l.push('RÈGLES :');
@@ -1111,7 +1113,8 @@ const avecActivite = (Base) => class extends Base {
         const lot = vises.slice(i, i + 12).map((b, k) => Object.assign({}, b, { id: k + 1,
           contenu: Ariane.contenuActivite(segs, new Date(b.debut).getTime(),
             new Date(b.fin).getTime() + 60000, 15) }));
-        const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian);
+        const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian,
+          this.settings.activiteSafariProfilPrive);
         const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux');
         const lus = Ariane.lireResumesActivite(rep, cats);
         const modele = this.iaPour('activite-creneaux').f;

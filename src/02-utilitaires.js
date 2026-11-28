@@ -398,6 +398,14 @@ function tableauDeLigne(lignes, n) {
   return tableauxDeNote(lignes).find((x) => n >= (x.ligneTitre >= 0 ? x.ligneTitre : x.ligne) && n <= x.fin) || null;
 }
 
+// Comment les consignes de l'IA désignent la personne qui travaille
+// (réglage iaAppellation : « Monsieur », un prénom…) ; vide : « l'utilisateur ».
+// Tenu ici, à jour au chargement et à chaque retouche, pour les consignes
+// écrites par des fonctions statiques, qui ne lisent pas les réglages.
+let ZFA_APPELLATION_IA = '';
+function definirAppellationIA(v) { ZFA_APPELLATION_IA = String(v || '').trim(); }
+function appellationIA() { return ZFA_APPELLATION_IA || tr('l’utilisateur'); }
+
 // Le nom d'une note qu'Ariane crée, d'après un format réglable : {{date}}
 // (AAAAMMJJ), {{heure}} (HHMM, vide pour une journée entière), {{titre}},
 // et {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul

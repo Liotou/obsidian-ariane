@@ -2033,7 +2033,7 @@ const avecTachesStatiques = (Base) => class extends Base {
       const bouts = [c.ref, c.intitule,
         'famille : ' + (f ? f.nom + (f.description ? ' (' + String(f.description).slice(0, 120) + ')' : '') : (c.famille || '?')),
         'statut : ' + c.statut + ', avancement ' + c.avancement + ' %'];
-      if (c.tempsEstime) bouts.push('temps estimé par Monsieur : ' + h(c.tempsEstime) + ' au total');
+      if (c.tempsEstime) bouts.push('temps estimé par ' + appellationIA() + ' : ' + h(c.tempsEstime) + ' au total');
       if (c.echeance) {
         bouts.push('échéance ' + c.echeance + ' (' + (c.joursRestants < 0 ? 'dépassée de ' + (-c.joursRestants) + ' j' : 'dans ' + c.joursRestants + ' j') + ')');
       } else bouts.push('sans échéance');

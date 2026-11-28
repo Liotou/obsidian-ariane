@@ -2627,6 +2627,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     }
 
     this._section(c, tr('L’IA de chaque fonction'));
+    new obsidian.Setting(c)
+      .setName(tr('Votre appellation'))
+      .setDesc(tr("Comment les consignes de l'IA vous désignent : « Monsieur », un prénom… Vide : « l'utilisateur »."))
+      .addText((t) => t.setPlaceholder(tr('l’utilisateur')).setValue(s.iaAppellation || '')
+        .onChange(async (v) => { s.iaAppellation = v.trim(); definirAppellationIA(s.iaAppellation); await maj(); }));
     this._aide(c, mobile
       ? tr('Sur ce téléphone, toutes passent par Mistral, quel que soit le choix fait ici : ni Claude Code, ni Ollama, ni LM Studio, ni Apple Intelligence n’y tournent pour un greffon.')
       : tr('Le fournisseur et le modèle de chaque fonction. Modèle vide : celui du fournisseur par défaut (mistral-small-latest, llama3.2, ou celui de Claude Code). Mistral et Claude reçoivent le texte en jeu ; Ollama, LM Studio et Apple Intelligence restent sur l’ordinateur. Chaque proposition est revue avant d’être appliquée.'));
@@ -2669,6 +2674,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       this._aide(c, tr("Sur chaque créneau réel, l'IA écrit ce qui a été fait et le range dans une de vos catégories, dont une pour la vie privée et les distractions (rayée dans le calendrier). Clic droit sur un créneau réel : résumer ce créneau ou la journée ; commande « Activité réelle : résumer la semaine affichée (IA) ». Les résumés sont gardés dans les fichiers du jour (« .ariane/jours »). Avec un fournisseur en ligne (Mistral, Claude), les titres de fenêtres et les sites lui sont envoyés ; Ollama et LM Studio restent sur l'ordinateur."));
       this._aide(c, tr('L’IA de chacune de ces tâches se choisit plus haut, sous « Activité ». Le premier jet des rattachements est local, sans IA.'));
       this._aide(c, tr("Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA."));
+      new obsidian.Setting(c)
+        .setName(tr('Profil Safari privé'))
+        .setDesc(tr("Le nom du profil Safari réservé à la vie privée : l'IA de l'activité y voit un indice de navigation personnelle. Vide : aucun."))
+        .addText((t) => t.setPlaceholder('Personnel').setValue(s.activiteSafariProfilPrive || '')
+          .onChange(async (v) => { s.activiteSafariProfilPrive = v.trim(); await maj(); }));
       new obsidian.Setting(c)
         .setName(tr('Contexte donné à l\'IA'))
         .setDesc(tr('Qui vous êtes et sur quoi vous travaillez : de quoi distinguer le travail du reste.'))
