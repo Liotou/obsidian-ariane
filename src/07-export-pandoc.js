@@ -440,7 +440,7 @@ function dateCommentaireWord(h) {
 
 // Remplace les repères par les spans de pandoc. Les réponses deviennent des
 // commentaires sur le même passage, juste après celui qu'elles suivent ; la
-// finition (finition.py --fils) les rattache ensuite en fil de discussion.
+// finition (FinitionWord.fils, section 7) les rattache ensuite en fil de discussion.
 // o.fils, s'il est donné, reçoit pour chaque commentaire écrit { id, parent,
 // fait } : parent est l'id du commentaire d'origine, fait vaut pour résolu.
 function commentairesVersPandoc(texte, liste, opts) {
@@ -639,6 +639,3 @@ function footnotesVersCitations(contenu, resoudre, connecteur) {
   // Zotero. L'aplatissement a lieu là-bas, une fois les citations converties.
   return texte.replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '') + '\n';
 }
-
-//#endregion 7 · Export Pandoc / Word
-

@@ -40,8 +40,8 @@ La carte complète des sections est en tête de `src/00-entete.js`.
 | Registre des modules et des fonctions IA, réglages par défaut, traductions | `01` |
 | Notes d'annotation tirées de Zotero (atomisation, panier, glisser-déposer) | `05`, `11e`, `03` |
 | Citations, bibliographie, repli des citations | `06`, `11f`, `11e` (lecture), `11z` (édition) |
-| Export Word et PDF | `07` (préparation du markdown), `11f` (appel de pandoc), `pandoc/finition.py` (styles, figures, tableaux, Zotero) |
-| Figures et titres de tableaux numérotés | `02` (repérage), `11e` (lecture), `11z` (édition), `07` et `pandoc/finition.py` (export) |
+| Export Word et PDF | `07` (préparation du markdown), `11f` (appel de pandoc, rôles, vérificateur de modèle), `07b` (`FinitionWord` : finition du .docx, styles, gabarits, Zotero), `pandoc/ariane.lua` (figures et tableaux) |
+| Figures et titres de tableaux numérotés | `02` (repérage), `11e` (lecture), `11z` (édition), `07` et `pandoc/ariane.lua` (export) |
 | Schémas draw.io | `08`, `11g` |
 | Suggestions de notes voisines, IA d'encodage | `04`, `11c`, `19` (panneau) |
 | Réglages, un onglet par module | `12` (`ArianeSettingTab.COMPOSITION`) |

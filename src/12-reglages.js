@@ -2709,7 +2709,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
   }
 
   ongletExport(c, s, maj) {
-    this._aide(c, tr('Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org), ainsi que Python 3 pour la mise en forme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».'));
+    this._aide(c, tr('Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org). La mise en forme se fait dans Ariane, sans autre programme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».'));
 
     new obsidian.Setting(c).setName(tr('Moteur')).setHeading();
     this._aide(c, tr("Le filtre Lua de Better BibTeX se règle dans l'onglet « Greffons liés »."));

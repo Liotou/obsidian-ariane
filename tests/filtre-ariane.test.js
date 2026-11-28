@@ -10,22 +10,20 @@ const { spawnSync } = require('child_process');
 const Ariane = require('./obsidian-factice.js');
 
 const LUA = path.join(__dirname, '..', 'pandoc', 'ariane.lua');
-const FINITION = path.join(__dirname, '..', 'pandoc', 'finition.py');
+const FW = Ariane._test.FinitionWord;
 const present = (cmd) => { const r = spawnSync(cmd, ['--version']); return !r.error && r.status === 0; };
 
 // Les paragraphes du document : [style, texte], le texte des champs gardé.
 function paragraphes(docx) {
-  const r = spawnSync('python3', ['-I', '-c',
-    'import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read("word/document.xml").decode("utf-8"))', docx],
-  { encoding: 'utf-8' });
-  return [...r.stdout.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)].map((m) => {
+  const xml = FW._.lireZip(fs.readFileSync(docx)).find((e) => e.nom === 'word/document.xml').donnees.toString('utf8');
+  return [...xml.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)].map((m) => {
     const st = /<w:pStyle w:val="([^"]+)"/.exec(m[1]);
     return [st ? st[1] : '', m[1].replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g, '[image]').replace(/<[^>]+>/g, '')];
   });
 }
 
 test('filtre d’Ariane : figures et tableaux numérotés, styles et libellés réglés', (t) => {
-  if (!present('pandoc') || !present('python3')) { t.skip('pandoc ou python3 absent'); return; }
+  if (!present('pandoc')) { t.skip('pandoc absent'); return; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ariane-lua-'));
   try {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC', 'base64');
@@ -50,27 +48,18 @@ test('filtre d’Ariane : figures et tableaux numérotés, styles et libellés r
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('finition : les styles de rôle absents du modèle sont installés, ceux du modèle respectés', (t) => {
-  if (!present('python3')) { t.skip('python3 absent'); return; }
-  const defs = JSON.stringify(Object.entries(Ariane.DEFINITIONS_STYLES).map(([role, d]) => Object.assign({ role,
-    nom: { figure: 'Figure', legende: 'Légende de figure', titreTableau: 'Légende de tableau', tableau: 'Tableau académique',
-      caseTableau: 'Case', enteteTableau: 'En-tête' }[role] }, d)));
-  const code = `
-import sys, json, importlib.util
-spec = importlib.util.spec_from_file_location('finition', sys.argv[1])
-f = importlib.util.module_from_spec(spec); spec.loader.exec_module(f)
-styles = ('<w:styles><w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
-  '<w:style w:type="paragraph" w:styleId="Lgende"><w:name w:val="caption"/></w:style>'
-  '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Légendedefigure"><w:name w:val="Légende de figure"/><w:basedOn w:val="BodyText"/><w:qFormat/></w:style>'
-  '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Figure"><w:name w:val="Figure"/><w:pPr><w:jc w:val="right"/></w:pPr></w:style>'
-  '</w:styles>')
-pieces = {'word/styles.xml': styles.encode('utf-8')}
-n = f.installer_styles(pieces, {'figure'}, json.loads(sys.argv[2]))
-print(json.dumps({'n': n, 'xml': pieces['word/styles.xml'].decode('utf-8')}))
-`;
-  const r = spawnSync('python3', ['-I', '-c', code, FINITION, defs], { encoding: 'utf-8' });
-  assert.equal(r.status, 0, r.stderr);
-  const { n, xml } = JSON.parse(r.stdout);
+test('finition : les styles de rôle absents du modèle sont installés, ceux du modèle respectés', () => {
+  const noms = { figure: 'Figure', legende: 'Légende de figure', titreTableau: 'Légende de tableau', tableau: 'Tableau académique',
+    caseTableau: 'Case', enteteTableau: 'En-tête' };
+  const defs = Object.entries(Ariane.DEFINITIONS_STYLES).map(([role, d]) => Object.assign({ role, nom: noms[role] }, d));
+  const styles = '<w:styles><w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
+    + '<w:style w:type="paragraph" w:styleId="Lgende"><w:name w:val="caption"/></w:style>'
+    + '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Légendedefigure"><w:name w:val="Légende de figure"/><w:basedOn w:val="BodyText"/><w:qFormat/></w:style>'
+    + '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Figure"><w:name w:val="Figure"/><w:pPr><w:jc w:val="right"/></w:pPr></w:style>'
+    + '</w:styles>';
+  const pieces = new Map([['word/styles.xml', Buffer.from(styles)]]);
+  const n = FW._.installerStyles(pieces, new Set(['figure']), defs);
+  const xml = pieces.get('word/styles.xml').toString('utf8');
   assert.equal(n, 5, 'tous sauf « Figure », que le modèle définit');
   // Le style nu de pandoc remplacé, sous le même identifiant, hérité de la Légende, centré.
   assert.match(xml, /<w:style w:type="paragraph" w:customStyle="1" w:styleId="Légendedefigure"><w:name w:val="Légende de figure"\/><w:basedOn w:val="Lgende"\/><w:qFormat\/><w:pPr><w:spacing w:after="240"\/><w:ind w:left="0" w:right="0" w:firstLine="0"\/><w:jc w:val="center"\/><\/w:pPr><\/w:style>/);

@@ -64,6 +64,9 @@
  *          index, rendu, citations dynamiques
  *    7 · Export Pandoc / Word
  *          chaîne pandoc + champs Zotero rafraîchissables
+ *            07   préparation du markdown pour pandoc
+ *            07b  FinitionWord : finition du .docx (zip, styles, gabarits,
+ *                 Zotero, commentaires), sans Python
  *    8 · Schémas mxgraph / draw.io
  *    9 · Doublons d'auteurs
  *          détection et fusion des variantes de nom

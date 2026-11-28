@@ -993,9 +993,9 @@ La revue automatique d'Obsidian signale trois accès. Ils sont réels, ils sont
 nécessaires, et vous méritez de savoir pourquoi.
 
 **Exécution de commandes** (`child_process`). Trois voies optionnelles, inertes
-tant que vous ne les utilisez pas : l'**export Word** appelle `pandoc`, son
-filtre Better BibTeX et un script Python livré dans `pandoc/`, tous installés par
-vous ; l'**IA des tâches** peut appeler la ligne de commande `claude` si vous la
+tant que vous ne les utilisez pas : l'**export Word** appelle `pandoc`, que vous
+installez, avec deux filtres livrés dans `pandoc/` (celui de Better BibTeX et
+celui d'Ariane) ; la finition du document se fait dans Ariane même ; l'**IA des tâches** peut appeler la ligne de commande `claude` si vous la
 choisissez comme fournisseur ; la synchro **Apple Rappels** et **Apple Agenda**
 lance `osascript` sur EventKit. Aucun autre programme n'est lancé, rien n'est
 téléchargé. Sur mobile ces voies sont refusées d'emblée.
@@ -1031,7 +1031,7 @@ minification : vous pouvez tout vérifier vous-même.
 ## 💻 Mac, Windows et Linux
 
 Ariane fonctionne sur les trois systèmes. Les programmes externes (pandoc,
-Python, Git, le CLI de Claude) sont cherchés aux emplacements usuels de chaque
+Git, le CLI de Claude) sont cherchés aux emplacements usuels de chaque
 système, et la base de Zotero est lue par le module SQLite intégré à Node, sans
 rien installer.
 
@@ -1054,8 +1054,8 @@ Claude Code est installé, sinon Ollama). Sous Windows, « Ouvrir avec Word »
 (PowerPoint, Excel) lance l'application installée par Microsoft 365 ou Office,
 et l'export Word trouve draw.io dans « Program Files » pour ses schémas.
 
-Pour l'export Word sous Windows : installez pandoc (pandoc.org) et Python 3
-(python.org, avec le lanceur « py »).
+Pour l'export Word : installez pandoc (pandoc.org). Python n'est plus
+nécessaire.
 
 ---
 

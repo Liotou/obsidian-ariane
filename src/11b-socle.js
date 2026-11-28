@@ -519,7 +519,7 @@ const avecSocle = (Base) => class extends Base {
     }
     // Migration : les tableaux exportés passent au format académique. Les
     // styles restés aux anciens défauts suivent les nouveaux ; un modèle qui
-    // ne les a pas garde la grille (voir finition.py, habiller_tableaux).
+    // ne les a pas garde la grille (voir FinitionWord, habillerTableaux).
     if (!this.settings._tableauxAcademiques) {
       if (this.settings.exportStyleEnteteTableau === 'Titre de tableau') this.settings.exportStyleEnteteTableau = DEFAULT_SETTINGS.exportStyleEnteteTableau;
       if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;

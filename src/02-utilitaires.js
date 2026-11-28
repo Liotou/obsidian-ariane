@@ -707,39 +707,6 @@ function executer(bin, args, opts, rappel) {
   return cp.execFile(bin, args || [], o, rappel);
 }
 
-// Python 3 : « python3 » sur Mac et Linux ; sous Windows, le lanceur « py »
-// (avec -3), à défaut « python ». Rend { bin, prefixe } ou null.
-let _pythonTrouve;
-function commandePython() {
-  if (_pythonTrouve !== undefined) return _pythonTrouve;
-  const env = envOutils();
-  const essais = process.platform === 'win32'
-    ? [['py', ['-3']], ['python', []], ['python3', []]]
-    : [['python3', []], ['python', []]];
-  _pythonTrouve = null;
-  for (const [nom, prefixe] of essais) {
-    const plein = trouverExecutable(nom, env);
-    if (plein) { _pythonTrouve = { bin: plein, prefixe }; break; }
-  }
-  return _pythonTrouve;
-}
-
-// Lance un script Python ; même rappel qu'execFile. Sans Python : l'erreur
-// le dit, en clair.
-function executerPython(args, opts, rappel) {
-  const py = commandePython();
-  if (!py) {
-    const err = new Error(tr('Python 3 introuvable : installez-le (python.org), puis relancez Obsidian.'));
-    setTimeout(() => rappel && rappel(err, '', err.message), 0);
-    return null;
-  }
-  // UTF-8 partout : sous Windows, Python écrirait sinon sa sortie dans la page
-  // de code du système, qu'Ariane lirait de travers.
-  const o = Object.assign({}, opts || {});
-  o.env = Object.assign({}, o.env || envOutils(), { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
-  return executer(py.bin, py.prefixe.concat(args || []), o, rappel);
-}
-
 // Une entrée d'une archive ZIP (EPUB, DOCX), lue sans outil externe : le
 // répertoire central donne sa place, zlib la décompresse. Rend un Buffer, ou
 // null si l'entrée manque ou si l'archive est illisible.

@@ -959,8 +959,9 @@ Obsidian's automated review flags three kinds of access. They are real, they are
 needed, and you deserve to know why.
 
 **Running commands** (`child_process`). Three opt-in paths, each idle until you
-use it: the **Word export** calls `pandoc`, its Better BibTeX filter and a Python
-script shipped in `pandoc/`, all installed by you; the **task AI** may call the
+use it: the **Word export** calls `pandoc`, which you install, with two filters
+shipped in `pandoc/` (Better BibTeX's and Ariane's); the document is finished
+inside Ariane itself; the **task AI** may call the
 `claude` command line if you pick it as provider; **Apple Reminders** and
 **Apple Calendar** sync run `osascript` against EventKit. No program is launched
 otherwise, nothing is downloaded. On mobile these paths are refused up front.
@@ -994,8 +995,8 @@ minification: you can check all of this yourself.
 
 ## 💻 Mac, Windows and Linux
 
-Ariane runs on all three systems. External programs (pandoc, Python, Git, the
-Claude CLI) are looked up in each system's usual places, and the Zotero
+Ariane runs on all three systems. External programs (pandoc, Git, the Claude
+CLI) are looked up in each system's usual places, and the Zotero
 database is read through Node's built-in SQLite module, with nothing to
 install.
 
@@ -1017,8 +1018,8 @@ installed, otherwise Ollama). On Windows, "Open with Word" (PowerPoint, Excel)
 launches the app installed by Microsoft 365 or Office, and the Word export
 finds draw.io in "Program Files" for its diagrams.
 
-For the Word export on Windows, install pandoc (pandoc.org) and Python 3
-(python.org, with the "py" launcher).
+For the Word export, install pandoc (pandoc.org). Python is no longer
+needed.
 
 ---
 

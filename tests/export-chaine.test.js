@@ -14,7 +14,7 @@ const Ariane = require('./obsidian-factice.js');
 const { fautesOrdre } = require('./ooxml-ordre.js');
 const { preparerMarkdownExport } = Ariane._test;
 
-const FINITION = path.join(__dirname, '..', 'pandoc', 'finition.py');
+const FW = Ariane._test.FinitionWord;
 const LUA = path.join(__dirname, '..', 'pandoc', 'ariane.lua');
 
 function disponible(cmd, args) {
@@ -43,24 +43,13 @@ function png() {
     morceau('IHDR', ihdr), morceau('IDAT', zlib.deflateSync(brut)), morceau('IEND', Buffer.alloc(0))]);
 }
 
-// Le document.xml d'un .docx, lu par Python (zipfile) pour ne dépendre de rien.
-function documentXml(docx) {
-  const r = spawnSync('python3', ['-I', '-c',
-    'import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read("word/document.xml").decode("utf-8"))', docx],
-  { encoding: 'utf-8', maxBuffer: 32 * 1024 * 1024 });
-  assert.equal(r.status, 0, r.stderr);
-  return r.stdout;
-}
-
-function stylesXml(docx) {
-  const r = spawnSync('python3', ['-I', '-c',
-    'import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read("word/styles.xml").decode("utf-8"))', docx],
-  { encoding: 'utf-8', maxBuffer: 32 * 1024 * 1024 });
-  return r.stdout;
+// Une pièce d'un .docx.
+function piece(docx, nom) {
+  return FW._.lireZip(fs.readFileSync(docx)).find((e) => e.nom === nom).donnees.toString('utf8');
 }
 
 test('export Word de bout en bout : rôles, figures, tableaux, formules, conformité', (t) => {
-  if (!disponible('pandoc', ['--version']) || !disponible('python3', ['--version'])) { t.skip('pandoc ou python3 absent'); return; }
+  if (!disponible('pandoc', ['--version'])) { t.skip('pandoc absent'); return; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ariane-chaine-'));
   try {
     fs.writeFileSync(path.join(dir, 'figure.png'), png());
@@ -79,17 +68,14 @@ test('export Word de bout en bout : rôles, figures, tableaux, formules, conform
     const docx = path.join(dir, 'note.docx');
     const p = spawnSync('pandoc', [md, '--lua-filter', LUA, '--reference-doc', modele, '-s', '-o', docx], { encoding: 'utf-8' });
     assert.equal(p.status, 0, p.stderr);
-    const ordres = path.join(dir, 'ordres.json');
     // Les rôles par défaut, la citation au style « Block Text » du modèle de
     // pandoc ; les styles de rôle absents du modèle, installés par la finition.
     const roles = Object.assign({}, Ariane._test.DEFAULT_SETTINGS.exportRoles, { citation: 'Block Text', corps: '' });
     const definitions = Ariane.prototype.definitionsStyles(roles);
-    fs.writeFileSync(ordres, JSON.stringify({ modele, valeurs: {}, proprietes: [], bibliographie: false, roles, definitions }));
-    const f = spawnSync('python3', ['-I', FINITION, docx, ordres], { encoding: 'utf-8' });
-    assert.equal(f.status, 0, f.stderr);
-    assert.match(f.stdout, /figures : 1 \| tableaux : 2 \| styles installés : 5/);
+    const f = FW.finir(docx, { modele, valeurs: {}, proprietes: [], bibliographie: false, roles, definitions });
+    assert.match(f.resume, /figures : 1 \| tableaux : 2 \| styles installés : 5/);
 
-    const doc = documentXml(docx);
+    const doc = piece(docx, 'word/document.xml');
     // Figure et tableaux numérotés, aux styles de leur rôle ; le centrage
     // vient des styles, plus d'un formatage direct.
     assert.equal((doc.match(/SEQ Figure/g) || []).length, 1);
@@ -97,7 +83,7 @@ test('export Word de bout en bout : rôles, figures, tableaux, formules, conform
     assert.match(doc, /<w:pStyle w:val="Légendedefigure" ?\/><\/w:pPr><w:r><w:t xml:space="preserve">Figure <\/w:t>/);
     assert.equal((doc.match(/<w:pStyle w:val="Légendedetableau" ?\/>/g) || []).length, 2);
     assert.doesNotMatch(doc, /<w:jc w:val="center"\/>/, 'aucun centrage posé à la main');
-    const styles = stylesXml(docx);
+    const styles = piece(docx, 'word/styles.xml');
     assert.match(styles, /w:styleId="Légendedefigure"><w:name w:val="Légende de figure"\/><w:basedOn w:val="Caption"\/>.*?<w:jc w:val="center"\/>/);
     // La formule, une vraie équation.
     assert.match(doc, /<m:oMathPara>/);

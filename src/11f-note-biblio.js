@@ -1414,7 +1414,7 @@ const avecNoteBiblio = (Base) => class extends Base {
   // ── styles du modèle, par rôle ──
   //  Ariane ne connaît que des rôles ; le réglage exportRoles dit, pour
   //  chacun, quel style du modèle Word employer (vide : celui de pandoc). La
-  //  finition (pandoc/finition.py, ROLES_PANDOC) relie les styles de pandoc
+  //  finition (FinitionWord, ROLES_PANDOC) relie les styles de pandoc
   //  aux rôles. Ordre et libellés de l'onglet d'export.
   static get ROLES_EXPORT() {
     return [
@@ -1497,16 +1497,11 @@ const avecNoteBiblio = (Base) => class extends Base {
     });
   }
 
-  // Les noms des styles du modèle Word (vide sans modèle).
+  // Les noms des styles du modèle Word (null sans modèle).
   async nomsStylesModele() {
     const modele = this.settings.exportModeleWord;
     if (!modele || !require('fs').existsSync(modele)) return null;
-    const script = this.cheminScriptPandoc('remap-styles.py');
-    const out = await new Promise((resolve, reject) => {
-      executerPython([script, '--list', modele], { env: envOutils(), maxBuffer: 8 * 1024 * 1024 },
-        (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
-    });
-    return JSON.parse(out);
+    return FinitionWord.nomsStyles(modele);
   }
 
   // Le vérificateur de modèle : par rôle, d'où vient son style.
@@ -1517,16 +1512,8 @@ const avecNoteBiblio = (Base) => class extends Base {
     }
     if (!noms) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
     let gabarits = null;
-    try { gabarits = JSON.parse(await this._finitionModele('--gabarits')); } catch (e) { gabarits = null; }
+    try { gabarits = FinitionWord.etatGabarits(this.settings.exportModeleWord); } catch (e) { gabarits = null; }
     new ModaleVerificationModele(this.app, this, Ariane.etatRoles(this.rolesExport(), noms), gabarits).open();
-  }
-
-  // Une commande de la finition sur le modèle (--gabarits, --baliser-modele).
-  _finitionModele(commande) {
-    return new Promise((resolve, reject) => {
-      executerPython([this.cheminScriptPandoc('finition.py'), commande, this.settings.exportModeleWord], { env: envOutils() },
-        (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
-    });
   }
 
   // La copie du modèle gardée avant qu'Ariane le modifie, à côté de lui.
@@ -1547,7 +1534,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     if (!modele || !require('fs').existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
     const copie = this._copieModele(tr('balisage d’Ariane'));
     try {
-      const n = JSON.parse(await this._finitionModele('--baliser-modele')).balises || 0;
+      const n = FinitionWord.baliserModele(modele);
       new obsidian.Notice(n ? n + tr(' gabarit(s) balisé(s) dans le modèle. Copie gardée : ') + require('path').basename(copie)
         : tr('Les gabarits du modèle étaient déjà balisés.'), 8000);
       return n;
@@ -1564,21 +1551,15 @@ const avecNoteBiblio = (Base) => class extends Base {
     const modele = this.settings.exportModeleWord;
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return 0; }
     const copie = this._copieModele(tr('styles d’Ariane'));
-    const defs = pathMod.join(os.tmpdir(), 'ariane-styles-' + Date.now() + '.json');
-    fs.writeFileSync(defs, JSON.stringify(this.definitionsStyles(this.rolesExport())), 'utf8');
     try {
-      const out = await new Promise((resolve, reject) => {
-        executerPython([this.cheminScriptPandoc('finition.py'), '--ajouter-styles', modele, defs], { env: envOutils() },
-          (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
-      });
-      const n = JSON.parse(out).ajoutes || 0;
+      const n = FinitionWord.ajouterStylesAuModele(modele, this.definitionsStyles(this.rolesExport()));
       new obsidian.Notice(n ? n + tr(' style(s) ajouté(s) au modèle. Copie gardée : ') + pathMod.basename(copie)
         : tr('Le modèle avait déjà tous les styles.'), 8000);
       return n;
     } catch (e) {
       new obsidian.Notice(tr('Ajout au modèle impossible : ') + (e && e.message ? e.message : e), 10000);
       return 0;
-    } finally { try { fs.unlinkSync(defs); } catch (e) { /* */ } }
+    }
   }
 
   // Les rôles tirés des anciens réglages (exportMapStyles, exportStyle…),
@@ -1630,14 +1611,8 @@ const avecNoteBiblio = (Base) => class extends Base {
   async listerStylesModele() {
     const modele = this.settings.exportModeleWord;
     if (!modele || !require('fs').existsSync(modele)) { new obsidian.Notice(tr('Renseignez un modèle Word valide dans les réglages.')); return; }
-    const script = this.cheminScriptPandoc('remap-styles.py');
-    const env = envOutils();
     try {
-      const out = await new Promise((resolve, reject) => {
-        executerPython([script, '--list', modele], { env, maxBuffer: 8 * 1024 * 1024 },
-          (e, so, se) => e ? reject(new Error(String(se || e.message || e).slice(0, 300))) : resolve(so));
-      });
-      new StylesModeleModal(this.app, JSON.parse(out)).open();
+      new StylesModeleModal(this.app, FinitionWord.nomsStyles(modele)).open();
     } catch (e) {
       new obsidian.Notice(tr('Lecture des styles — échec : ') + (e && e.message ? e.message : e));
     }
@@ -1715,23 +1690,16 @@ const avecNoteBiblio = (Base) => class extends Base {
   // commande dit ce que le modèle porte, et ce qui cloche, avant d'exporter.
   async verifierModeleWord() {
     const fs = require('fs');
-    const script = this.cheminScriptPandoc('finition.py');
     const modele = this.settings.exportModeleWord || '';
-    if (!fs.existsSync(script)) { new obsidian.Notice(tr('finition.py introuvable.')); return; }
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Modèle Word introuvable : ') + modele); return; }
     try {
-      const sortie = await new Promise((resolve) => {
-        executerPython([script, '--verifier', modele],
-          { maxBuffer: 4 * 1024 * 1024 },
-          (e, so, se) => resolve(String(so || '') + String(se || '')));
-      });
-      console.log('[Ariane] modèle —\n' + sortie);
-      const alertes = sortie.split('\n').filter((l) => l.startsWith('ATTENTION'));
+      const [constats, alertes] = FinitionWord.controlerModele(modele);
+      console.log('[Ariane] modèle :\n' + constats.concat(alertes.map((a) => 'ATTENTION : ' + a)).join('\n'));
       new obsidian.Notice(alertes.length
-        ? 'Modèle Word — ' + alertes.length + ' anomalie(s) :\n' + alertes.join('\n')
-        : 'Modèle Word : aucune anomalie.\n' + sortie.trim(), alertes.length ? 0 : 12000);
+        ? tr('Modèle Word : ') + alertes.length + tr(' anomalie(s) :') + '\n' + alertes.join('\n')
+        : tr('Modèle Word : aucune anomalie.') + '\n' + constats.join('\n'), alertes.length ? 0 : 12000);
     } catch (e) {
-      new obsidian.Notice(tr('Vérification du modèle — échec : ') + (e && e.message ? e.message : e));
+      new obsidian.Notice(tr('Vérification du modèle, échec : ') + (e && e.message ? e.message : e));
     }
   }
 
@@ -1991,21 +1959,11 @@ const avecNoteBiblio = (Base) => class extends Base {
   // résolution : la finition les rattache en fil, comme Word le fait.
   async enfilerCommentaires(chemin, env, fils) {
     if (!fils.some((f) => f.parent != null || f.fait)) return;
-    const fs = require('fs'), os = require('os'), pathMod = require('path');
-    const script = this.cheminScriptPandoc('finition.py');
-    if (!fs.existsSync(script)) return;
-    const tmp = pathMod.join(os.tmpdir(), 'ariane-fils-' + Date.now() + '.json');
-    fs.writeFileSync(tmp, JSON.stringify(fils), 'utf8');
     try {
-      await new Promise((resolve, reject) => {
-        executerPython([script, '--fils', chemin, tmp], { env },
-          (e, so, se) => (e ? reject(new Error(String(se || e.message).slice(0, 300))) : resolve()));
-      });
+      FinitionWord.fils(chemin, fils);
     } catch (e) {
       new obsidian.Notice(tr('Réponses aux commentaires non rattachées : ') + (e && e.message ? e.message : e), 10000);
       console.error('[Ariane] fils de commentaires', e);
-    } finally {
-      try { fs.unlinkSync(tmp); } catch (e) { /* */ }
     }
   }
 
@@ -2017,10 +1975,6 @@ const avecNoteBiblio = (Base) => class extends Base {
   async finirDocument(chemin, env, fichier, opts) {
     const o = opts || {};
     if (this.settings.exportEntetes === false) return;
-    const fs = require('fs'), os = require('os'), pathMod = require('path');
-    const script = this.cheminScriptPandoc('finition.py');
-    if (!fs.existsSync(script)) return;
-
     const fm = ((this.app.metadataCache.getFileCache(fichier) || {}).frontmatter) || {};
     const date = this.dateDeNote(fichier, fm);
 
@@ -2060,50 +2014,35 @@ const avecNoteBiblio = (Base) => class extends Base {
       }
     }
 
-    const ordres = pathMod.join(os.tmpdir(), 'ariane-finition-' + Date.now() + '.json');
-    fs.writeFileSync(ordres, JSON.stringify({
+    const ordres = {
       valeurs,
       proprietes,
       // Le modèle porte les préférences Zotero (ZOTERO_PREF_1, _2) que pandoc
       // n'écrit pas pour le .docx : sans elles, Word ne reconnaît pas un
       // document Zotero et refuse d'actualiser les citations. Il porte aussi
-      // la section et le gabarit du tableau des propriétés.
+      // la section et les gabarits (tableau des propriétés, encadré).
       modele: this.settings.exportModeleWord || '',
       // Le champ ZOTERO_BIBL, que le filtre ne pose que pour l'ODT.
       bibliographie: o.bibliographie !== false && this.settings.exportBibliographie !== false,
-      // Les styles du modèle, par rôle : la finition relie ceux de pandoc
-      // aux rôles (ROLES_PANDOC) et applique ceux du modèle.
+      // Les styles du modèle, par rôle, et ce qu'il faut mettre dans un style
+      // de rôle que le modèle n'a pas.
       roles: this.rolesExport(),
-      // Ce qu'il faut mettre dans un style de rôle que le modèle n'a pas.
       definitions: this.definitionsStyles(this.rolesExport()),
-    }), 'utf8');
-
+    };
+    // La finition (section 7, FinitionWord) ne réécrit le document qu'une
+    // fois tout réussi : un échec le laisse tel que pandoc l'a produit.
     try {
-      const sortie = await new Promise((resolve, reject) => {
-        executerPython([script, chemin, ordres],
-          { maxBuffer: 32 * 1024 * 1024, env },
-          (e, so, se) => (e ? reject(new Error(String(se || e.message).slice(0, 400))) : resolve(String(so || ''))));
-      });
-      console.log('[Ariane] finition —', sortie.trim());
+      const { resume, alertes } = FinitionWord.finir(chemin, ordres);
+      console.log('[Ariane] finition :', resume);
       // Rien ne doit se dérégler en silence : ce que la finition signale est
       // remonté à l'utilisateur, l'export ayant tout de même abouti.
-      const alertes = sortie.split('\n').filter((l) => l.startsWith('ATTENTION'));
       if (alertes.length && !o.silencieux) {
-        new obsidian.Notice(tr('Modèle Word — ') + alertes.length + ' anomalie(s) :\n'
-          + alertes.join('\n') + '\n(commande « Vérifier le modèle Word » pour le détail)', 0);
+        new obsidian.Notice(tr('Modèle Word : ') + alertes.length + tr(' anomalie(s) :') + '\n'
+          + alertes.join('\n') + '\n' + tr('(commande « Vérifier le modèle Word » pour le détail)'), 0);
       }
-      try { fs.unlinkSync(chemin + '.avant-finition'); } catch (e) { /* */ }
     } catch (e) {
       new obsidian.Notice(tr('Finition non appliquée : ') + (e && e.message ? e.message : e), 10000);
       console.error('[Ariane] finition', e);
-      try {
-        if (fs.existsSync(chemin + '.avant-finition')) {
-          fs.copyFileSync(chemin + '.avant-finition', chemin);
-          fs.unlinkSync(chemin + '.avant-finition');
-        }
-      } catch (err) { /* on garde ce qu'on a */ }
-    } finally {
-      try { fs.unlinkSync(ordres); } catch (e) { /* */ }
     }
   }
 

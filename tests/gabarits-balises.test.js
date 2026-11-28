@@ -2,44 +2,46 @@
 // un contrôle de contenu étiqueté, ou reconnus à leurs jetons, en secours.
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const Ariane = require('./obsidian-factice.js');
+const FW = Ariane._test.FinitionWord;
 
-const FINITION = path.join(__dirname, '..', 'pandoc', 'finition.py');
-const CODE = `
-import sys, json, os, tempfile, zipfile, importlib.util
-spec = importlib.util.spec_from_file_location('finition', sys.argv[1])
-f = importlib.util.module_from_spec(spec); spec.loader.exec_module(f)
-def tbl(jeton):
-    return ('<w:tbl><w:tr><w:tc><w:p><w:r><w:t>{{' + jeton + '}}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
-            '<w:p><w:r><w:t>apres</w:t></w:r></w:p>')
-doc = ('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
-       + tbl('propriétés.nom') + tbl('encadre.titre') + '<w:sectPr/></w:body></w:document>')
-d = tempfile.mkdtemp(); m = os.path.join(d, 'm.docx')
-with zipfile.ZipFile(m, 'w') as z:
-    z.writestr('word/document.xml', doc)
-    z.writestr('word/styles.xml', '<w:styles/>')
-avant = f.etat_gabarits(m)
-n1 = f.baliser_modele(m); n2 = f.baliser_modele(m)
-apres = f.etat_gabarits(m)
-g = f.gabarits_du_modele(m)
-xml = zipfile.ZipFile(m).read('word/document.xml').decode('utf-8')
-print(json.dumps({'avant': avant, 'n1': n1, 'n2': n2, 'apres': apres,
-  'balise': g['proprietes']['balise'], 'tbl': g['proprietes']['tbl'], 'para': g['encadre']['para'],
-  'tags': xml.count('<w:tag w:val="ariane:')}))
-`;
+test('gabarits du modèle : balisage, reconnaissance, rien de perdu', () => {
+  const tbl = (jeton) => '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>{{' + jeton + '}}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+    + '<w:p><w:r><w:t>apres</w:t></w:r></w:p>';
+  const doc = '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+    + tbl('propriétés.nom') + tbl('encadre.titre') + '<w:sectPr/></w:body></w:document>';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ariane-gab-'));
+  try {
+    const m = path.join(dir, 'm.docx');
+    fs.writeFileSync(m, FW._.ecrireZip([{ nom: 'word/document.xml', donnees: Buffer.from(doc) },
+      { nom: 'word/styles.xml', donnees: Buffer.from('<w:styles/>') }]));
+    assert.deepEqual(FW.etatGabarits(m), { proprietes: 'jetons', encadre: 'jetons' });
+    assert.equal(FW.baliserModele(m), 2);
+    assert.equal(FW.baliserModele(m), 0, 'déjà balisés : rien');
+    assert.deepEqual(FW.etatGabarits(m), { proprietes: 'balise', encadre: 'balise' });
+    const xml = FW._.lireZip(fs.readFileSync(m)).find((e) => e.nom === 'word/document.xml').donnees.toString('utf8');
+    assert.equal((xml.match(/<w:tag w:val="ariane:/g) || []).length, 2);
+    assert.equal(FW._.malForme(xml), '');
+    const g = FW._.gabaritsDuModele(m);
+    assert.equal(g.proprietes.balise, true);
+    assert.match(g.proprietes.tbl, /^<w:tbl>.*\{\{propriétés\.nom\}\}.*<\/w:tbl>$/);
+    assert.match(g.encadre.para, /apres/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 
-test('gabarits du modèle : balisage, reconnaissance, rien de perdu', (t) => {
-  const r = spawnSync('python3', ['-I', '-c', CODE, FINITION], { encoding: 'utf-8' });
-  if (r.error) { t.skip('python3 absent'); return; }
-  assert.equal(r.status, 0, r.stderr);
-  const x = JSON.parse(r.stdout);
-  assert.deepEqual(x.avant, { proprietes: 'jetons', encadre: 'jetons' });
-  assert.equal(x.n1, 2);
-  assert.equal(x.n2, 0, 'déjà balisés : rien');
-  assert.deepEqual(x.apres, { proprietes: 'balise', encadre: 'balise' });
-  assert.equal(x.tags, 2);
-  assert.equal(x.balise, true);
-  assert.match(x.tbl, /^<w:tbl>.*\{\{propriétés\.nom\}\}.*<\/w:tbl>$/);
-  assert.match(x.para, /apres/);
+test('archive zip : aller-retour exact, compressé ou stocké', () => {
+  const entrees = [{ nom: 'a.xml', donnees: Buffer.from('<a>é</a>'.repeat(50)) },
+    { nom: 'b/image.png', donnees: Buffer.from([0, 1, 2, 255]), methode: 0 }];
+  const z = FW._.lireZip(FW._.ecrireZip(entrees));
+  assert.deepEqual(z.map((e) => [e.nom, e.donnees.toString('hex'), e.methode]),
+    entrees.map((e) => [e.nom, e.donnees.toString('hex'), e.methode === 0 ? 0 : 8]));
+});
+
+test('contrôle de bonne forme : il voit une balise mal fermée', () => {
+  assert.equal(FW._.malForme('<?xml version="1.0"?><a x="1"><b/><!-- c --><c>t</c></a>'), '');
+  assert.match(FW._.malForme('<a><b></a>'), /fermeture <\/a> pour <b>/);
+  assert.match(FW._.malForme('<a>'), /non fermé/);
 });
