@@ -499,6 +499,104 @@ const avecNoteAtomes = (Base) => class extends Base {
     }
   }
 
+  // Tableaux : « Tableau N. Titre » au-dessus de chaque tableau
+  // (tableauxDeNote), numéroté dans l'ordre de la note, titré ou non. Le
+  // titre est écrit dans la note, sur sa ligne au-dessus du tableau
+  // (« Tableau : Mon titre ») : en lecture, cette ligne devient le titre,
+  // ses liens gardés ; un tableau sans titre reçoit « Tableau N » au-dessus
+  // de lui. Un clic en saisit le titre.
+  numeroterTableauxRendus(el, ctx) {
+    if (!el || !ctx || this.settings.tableauxNumerotes === false) return;
+    const info = ctx.getSectionInfo && ctx.getSectionInfo(el);
+    if (!info || !info.text) return;
+    const tabs = tableauxDeNote(String(info.text).split('\n'));
+    if (!tabs.length) return;
+    const doc = el.ownerDocument;
+    const surClic = (tab) => (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const f = this.app.vault.getAbstractFileByPath(ctx.sourcePath || '');
+      if (f) this.demanderTitreTableau(tab.numero, tab.titre, (v) => this.ecrireTitreTableau(f, tab.ligne, v));
+    };
+    // La ligne du titre, rendue en paragraphe : elle devient le titre.
+    for (const tab of tabs) {
+      if (tab.ligneTitre < info.lineStart || tab.ligneTitre > info.lineEnd) continue;
+      const p = Array.from(el.querySelectorAll('p')).find((x) => ZFA_TITRE_TABLEAU.test(x.textContent || ''));
+      if (!p || p.classList.contains('zfa-tableau-titre')) continue;
+      const premier = Array.from(p.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (premier) premier.textContent = premier.textContent.replace(/^\s*(?:Tableau|Table)\s*:\s*/i, '');
+      const n = doc.createElement('span');
+      n.className = 'zfa-tableau-numero';
+      n.textContent = tr('Tableau ') + tab.numero + (tab.titre ? '. ' : '');
+      p.prepend(n);
+      p.classList.add('zfa-tableau-titre');
+      p.setAttribute('aria-label', tr('Modifier le titre'));
+      p.addEventListener('click', surClic(tab));
+    }
+    // Les tableaux de cette section, dans l'ordre ; ceux sans titre.
+    const tables = Array.from(el.querySelectorAll('table'));
+    tabs.filter((t) => t.ligne >= info.lineStart && t.ligne <= info.lineEnd).forEach((tab, k) => {
+      const table = tables[k];
+      if (!table || tab.ligneTitre >= 0) return;
+      const avant = table.previousElementSibling;
+      if (avant && avant.classList.contains('zfa-tableau-titre')) avant.remove();
+      const t = Ariane.elementTitreTableau(doc, tab.numero, '');
+      t.addEventListener('click', surClic(tab));
+      table.before(t);
+    });
+  }
+
+  static elementTitreTableau(doc, numero, titre) {
+    const d = doc.createElement('div');
+    d.className = 'zfa-tableau-titre' + (titre ? '' : ' est-sans-titre');
+    d.setAttribute('aria-label', titre ? tr('Modifier le titre') : tr('Ajouter un titre'));
+    const n = doc.createElement('span');
+    n.className = 'zfa-tableau-numero';
+    n.textContent = tr('Tableau ') + numero + (titre ? '. ' : '');
+    d.appendChild(n);
+    if (titre) d.appendChild(doc.createTextNode(titreTableauLisible(titre)));
+    return d;
+  }
+
+  demanderTitreTableau(numero, titre, surValider) {
+    ModaleBarreTexte.demander(this, {
+      titre: tr('Titre du tableau ') + numero, bouton: tr('Enregistrer'),
+      champs: [{ cle: 'titre', nom: tr('Titre'), valeur: titre || '',
+        aide: tr('Écrit au-dessus du tableau, « Tableau : … ». Vide : le tableau garde son numéro, sans titre.') }],
+    }, (v) => surValider(String(v.titre || '').trim()));
+  }
+
+  // Écrit le titre du tableau dont l'en-tête est à la ligne `ligne`, si
+  // c'est toujours un tableau (la note a pu changer entre-temps).
+  async ecrireTitreTableau(file, ligne, titre) {
+    await this.transformerNote(file, (texte) => lignesAvecTitreTableau(texte.split('\n'), ligne, titre).join('\n'));
+  }
+
+  // Barre d'édition : titrer le tableau sous le curseur (ou dont le curseur
+  // est sur le titre).
+  titrerTableauCurseur(ed) {
+    const lignes = ed.getValue().split('\n');
+    const tab = tableauDeLigne(lignes, ed.getCursor().line);
+    if (!tab) { new obsidian.Notice(tr('Placez le curseur dans un tableau, ou sur son titre.')); return; }
+    this.demanderTitreTableau(tab.numero, tab.titre, (v) => {
+      const avant = ed.getValue().split('\n');
+      const t = tableauxDeNote(avant).find((x) => x.numero === tab.numero);
+      if (!t) return;
+      const e = ecartDeLignes(avant, lignesAvecTitreTableau(avant, t.ligne, v));
+      if (e.debut === e.fin && !e.lignes.length) return;
+      // Les lignes [debut, fin[ remplacées ; une insertion pure se pose au
+      // début de la ligne `debut`.
+      if (e.debut === e.fin) {
+        ed.replaceRange(e.lignes.join('\n') + '\n', { line: e.debut, ch: 0 });
+      } else {
+        const der = e.fin - 1;
+        const texte = e.lignes.join('\n');
+        if (e.lignes.length) ed.replaceRange(texte, { line: e.debut, ch: 0 }, { line: der, ch: avant[der].length });
+        else ed.replaceRange('', { line: e.debut, ch: 0 }, { line: e.fin, ch: 0 });
+      }
+    });
+  }
+
   static elementLegendeFigure(doc, numero, legende) {
     const d = doc.createElement('span');
     d.className = 'zfa-figure-legende' + (legende ? '' : ' est-sans-legende');

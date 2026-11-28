@@ -729,6 +729,8 @@ const BARRE_COMMANDES = [
     sur: (ed) => barreSurBloc(ed, barreListeVersTableau, false) },
   { id: 'tableau-vers-liste', nom: 'Tableau : convertir en liste', icone: 'list',
     sur: (ed) => barreSurBloc(ed, barreTableauVersListe, false) },
+  { id: 'tableau-titrer', nom: 'Tableau : titrer…', icone: 'heading',
+    sur: (ed, vue, greffon) => greffon.titrerTableauCurseur(ed) },
   { id: 'extraire-entre', nom: 'Texte : extraire entre deux repères…', icone: 'scissors',
     sur: (ed, vue, greffon) => ModaleBarreTexte.demander(greffon, {
       titre: 'Extraire entre deux repères',
@@ -831,6 +833,7 @@ function barreDefaut() {
       { cmd: a('espaces-supprimer') },
       { separateur: true },
       { cmd: a('liste-vers-tableau') }, { cmd: a('tableau-vers-liste') },
+      { cmd: a('tableau-titrer') },
       { cmd: a('extraire-entre') },
     ] },
     // Ce qu'Editing toolbar n'avait pas : les gestes d'Ariane, au même rang

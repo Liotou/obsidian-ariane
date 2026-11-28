@@ -279,6 +279,30 @@ function preparerMarkdownExport(contenu, resoudre, opts) {
     return avant + '[' + (alias ? alias.trim() : tr('figure ') + f.numero) + '](#' + idFigure(f) + ')';
   });
 
+  // 1 sexies. Les tableaux : chacun reçoit son titre pour pandoc (« Table: »,
+  //    au-dessus), une espace insécable s'il n'en a pas, que la finition
+  //    numérote « Tableau N » comme les figures (tableauxDeNote).
+  //    Les rangées écrites sans barres aux bouts (« C | D ») les reçoivent :
+  //    pandoc les lit de même, et le découpage en paragraphes
+  //    (normaliserBlocsPandoc) ne les sépare plus.
+  {
+    const l = s.split('\n');
+    for (const tab of tableauxDeNote(l).reverse()) {
+      for (let k = tab.ligne; k <= tab.fin; k += 1) {
+        const t = String(l[k]);
+        if (/^[ \t]*\|/.test(t)) continue;
+        const c = t.trim();
+        l[k] = '| ' + c + (/(?:^|[^\\])\|$/.test(c) ? '' : ' |');
+      }
+      if (o.tableaux === false) continue;
+      if (tab.ligneTitre >= 0) { l[tab.ligneTitre] = 'Table: ' + (tab.titre || '\u00a0'); continue; }
+      const ajout = ['Table: \u00a0', ''];
+      if (tab.ligne > 0 && String(l[tab.ligne - 1]).trim()) ajout.unshift('');
+      l.splice(tab.ligne, 0, ...ajout);
+    }
+    s = l.join('\n');
+  }
+
   // 2. Compteurs de travaux rapportés : ils n'ont pas de sens hors d'Obsidian.
   s = s.replace(/\s*⟨\d+⟩/g, '');
 

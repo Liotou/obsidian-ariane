@@ -1172,6 +1172,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addToggle((t) => t.setValue(s.figuresNumerotees !== false)
         .onChange(async (v) => { s.figuresNumerotees = v; await maj(); }));
     new obsidian.Setting(c)
+      .setName(tr('Numéroter les tableaux'))
+      .setDesc(tr("Chaque tableau reçoit un numéro, « Tableau 1 » au-dessus de lui, en édition comme en lecture. Son titre s'écrit sur la ligne au-dessus du tableau, séparée de lui par une ligne vide : « Tableau : Mon titre ». Un clic sur « Tableau N », ou le bouton « Tableau : titrer… » de la barre d'édition, le saisit. À l'export Word, le titre prend le style Légende du modèle, centré au-dessus du tableau, et un vrai numéro de tableau, que la table des tableaux de Word sait relever."))
+      .addToggle((t) => t.setValue(s.tableauxNumerotes !== false)
+        .onChange(async (v) => { s.tableauxNumerotes = v; await maj(); }));
+    new obsidian.Setting(c)
       .setName(tr('Dossiers numérotés'))
       .setDesc(nbDossiers ? (s.numerotationDossiers || []).join(', ') : tr('Aucun pour l’instant.'))
       .addButton((b) => b.setButtonText(tr('Choisir et numéroter…')).onClick(() => this.plugin.choisirDossiersNumerotation()));

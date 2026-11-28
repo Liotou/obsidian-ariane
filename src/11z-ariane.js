@@ -1034,6 +1034,7 @@ class Ariane extends composer(obsidian.Plugin,
       this.registerMarkdownPostProcessor((el, ctx) => this.numeroterTitresRendus(el, ctx));
       this.registerMarkdownPostProcessor((el, ctx) => this.numeroterFiguresRendues(el, ctx));
       this.registerMarkdownPostProcessor((el, ctx) => this.renvoisFiguresRendus(el, ctx));
+      this.registerMarkdownPostProcessor((el, ctx) => this.numeroterTableauxRendus(el, ctx));
       // Le panneau « Plan » : ses entrées portent les mêmes numéros.
       this.app.workspace.onLayoutReady(() => this.brancherPlans());
       this.registerEvent(this.app.workspace.on('layout-change', () => this.brancherPlans()));
@@ -1411,6 +1412,132 @@ class Ariane extends composer(obsidian.Plugin,
       }));
     } catch (e) {
       console.error('[Ariane] Légendes des figures indisponibles :', e);
+    }
+
+    // Titres des tableaux en édition (aperçu en direct). La ligne du titre
+    // (« Tableau : Mon titre ») s'affiche « Tableau N. Mon titre » tant que
+    // le curseur n'y est pas ; le curseur dessus la montre telle qu'écrite.
+    // Un tableau sans titre reçoit « Tableau N » DANS le tableau rendu par
+    // Obsidian, au-dessus de ses rangées, comme les légendes des figures :
+    // un observateur le repose quand Obsidian redessine le tableau. Un clic
+    // sur l'un ou l'autre en saisit le titre.
+    if (this.module('typographie')) try {
+      const { ViewPlugin, Decoration, WidgetType } = require('@codemirror/view');
+      const greffon = this;
+      const enApercu = (view) => {
+        try { return view.state.field(obsidian.editorLivePreviewField); } catch (e) { return true; }
+      };
+      const actif = (view) => greffon.settings.tableauxNumerotes !== false && enApercu(view);
+      // Écrit le titre du tableau numéro `numero`, ligne à ligne.
+      const ecrire = (view, numero, titre) => {
+        const avant = view.state.doc.toString().split('\n');
+        const tab = tableauxDeNote(avant).find((x) => x.numero === numero);
+        if (!tab) return;
+        const e = ecartDeLignes(avant, lignesAvecTitreTableau(avant, tab.ligne, titre));
+        if (e.debut === e.fin && !e.lignes.length) return;
+        const doc = view.state.doc;
+        if (e.debut === e.fin) {
+          view.dispatch({ changes: { from: doc.line(e.debut + 1).from, insert: e.lignes.join('\n') + '\n' } });
+        } else if (e.lignes.length) {
+          view.dispatch({ changes: { from: doc.line(e.debut + 1).from, to: doc.line(e.fin).to, insert: e.lignes.join('\n') } });
+        } else {
+          view.dispatch({ changes: { from: doc.line(e.debut + 1).from, to: doc.line(e.fin + 1).from, insert: '' } });
+        }
+      };
+      const demander = (view, tab) => greffon.demanderTitreTableau(tab.numero, tab.titre, (v) => ecrire(view, tab.numero, v));
+      const brancherClic = (el, view, numero) => {
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const tab = tableauxDeNote(view.state.doc.toString().split('\n')).find((x) => x.numero === numero);
+          if (tab) demander(view, tab);
+        });
+      };
+      class TitreTableau extends WidgetType {
+        constructor(numero, titre) { super(); this.numero = numero; this.titre = titre; }
+        eq(o) { return o.numero === this.numero && o.titre === this.titre; }
+        toDOM(view) {
+          const el = Ariane.elementTitreTableau(view.dom.ownerDocument, this.numero, this.titre);
+          el.classList.add('est-edition');
+          brancherClic(el, view, this.numero);
+          return el;
+        }
+        ignoreEvent() { return true; }
+      }
+      this.registerEditorExtension(ViewPlugin.fromClass(class {
+        constructor(view) {
+          this.view = view;
+          this.decorations = this.construire(view);
+          this.obs = new MutationObserver(() => this.planifier());
+          this.obs.observe(view.contentDOM, { childList: true, subtree: true });
+          this.planifier();
+        }
+        update(u) {
+          if (u.docChanged || u.selectionSet || u.viewportChanged
+            || u.startState.field(obsidian.editorLivePreviewField, false) !== u.state.field(obsidian.editorLivePreviewField, false)) {
+            this.decorations = this.construire(u.view);
+          }
+          if (u.docChanged || u.viewportChanged || u.geometryChanged) this.planifier();
+        }
+        // Relu seulement quand le texte change : le curseur bouge souvent.
+        tableaux(view) {
+          if (!actif(view)) return [];
+          if (this.docVu !== view.state.doc) {
+            this.docVu = view.state.doc;
+            this.tabsVus = tableauxDeNote(view.state.doc.toString().split('\n'));
+          }
+          return this.tabsVus;
+        }
+        construire(view) {
+          const doc = view.state.doc;
+          const sel = view.state.selection.ranges;
+          const deco = [];
+          for (const tab of this.tableaux(view)) {
+            if (tab.ligneTitre < 0) continue;
+            const l = doc.line(tab.ligneTitre + 1);
+            if (sel.some((r) => r.to >= l.from && r.from <= l.to)) continue;
+            deco.push(Decoration.replace({ widget: new TitreTableau(tab.numero, tab.titre) }).range(l.from, l.to));
+          }
+          return Decoration.set(deco, true);
+        }
+        planifier() {
+          if (this.prevu) return;
+          this.prevu = true;
+          (this.view.dom.ownerDocument.defaultView || window).requestAnimationFrame(() => {
+            this.prevu = false;
+            try { this.poser(); } catch (e) { console.warn('[Ariane] titres des tableaux :', e); }
+          });
+        }
+        // « Tableau N » dans chaque tableau rendu qui n'a pas de titre.
+        poser() {
+          const view = this.view;
+          const tabs = this.tableaux(view);
+          for (const w of view.contentDOM.querySelectorAll('.cm-table-widget')) {
+            const ancien = Array.from(w.children).find((c) => c.classList.contains('zfa-tableau-titre'));
+            let ligne = -1;
+            try { ligne = view.state.doc.lineAt(view.posAtDOM(w)).number - 1; } catch (e) { ligne = -1; }
+            // Le tableau rendu commence à sa ligne d'en-tête, ou juste avant.
+            const tab = ligne < 0 ? null : tabs.filter((t) => t.fin >= ligne && t.ligne <= ligne + 3)
+              .sort((a, b) => Math.abs(a.ligne - ligne) - Math.abs(b.ligne - ligne))[0];
+            if (!tab || tab.ligneTitre >= 0) { if (ancien) ancien.remove(); continue; }
+            const cle = String(tab.numero);
+            if (ancien && ancien.dataset.cle === cle) continue;
+            if (ancien) ancien.remove();
+            const el = Ariane.elementTitreTableau(w.ownerDocument, tab.numero, '');
+            el.classList.add('est-edition');
+            el.dataset.cle = cle;
+            brancherClic(el, view, tab.numero);
+            w.prepend(el);
+          }
+        }
+        destroy() {
+          this.obs.disconnect();
+          for (const l of this.view.contentDOM.querySelectorAll('.cm-table-widget > .zfa-tableau-titre')) l.remove();
+        }
+      }, { decorations: (v) => v.decorations }));
+    } catch (e) {
+      console.error('[Ariane] Titres des tableaux indisponibles :', e);
     }
 
     // Renvois aux figures de la note (« [[#^fig-cycle]] ») : en aperçu en

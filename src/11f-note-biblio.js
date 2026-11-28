@@ -1657,6 +1657,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       insecables: this.settings.exportInsecables !== false,
       decalerTitres: this.settings.exportDecalerTitres !== false,
       retirerNumerotation: this.settings.exportRetirerNumerotation !== false,
+      tableaux: this.settings.tableauxNumerotes !== false,
     };
     let md = preparerMarkdownExport(source, resoudre, optionsMd);
     // Le PDF se lit tel quel : ni commentaires en marge, ni champs Zotero.

@@ -2419,6 +2419,17 @@ const TEXTES = {
     ". Collez-le dans le texte : il s’affichera « figure N ».": ". Paste it in the text: it will show as “figure N”.",
     "Ajouter une légende": "Add a caption",
     "Légende de la figure ": "Caption of figure ",
+    "Tableau ": "Table ",
+    "Tableau : ": "Table: ",
+    "Titre du tableau ": "Title of table ",
+    "Titre": "Title",
+    "Modifier le titre": "Edit the title",
+    "Ajouter un titre": "Add a title",
+    "Écrit au-dessus du tableau, « Tableau : … ». Vide : le tableau garde son numéro, sans titre.": "Written above the table, « Table: … ». Empty: the table keeps its number, without a title.",
+    "Placez le curseur dans un tableau, ou sur son titre.": "Put the cursor in a table, or on its title.",
+    "Tableau : titrer…": "Table: add a title…",
+    "Numéroter les tableaux": "Number the tables",
+    "Chaque tableau reçoit un numéro, « Tableau 1 » au-dessus de lui, en édition comme en lecture. Son titre s'écrit sur la ligne au-dessus du tableau, séparée de lui par une ligne vide : « Tableau : Mon titre ». Un clic sur « Tableau N », ou le bouton « Tableau : titrer… » de la barre d'édition, le saisit. À l'export Word, le titre prend le style Légende du modèle, centré au-dessus du tableau, et un vrai numéro de tableau, que la table des tableaux de Word sait relever.": "Each table gets a number, « Table 1 » above it, in editing and reading. Its title goes on the line above the table, separated from it by a blank line: « Table: My title ». Clicking « Table N », or the « Table: add a title… » button of the editing toolbar, sets it. In the Word export, the title takes the template's Caption style, centered above the table, and a real table number, which Word's table of tables can collect.",
     "Légende": "Caption",
     "Vide : la figure garde son numéro, sans légende.": "Empty: the figure keeps its number, without a caption.",
     "Toute image seule sur sa ligne devient une figure numérotée, une image glissée dans la note comprise : « Figure 1 » s'affiche dessous, en édition comme en lecture. Un clic dessus en saisit la légende, écrite dans le lien de l'image : « ![[image.png|Ma légende]] » ou « ![Ma légende](image.png) ». À l'export Word, la légende prend le style Légende du modèle et un vrai numéro de figure, que la table des illustrations de Word sait relever.": "Any image alone on its line becomes a numbered figure, including an image dropped into the note: « Figure 1 » shows below it, in editing and reading. Clicking it sets the caption, written into the image link: « ![[image.png|My caption]] » or « ![My caption](image.png) ». In the Word export, the caption takes the template's Caption style and a real figure number, which Word's table of figures can collect.",
@@ -2956,6 +2967,7 @@ const DEFAULT_SETTINGS = {
   numerotationDossiers: [], // dossiers dont les notes sont numérotées (vide : aucune)
   ponctuationInsecable: true, // texte justifié : ponctuation jamais séparée de son mot
   figuresNumerotees: true,    // « Figure N. Légende » sous chaque image seule sur sa ligne
+  tableauxNumerotes: true,    // « Tableau N. Titre » au-dessus de chaque tableau
   dropToucheStyle: 'shift', // touche qui alterne « (Auteur, année) » et « Auteur (année) » au glisser
   titreSectionNotes: 'Annotations de lecture associées', // en-tête de la section des notes
   modeleCitation: '{{auteurs}}, {{annee}}, p. {{page}}',
@@ -3523,6 +3535,88 @@ function numerosFiguresParRepere(lignes) {
   const m = new Map();
   for (const f of figuresDeNote(lignes)) if (f.id) m.set(f.id, f.numero);
   return m;
+}
+
+// Les tableaux d'une note, dans l'ordre : chacun est numéroté, titré ou non,
+// comme les figures. Un tableau : une ligne à barres « | » suivie de sa
+// ligne de séparation (« |---|:---:| »), puis ses rangées, hors propriétés,
+// blocs de code et encadrés (« > »). Son titre se place au-dessus, sur sa
+// propre ligne, séparé du tableau par une ligne vide : « Tableau : Mon
+// titre » (« Table: Mon titre », la forme de pandoc, vaut aussi). Rend
+// [{ ligne (de l'en-tête), fin (dernière rangée), titre, ligneTitre (-1 sans
+// titre), numero }].
+const ZFA_TITRE_TABLEAU = /^[ \t]*(?:Tableau|Table)[ \t]*:[ \t]*(.*?)[ \t]*$/i;
+const ZFA_SEPARATION_TABLEAU = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+function tableauxDeNote(lignes) {
+  const l = lignes || [];
+  const out = [];
+  let i = 0;
+  if (l[0] === '---') { const f = l.indexOf('---', 1); i = f > 0 ? f + 1 : 0; }
+  let dansCode = false;
+  for (; i < l.length; i += 1) {
+    const t = String(l[i] || '');
+    if (/^\s*(?:```|~~~)/.test(t)) { dansCode = !dansCode; continue; }
+    if (dansCode || !t.includes('|') || /^\s*>/.test(t)) continue;
+    const sep = String(l[i + 1] || '');
+    if (!sep.includes('|') || !ZFA_SEPARATION_TABLEAU.test(sep)) continue;
+    let fin = i + 1;
+    while (fin + 1 < l.length && String(l[fin + 1]).includes('|') && String(l[fin + 1]).trim()) fin += 1;
+    // Le titre : la première ligne non vide au-dessus, si c'en est un.
+    let k = i - 1;
+    while (k >= 0 && !String(l[k]).trim()) k -= 1;
+    const m = k >= 0 && k < i - 1 ? ZFA_TITRE_TABLEAU.exec(String(l[k])) : null;
+    out.push({ ligne: i, fin, titre: m ? m[1] : '', ligneTitre: m ? k : -1, numero: out.length + 1 });
+    i = fin;
+  }
+  return out;
+}
+
+// Le tableau auquel appartient la ligne `n` (son titre, la ligne vide qui
+// l'en sépare, ses rangées), ou null.
+function tableauDeLigne(lignes, n) {
+  return tableauxDeNote(lignes).find((x) => n >= (x.ligneTitre >= 0 ? x.ligneTitre : x.ligne) && n <= x.fin) || null;
+}
+
+// Ce qui sépare deux versions d'une note, ligne à ligne : remplacer les
+// lignes [debut, fin[ de `avant` par `lignes` donne `apres`. Pour n'écrire
+// dans l'éditeur que ce qui change (le curseur et l'historique restent).
+function ecartDeLignes(avant, apres) {
+  let d = 0;
+  while (d < avant.length && d < apres.length && avant[d] === apres[d]) d += 1;
+  let fa = avant.length, fb = apres.length;
+  while (fa > d && fb > d && avant[fa - 1] === apres[fb - 1]) { fa -= 1; fb -= 1; }
+  return { debut: d, fin: fa, lignes: apres.slice(d, fb) };
+}
+
+// Le titre d'un tableau tel qu'il se lit : les liens réduits à leur texte.
+function titreTableauLisible(titre) {
+  return String(titre || '')
+    .replace(/\[\[[^\]|\n]*\|([^\]\n]+)\]\]/g, '$1')
+    .replace(/\[\[([^\]\n]+)\]\]/g, (m, c) => c.split('#')[0].split('/').pop());
+}
+
+// Les lignes de la note, le titre du tableau dont l'en-tête est à la ligne
+// `ligne` posé (« Tableau : titre », puis une ligne vide), remplacé, ou
+// retiré si `titre` est vide. Rend les lignes inchangées si `ligne` n'est
+// plus un tableau.
+function lignesAvecTitreTableau(lignes, ligne, titre) {
+  const l = (lignes || []).slice();
+  const tab = tableauxDeNote(l).find((x) => x.ligne === ligne);
+  if (!tab) return l;
+  const t = String(titre || '').replace(/\s+/g, ' ').trim();
+  if (tab.ligneTitre >= 0) {
+    if (t) { l[tab.ligneTitre] = tr('Tableau : ') + t; return l; }
+    // Retiré : la ligne du titre et les lignes vides qui la suivaient.
+    l.splice(tab.ligneTitre, tab.ligne - tab.ligneTitre);
+    return l;
+  }
+  if (!t) return l;
+  const ajout = [tr('Tableau : ') + t, ''];
+  // Un blanc au-dessus du titre, s'il suit du texte.
+  if (ligne > 0 && String(l[ligne - 1]).trim()) ajout.unshift('');
+  l.splice(ligne, 0, ...ajout);
+  return l;
 }
 
 // La ligne d'une figure, sa légende remplacée : la largeur (« |300 »)
@@ -5710,6 +5804,30 @@ function preparerMarkdownExport(contenu, resoudre, opts) {
     if (!f) return m;
     return avant + '[' + (alias ? alias.trim() : tr('figure ') + f.numero) + '](#' + idFigure(f) + ')';
   });
+
+  // 1 sexies. Les tableaux : chacun reçoit son titre pour pandoc (« Table: »,
+  //    au-dessus), une espace insécable s'il n'en a pas, que la finition
+  //    numérote « Tableau N » comme les figures (tableauxDeNote).
+  //    Les rangées écrites sans barres aux bouts (« C | D ») les reçoivent :
+  //    pandoc les lit de même, et le découpage en paragraphes
+  //    (normaliserBlocsPandoc) ne les sépare plus.
+  {
+    const l = s.split('\n');
+    for (const tab of tableauxDeNote(l).reverse()) {
+      for (let k = tab.ligne; k <= tab.fin; k += 1) {
+        const t = String(l[k]);
+        if (/^[ \t]*\|/.test(t)) continue;
+        const c = t.trim();
+        l[k] = '| ' + c + (/(?:^|[^\\])\|$/.test(c) ? '' : ' |');
+      }
+      if (o.tableaux === false) continue;
+      if (tab.ligneTitre >= 0) { l[tab.ligneTitre] = 'Table: ' + (tab.titre || '\u00a0'); continue; }
+      const ajout = ['Table: \u00a0', ''];
+      if (tab.ligne > 0 && String(l[tab.ligne - 1]).trim()) ajout.unshift('');
+      l.splice(tab.ligne, 0, ...ajout);
+    }
+    s = l.join('\n');
+  }
 
   // 2. Compteurs de travaux rapportés : ils n'ont pas de sens hors d'Obsidian.
   s = s.replace(/\s*⟨\d+⟩/g, '');
@@ -10864,6 +10982,104 @@ const avecNoteAtomes = (Base) => class extends Base {
     }
   }
 
+  // Tableaux : « Tableau N. Titre » au-dessus de chaque tableau
+  // (tableauxDeNote), numéroté dans l'ordre de la note, titré ou non. Le
+  // titre est écrit dans la note, sur sa ligne au-dessus du tableau
+  // (« Tableau : Mon titre ») : en lecture, cette ligne devient le titre,
+  // ses liens gardés ; un tableau sans titre reçoit « Tableau N » au-dessus
+  // de lui. Un clic en saisit le titre.
+  numeroterTableauxRendus(el, ctx) {
+    if (!el || !ctx || this.settings.tableauxNumerotes === false) return;
+    const info = ctx.getSectionInfo && ctx.getSectionInfo(el);
+    if (!info || !info.text) return;
+    const tabs = tableauxDeNote(String(info.text).split('\n'));
+    if (!tabs.length) return;
+    const doc = el.ownerDocument;
+    const surClic = (tab) => (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const f = this.app.vault.getAbstractFileByPath(ctx.sourcePath || '');
+      if (f) this.demanderTitreTableau(tab.numero, tab.titre, (v) => this.ecrireTitreTableau(f, tab.ligne, v));
+    };
+    // La ligne du titre, rendue en paragraphe : elle devient le titre.
+    for (const tab of tabs) {
+      if (tab.ligneTitre < info.lineStart || tab.ligneTitre > info.lineEnd) continue;
+      const p = Array.from(el.querySelectorAll('p')).find((x) => ZFA_TITRE_TABLEAU.test(x.textContent || ''));
+      if (!p || p.classList.contains('zfa-tableau-titre')) continue;
+      const premier = Array.from(p.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (premier) premier.textContent = premier.textContent.replace(/^\s*(?:Tableau|Table)\s*:\s*/i, '');
+      const n = doc.createElement('span');
+      n.className = 'zfa-tableau-numero';
+      n.textContent = tr('Tableau ') + tab.numero + (tab.titre ? '. ' : '');
+      p.prepend(n);
+      p.classList.add('zfa-tableau-titre');
+      p.setAttribute('aria-label', tr('Modifier le titre'));
+      p.addEventListener('click', surClic(tab));
+    }
+    // Les tableaux de cette section, dans l'ordre ; ceux sans titre.
+    const tables = Array.from(el.querySelectorAll('table'));
+    tabs.filter((t) => t.ligne >= info.lineStart && t.ligne <= info.lineEnd).forEach((tab, k) => {
+      const table = tables[k];
+      if (!table || tab.ligneTitre >= 0) return;
+      const avant = table.previousElementSibling;
+      if (avant && avant.classList.contains('zfa-tableau-titre')) avant.remove();
+      const t = Ariane.elementTitreTableau(doc, tab.numero, '');
+      t.addEventListener('click', surClic(tab));
+      table.before(t);
+    });
+  }
+
+  static elementTitreTableau(doc, numero, titre) {
+    const d = doc.createElement('div');
+    d.className = 'zfa-tableau-titre' + (titre ? '' : ' est-sans-titre');
+    d.setAttribute('aria-label', titre ? tr('Modifier le titre') : tr('Ajouter un titre'));
+    const n = doc.createElement('span');
+    n.className = 'zfa-tableau-numero';
+    n.textContent = tr('Tableau ') + numero + (titre ? '. ' : '');
+    d.appendChild(n);
+    if (titre) d.appendChild(doc.createTextNode(titreTableauLisible(titre)));
+    return d;
+  }
+
+  demanderTitreTableau(numero, titre, surValider) {
+    ModaleBarreTexte.demander(this, {
+      titre: tr('Titre du tableau ') + numero, bouton: tr('Enregistrer'),
+      champs: [{ cle: 'titre', nom: tr('Titre'), valeur: titre || '',
+        aide: tr('Écrit au-dessus du tableau, « Tableau : … ». Vide : le tableau garde son numéro, sans titre.') }],
+    }, (v) => surValider(String(v.titre || '').trim()));
+  }
+
+  // Écrit le titre du tableau dont l'en-tête est à la ligne `ligne`, si
+  // c'est toujours un tableau (la note a pu changer entre-temps).
+  async ecrireTitreTableau(file, ligne, titre) {
+    await this.transformerNote(file, (texte) => lignesAvecTitreTableau(texte.split('\n'), ligne, titre).join('\n'));
+  }
+
+  // Barre d'édition : titrer le tableau sous le curseur (ou dont le curseur
+  // est sur le titre).
+  titrerTableauCurseur(ed) {
+    const lignes = ed.getValue().split('\n');
+    const tab = tableauDeLigne(lignes, ed.getCursor().line);
+    if (!tab) { new obsidian.Notice(tr('Placez le curseur dans un tableau, ou sur son titre.')); return; }
+    this.demanderTitreTableau(tab.numero, tab.titre, (v) => {
+      const avant = ed.getValue().split('\n');
+      const t = tableauxDeNote(avant).find((x) => x.numero === tab.numero);
+      if (!t) return;
+      const e = ecartDeLignes(avant, lignesAvecTitreTableau(avant, t.ligne, v));
+      if (e.debut === e.fin && !e.lignes.length) return;
+      // Les lignes [debut, fin[ remplacées ; une insertion pure se pose au
+      // début de la ligne `debut`.
+      if (e.debut === e.fin) {
+        ed.replaceRange(e.lignes.join('\n') + '\n', { line: e.debut, ch: 0 });
+      } else {
+        const der = e.fin - 1;
+        const texte = e.lignes.join('\n');
+        if (e.lignes.length) ed.replaceRange(texte, { line: e.debut, ch: 0 }, { line: der, ch: avant[der].length });
+        else ed.replaceRange('', { line: e.debut, ch: 0 }, { line: e.fin, ch: 0 });
+      }
+    });
+  }
+
   static elementLegendeFigure(doc, numero, legende) {
     const d = doc.createElement('span');
     d.className = 'zfa-figure-legende' + (legende ? '' : ' est-sans-legende');
@@ -14657,6 +14873,7 @@ const avecNoteBiblio = (Base) => class extends Base {
       insecables: this.settings.exportInsecables !== false,
       decalerTitres: this.settings.exportDecalerTitres !== false,
       retirerNumerotation: this.settings.exportRetirerNumerotation !== false,
+      tableaux: this.settings.tableauxNumerotes !== false,
     };
     let md = preparerMarkdownExport(source, resoudre, optionsMd);
     // Le PDF se lit tel quel : ni commentaires en marge, ni champs Zotero.
@@ -33907,6 +34124,7 @@ class Ariane extends composer(obsidian.Plugin,
       this.registerMarkdownPostProcessor((el, ctx) => this.numeroterTitresRendus(el, ctx));
       this.registerMarkdownPostProcessor((el, ctx) => this.numeroterFiguresRendues(el, ctx));
       this.registerMarkdownPostProcessor((el, ctx) => this.renvoisFiguresRendus(el, ctx));
+      this.registerMarkdownPostProcessor((el, ctx) => this.numeroterTableauxRendus(el, ctx));
       // Le panneau « Plan » : ses entrées portent les mêmes numéros.
       this.app.workspace.onLayoutReady(() => this.brancherPlans());
       this.registerEvent(this.app.workspace.on('layout-change', () => this.brancherPlans()));
@@ -34284,6 +34502,132 @@ class Ariane extends composer(obsidian.Plugin,
       }));
     } catch (e) {
       console.error('[Ariane] Légendes des figures indisponibles :', e);
+    }
+
+    // Titres des tableaux en édition (aperçu en direct). La ligne du titre
+    // (« Tableau : Mon titre ») s'affiche « Tableau N. Mon titre » tant que
+    // le curseur n'y est pas ; le curseur dessus la montre telle qu'écrite.
+    // Un tableau sans titre reçoit « Tableau N » DANS le tableau rendu par
+    // Obsidian, au-dessus de ses rangées, comme les légendes des figures :
+    // un observateur le repose quand Obsidian redessine le tableau. Un clic
+    // sur l'un ou l'autre en saisit le titre.
+    if (this.module('typographie')) try {
+      const { ViewPlugin, Decoration, WidgetType } = require('@codemirror/view');
+      const greffon = this;
+      const enApercu = (view) => {
+        try { return view.state.field(obsidian.editorLivePreviewField); } catch (e) { return true; }
+      };
+      const actif = (view) => greffon.settings.tableauxNumerotes !== false && enApercu(view);
+      // Écrit le titre du tableau numéro `numero`, ligne à ligne.
+      const ecrire = (view, numero, titre) => {
+        const avant = view.state.doc.toString().split('\n');
+        const tab = tableauxDeNote(avant).find((x) => x.numero === numero);
+        if (!tab) return;
+        const e = ecartDeLignes(avant, lignesAvecTitreTableau(avant, tab.ligne, titre));
+        if (e.debut === e.fin && !e.lignes.length) return;
+        const doc = view.state.doc;
+        if (e.debut === e.fin) {
+          view.dispatch({ changes: { from: doc.line(e.debut + 1).from, insert: e.lignes.join('\n') + '\n' } });
+        } else if (e.lignes.length) {
+          view.dispatch({ changes: { from: doc.line(e.debut + 1).from, to: doc.line(e.fin).to, insert: e.lignes.join('\n') } });
+        } else {
+          view.dispatch({ changes: { from: doc.line(e.debut + 1).from, to: doc.line(e.fin + 1).from, insert: '' } });
+        }
+      };
+      const demander = (view, tab) => greffon.demanderTitreTableau(tab.numero, tab.titre, (v) => ecrire(view, tab.numero, v));
+      const brancherClic = (el, view, numero) => {
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const tab = tableauxDeNote(view.state.doc.toString().split('\n')).find((x) => x.numero === numero);
+          if (tab) demander(view, tab);
+        });
+      };
+      class TitreTableau extends WidgetType {
+        constructor(numero, titre) { super(); this.numero = numero; this.titre = titre; }
+        eq(o) { return o.numero === this.numero && o.titre === this.titre; }
+        toDOM(view) {
+          const el = Ariane.elementTitreTableau(view.dom.ownerDocument, this.numero, this.titre);
+          el.classList.add('est-edition');
+          brancherClic(el, view, this.numero);
+          return el;
+        }
+        ignoreEvent() { return true; }
+      }
+      this.registerEditorExtension(ViewPlugin.fromClass(class {
+        constructor(view) {
+          this.view = view;
+          this.decorations = this.construire(view);
+          this.obs = new MutationObserver(() => this.planifier());
+          this.obs.observe(view.contentDOM, { childList: true, subtree: true });
+          this.planifier();
+        }
+        update(u) {
+          if (u.docChanged || u.selectionSet || u.viewportChanged
+            || u.startState.field(obsidian.editorLivePreviewField, false) !== u.state.field(obsidian.editorLivePreviewField, false)) {
+            this.decorations = this.construire(u.view);
+          }
+          if (u.docChanged || u.viewportChanged || u.geometryChanged) this.planifier();
+        }
+        // Relu seulement quand le texte change : le curseur bouge souvent.
+        tableaux(view) {
+          if (!actif(view)) return [];
+          if (this.docVu !== view.state.doc) {
+            this.docVu = view.state.doc;
+            this.tabsVus = tableauxDeNote(view.state.doc.toString().split('\n'));
+          }
+          return this.tabsVus;
+        }
+        construire(view) {
+          const doc = view.state.doc;
+          const sel = view.state.selection.ranges;
+          const deco = [];
+          for (const tab of this.tableaux(view)) {
+            if (tab.ligneTitre < 0) continue;
+            const l = doc.line(tab.ligneTitre + 1);
+            if (sel.some((r) => r.to >= l.from && r.from <= l.to)) continue;
+            deco.push(Decoration.replace({ widget: new TitreTableau(tab.numero, tab.titre) }).range(l.from, l.to));
+          }
+          return Decoration.set(deco, true);
+        }
+        planifier() {
+          if (this.prevu) return;
+          this.prevu = true;
+          (this.view.dom.ownerDocument.defaultView || window).requestAnimationFrame(() => {
+            this.prevu = false;
+            try { this.poser(); } catch (e) { console.warn('[Ariane] titres des tableaux :', e); }
+          });
+        }
+        // « Tableau N » dans chaque tableau rendu qui n'a pas de titre.
+        poser() {
+          const view = this.view;
+          const tabs = this.tableaux(view);
+          for (const w of view.contentDOM.querySelectorAll('.cm-table-widget')) {
+            const ancien = Array.from(w.children).find((c) => c.classList.contains('zfa-tableau-titre'));
+            let ligne = -1;
+            try { ligne = view.state.doc.lineAt(view.posAtDOM(w)).number - 1; } catch (e) { ligne = -1; }
+            // Le tableau rendu commence à sa ligne d'en-tête, ou juste avant.
+            const tab = ligne < 0 ? null : tabs.filter((t) => t.fin >= ligne && t.ligne <= ligne + 3)
+              .sort((a, b) => Math.abs(a.ligne - ligne) - Math.abs(b.ligne - ligne))[0];
+            if (!tab || tab.ligneTitre >= 0) { if (ancien) ancien.remove(); continue; }
+            const cle = String(tab.numero);
+            if (ancien && ancien.dataset.cle === cle) continue;
+            if (ancien) ancien.remove();
+            const el = Ariane.elementTitreTableau(w.ownerDocument, tab.numero, '');
+            el.classList.add('est-edition');
+            el.dataset.cle = cle;
+            brancherClic(el, view, tab.numero);
+            w.prepend(el);
+          }
+        }
+        destroy() {
+          this.obs.disconnect();
+          for (const l of this.view.contentDOM.querySelectorAll('.cm-table-widget > .zfa-tableau-titre')) l.remove();
+        }
+      }, { decorations: (v) => v.decorations }));
+    } catch (e) {
+      console.error('[Ariane] Titres des tableaux indisponibles :', e);
     }
 
     // Renvois aux figures de la note (« [[#^fig-cycle]] ») : en aperçu en
@@ -36030,6 +36374,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setDesc(tr("Toute image seule sur sa ligne devient une figure numérotée, une image glissée dans la note comprise : « Figure 1 » s'affiche dessous, en édition comme en lecture. Un clic dessus en saisit la légende, écrite dans le lien de l'image : « ![[image.png|Ma légende]] » ou « ![Ma légende](image.png) ». À l'export Word, la légende prend le style Légende du modèle et un vrai numéro de figure, que la table des illustrations de Word sait relever."))
       .addToggle((t) => t.setValue(s.figuresNumerotees !== false)
         .onChange(async (v) => { s.figuresNumerotees = v; await maj(); }));
+    new obsidian.Setting(c)
+      .setName(tr('Numéroter les tableaux'))
+      .setDesc(tr("Chaque tableau reçoit un numéro, « Tableau 1 » au-dessus de lui, en édition comme en lecture. Son titre s'écrit sur la ligne au-dessus du tableau, séparée de lui par une ligne vide : « Tableau : Mon titre ». Un clic sur « Tableau N », ou le bouton « Tableau : titrer… » de la barre d'édition, le saisit. À l'export Word, le titre prend le style Légende du modèle, centré au-dessus du tableau, et un vrai numéro de tableau, que la table des tableaux de Word sait relever."))
+      .addToggle((t) => t.setValue(s.tableauxNumerotes !== false)
+        .onChange(async (v) => { s.tableauxNumerotes = v; await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Dossiers numérotés'))
       .setDesc(nbDossiers ? (s.numerotationDossiers || []).join(', ') : tr('Aucun pour l’instant.'))
@@ -56655,6 +57004,8 @@ const BARRE_COMMANDES = [
     sur: (ed) => barreSurBloc(ed, barreListeVersTableau, false) },
   { id: 'tableau-vers-liste', nom: 'Tableau : convertir en liste', icone: 'list',
     sur: (ed) => barreSurBloc(ed, barreTableauVersListe, false) },
+  { id: 'tableau-titrer', nom: 'Tableau : titrer…', icone: 'heading',
+    sur: (ed, vue, greffon) => greffon.titrerTableauCurseur(ed) },
   { id: 'extraire-entre', nom: 'Texte : extraire entre deux repères…', icone: 'scissors',
     sur: (ed, vue, greffon) => ModaleBarreTexte.demander(greffon, {
       titre: 'Extraire entre deux repères',
@@ -56757,6 +57108,7 @@ function barreDefaut() {
       { cmd: a('espaces-supprimer') },
       { separateur: true },
       { cmd: a('liste-vers-tableau') }, { cmd: a('tableau-vers-liste') },
+      { cmd: a('tableau-titrer') },
       { cmd: a('extraire-entre') },
     ] },
     // Ce qu'Editing toolbar n'avait pas : les gestes d'Ariane, au même rang
@@ -60868,6 +61220,11 @@ module.exports._test = {
   appliquerModele,
   parseNomReference,
   citationsDuTexte,
+  tableauxDeNote,
+  tableauDeLigne,
+  lignesAvecTitreTableau,
+  ecartDeLignes,
+  titreTableauLisible,
   parseAuteurSeul,
   compilerProfils,
   extraireBlocs,

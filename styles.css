@@ -5257,6 +5257,25 @@ body {
 .markdown-source-view .zfa-a-legende > .zfa-figure-legende { flex: 0 0 100%; width: 100%; white-space: normal; }
 .zfa-figure-legende:hover .zfa-figure-numero { color: var(--text-accent); }
 .zfa-figure-numero { font-weight: var(--font-semibold); color: var(--text-normal); }
+/* Titre d'un tableau : « Tableau N. Titre », au-dessus du tableau, centré
+   comme dans Word. Des marges internes, comme la légende des figures. */
+.zfa-tableau-titre {
+  display: block;
+  margin: 0;
+  padding: 0.6em 0 var(--size-2-2);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--font-smaller, 0.875em);
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+.zfa-tableau-titre:hover .zfa-tableau-numero { color: var(--text-accent); }
+.zfa-tableau-numero { font-weight: var(--font-semibold); color: var(--text-normal); }
+/* En édition, la ligne du titre remplacée : sur toute la largeur. */
+.markdown-source-view .cm-line > .zfa-tableau-titre.est-edition { display: inline-block; width: 100%; }
+/* Dans le tableau rendu, au-dessus de ses rangées. */
+.cm-table-widget > .zfa-tableau-titre { width: 100%; }
 /* Un renvoi à une figure : un lien interne, qui se lit « figure N ». */
 .zfa-renvoi-figure { color: var(--link-color); cursor: pointer; text-decoration: var(--link-decoration); }
 .zfa-renvoi-figure:hover { color: var(--link-color-hover); text-decoration: var(--link-decoration-hover); }

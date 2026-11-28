@@ -238,6 +238,41 @@ def numeroter_figures(doc, table, correspondances):
 
 
 # --------------------------------------------------------------------------
+# Tableaux
+#
+# Ariane donne un titre à chaque tableau (une espace insécable s'il n'en a
+# pas) : pandoc en fait un paragraphe « TableCaption », au-dessus du tableau.
+# On y pose « Tableau », un champ SEQ Tableau et « . », comme pour les
+# figures : la table des tableaux de Word sait relever ces titres. Le
+# paragraphe prend le style Légende du modèle, sauf correspondance choisie
+# dans les réglages ; il est centré, et reste sur la page de son tableau.
+# --------------------------------------------------------------------------
+
+def numeroter_tableaux(doc, table, correspondances):
+    cible = "" if (correspondances or {}).get("TableCaption") else identifiant(table, "caption", "")
+    n = [0]
+
+    def sur_titre(m):
+        n[0] += 1
+        ppr, reste = centrer_ppr(m.group(1)), m.group(2)
+        if cible:
+            ppr = ppr.replace('w:val="TableCaption"', 'w:val="%s"' % cible, 1)
+        if "<w:keepNext" not in ppr:
+            ppr = re.sub(r'(<w:pStyle\b[^>]*/>)', r'\1<w:keepNext/>', ppr, count=1)
+        vide = not texte_de(reste).replace("\u00a0", " ").strip()
+        return ppr + (
+            '<w:r><w:t xml:space="preserve">Tableau </w:t></w:r>'
+            '<w:fldSimple w:instr=" SEQ Tableau \\* ARABIC "><w:r><w:rPr><w:noProof/></w:rPr>'
+            '<w:t>%d</w:t></w:r></w:fldSimple>') % n[0] + (
+            "" if vide else '<w:r><w:t xml:space="preserve">. </w:t></w:r>' + reste)
+
+    doc = re.sub(r'(<w:pPr>\s*<w:pStyle w:val="TableCaption"\s*/>(?:(?!</w:pPr>).)*</w:pPr>)'
+                 r'((?:(?!</w:p>).)*)(?=</w:p>)',
+                 sur_titre, doc, flags=re.S)
+    return doc, n[0]
+
+
+# --------------------------------------------------------------------------
 # Préférences Zotero
 #
 # Le module Zotero de Word ne reconnaît un document que s'il y trouve ses
@@ -1149,6 +1184,7 @@ def main():
     doc, resume = rattacher_entetes(doc, rels, refs_modele, titlepg)
     # Avant le remappage : les légendes s'y reconnaissent à leur style pandoc.
     doc, figures = numeroter_figures(doc, table, ordres.get("styles") or {})
+    doc, tableaux = numeroter_tableaux(doc, table, ordres.get("styles") or {})
     doc, remappes = remapper_styles(doc, table, ordres.get("styles") or {})
     doc = habiller_tableaux(doc,
                             identifiant(table, st_entete, "Titredetableau"),
@@ -1226,9 +1262,9 @@ def main():
     print("section : %s | jetons : %d en-tête(s), %d corps | rangs répétés : %d "
           "| numérotations recopiées : %d | préférences Zotero : %d tranche(s) "
           "| styles remappés : %d | entités redressées : %d | encadrés : %d "
-          "| figures : %d | bibliographie : %s"
+          "| figures : %d | tableaux : %d | bibliographie : %s"
           % (", ".join(resume) or "—", jetons_entetes, jetons_corps, rangs,
-             numeros, tranches, remappes, entites, encadres, figures,
+             numeros, tranches, remappes, entites, encadres, figures, tableaux,
              "posée" if biblio else "—"))
     for a in alertes:
         print("ATTENTION : %s" % a)

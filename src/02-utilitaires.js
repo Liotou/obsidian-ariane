@@ -357,6 +357,88 @@ function numerosFiguresParRepere(lignes) {
   return m;
 }
 
+// Les tableaux d'une note, dans l'ordre : chacun est numéroté, titré ou non,
+// comme les figures. Un tableau : une ligne à barres « | » suivie de sa
+// ligne de séparation (« |---|:---:| »), puis ses rangées, hors propriétés,
+// blocs de code et encadrés (« > »). Son titre se place au-dessus, sur sa
+// propre ligne, séparé du tableau par une ligne vide : « Tableau : Mon
+// titre » (« Table: Mon titre », la forme de pandoc, vaut aussi). Rend
+// [{ ligne (de l'en-tête), fin (dernière rangée), titre, ligneTitre (-1 sans
+// titre), numero }].
+const ZFA_TITRE_TABLEAU = /^[ \t]*(?:Tableau|Table)[ \t]*:[ \t]*(.*?)[ \t]*$/i;
+const ZFA_SEPARATION_TABLEAU = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+function tableauxDeNote(lignes) {
+  const l = lignes || [];
+  const out = [];
+  let i = 0;
+  if (l[0] === '---') { const f = l.indexOf('---', 1); i = f > 0 ? f + 1 : 0; }
+  let dansCode = false;
+  for (; i < l.length; i += 1) {
+    const t = String(l[i] || '');
+    if (/^\s*(?:```|~~~)/.test(t)) { dansCode = !dansCode; continue; }
+    if (dansCode || !t.includes('|') || /^\s*>/.test(t)) continue;
+    const sep = String(l[i + 1] || '');
+    if (!sep.includes('|') || !ZFA_SEPARATION_TABLEAU.test(sep)) continue;
+    let fin = i + 1;
+    while (fin + 1 < l.length && String(l[fin + 1]).includes('|') && String(l[fin + 1]).trim()) fin += 1;
+    // Le titre : la première ligne non vide au-dessus, si c'en est un.
+    let k = i - 1;
+    while (k >= 0 && !String(l[k]).trim()) k -= 1;
+    const m = k >= 0 && k < i - 1 ? ZFA_TITRE_TABLEAU.exec(String(l[k])) : null;
+    out.push({ ligne: i, fin, titre: m ? m[1] : '', ligneTitre: m ? k : -1, numero: out.length + 1 });
+    i = fin;
+  }
+  return out;
+}
+
+// Le tableau auquel appartient la ligne `n` (son titre, la ligne vide qui
+// l'en sépare, ses rangées), ou null.
+function tableauDeLigne(lignes, n) {
+  return tableauxDeNote(lignes).find((x) => n >= (x.ligneTitre >= 0 ? x.ligneTitre : x.ligne) && n <= x.fin) || null;
+}
+
+// Ce qui sépare deux versions d'une note, ligne à ligne : remplacer les
+// lignes [debut, fin[ de `avant` par `lignes` donne `apres`. Pour n'écrire
+// dans l'éditeur que ce qui change (le curseur et l'historique restent).
+function ecartDeLignes(avant, apres) {
+  let d = 0;
+  while (d < avant.length && d < apres.length && avant[d] === apres[d]) d += 1;
+  let fa = avant.length, fb = apres.length;
+  while (fa > d && fb > d && avant[fa - 1] === apres[fb - 1]) { fa -= 1; fb -= 1; }
+  return { debut: d, fin: fa, lignes: apres.slice(d, fb) };
+}
+
+// Le titre d'un tableau tel qu'il se lit : les liens réduits à leur texte.
+function titreTableauLisible(titre) {
+  return String(titre || '')
+    .replace(/\[\[[^\]|\n]*\|([^\]\n]+)\]\]/g, '$1')
+    .replace(/\[\[([^\]\n]+)\]\]/g, (m, c) => c.split('#')[0].split('/').pop());
+}
+
+// Les lignes de la note, le titre du tableau dont l'en-tête est à la ligne
+// `ligne` posé (« Tableau : titre », puis une ligne vide), remplacé, ou
+// retiré si `titre` est vide. Rend les lignes inchangées si `ligne` n'est
+// plus un tableau.
+function lignesAvecTitreTableau(lignes, ligne, titre) {
+  const l = (lignes || []).slice();
+  const tab = tableauxDeNote(l).find((x) => x.ligne === ligne);
+  if (!tab) return l;
+  const t = String(titre || '').replace(/\s+/g, ' ').trim();
+  if (tab.ligneTitre >= 0) {
+    if (t) { l[tab.ligneTitre] = tr('Tableau : ') + t; return l; }
+    // Retiré : la ligne du titre et les lignes vides qui la suivaient.
+    l.splice(tab.ligneTitre, tab.ligne - tab.ligneTitre);
+    return l;
+  }
+  if (!t) return l;
+  const ajout = [tr('Tableau : ') + t, ''];
+  // Un blanc au-dessus du titre, s'il suit du texte.
+  if (ligne > 0 && String(l[ligne - 1]).trim()) ajout.unshift('');
+  l.splice(ligne, 0, ...ajout);
+  return l;
+}
+
 // La ligne d'une figure, sa légende remplacée : la largeur (« |300 »)
 // reste, après elle. Les caractères qui casseraient le lien s'effacent.
 // C'est la dernière image de la ligne, celle qui la termine, qui est visée.

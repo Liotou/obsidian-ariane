@@ -2212,6 +2212,17 @@ const TEXTES = {
     ". Collez-le dans le texte : il s’affichera « figure N ».": ". Paste it in the text: it will show as “figure N”.",
     "Ajouter une légende": "Add a caption",
     "Légende de la figure ": "Caption of figure ",
+    "Tableau ": "Table ",
+    "Tableau : ": "Table: ",
+    "Titre du tableau ": "Title of table ",
+    "Titre": "Title",
+    "Modifier le titre": "Edit the title",
+    "Ajouter un titre": "Add a title",
+    "Écrit au-dessus du tableau, « Tableau : … ». Vide : le tableau garde son numéro, sans titre.": "Written above the table, « Table: … ». Empty: the table keeps its number, without a title.",
+    "Placez le curseur dans un tableau, ou sur son titre.": "Put the cursor in a table, or on its title.",
+    "Tableau : titrer…": "Table: add a title…",
+    "Numéroter les tableaux": "Number the tables",
+    "Chaque tableau reçoit un numéro, « Tableau 1 » au-dessus de lui, en édition comme en lecture. Son titre s'écrit sur la ligne au-dessus du tableau, séparée de lui par une ligne vide : « Tableau : Mon titre ». Un clic sur « Tableau N », ou le bouton « Tableau : titrer… » de la barre d'édition, le saisit. À l'export Word, le titre prend le style Légende du modèle, centré au-dessus du tableau, et un vrai numéro de tableau, que la table des tableaux de Word sait relever.": "Each table gets a number, « Table 1 » above it, in editing and reading. Its title goes on the line above the table, separated from it by a blank line: « Table: My title ». Clicking « Table N », or the « Table: add a title… » button of the editing toolbar, sets it. In the Word export, the title takes the template's Caption style, centered above the table, and a real table number, which Word's table of tables can collect.",
     "Légende": "Caption",
     "Vide : la figure garde son numéro, sans légende.": "Empty: the figure keeps its number, without a caption.",
     "Toute image seule sur sa ligne devient une figure numérotée, une image glissée dans la note comprise : « Figure 1 » s'affiche dessous, en édition comme en lecture. Un clic dessus en saisit la légende, écrite dans le lien de l'image : « ![[image.png|Ma légende]] » ou « ![Ma légende](image.png) ». À l'export Word, la légende prend le style Légende du modèle et un vrai numéro de figure, que la table des illustrations de Word sait relever.": "Any image alone on its line becomes a numbered figure, including an image dropped into the note: « Figure 1 » shows below it, in editing and reading. Clicking it sets the caption, written into the image link: « ![[image.png|My caption]] » or « ![My caption](image.png) ». In the Word export, the caption takes the template's Caption style and a real figure number, which Word's table of figures can collect.",
@@ -2749,6 +2760,7 @@ const DEFAULT_SETTINGS = {
   numerotationDossiers: [], // dossiers dont les notes sont numérotées (vide : aucune)
   ponctuationInsecable: true, // texte justifié : ponctuation jamais séparée de son mot
   figuresNumerotees: true,    // « Figure N. Légende » sous chaque image seule sur sa ligne
+  tableauxNumerotes: true,    // « Tableau N. Titre » au-dessus de chaque tableau
   dropToucheStyle: 'shift', // touche qui alterne « (Auteur, année) » et « Auteur (année) » au glisser
   titreSectionNotes: 'Annotations de lecture associées', // en-tête de la section des notes
   modeleCitation: '{{auteurs}}, {{annee}}, p. {{page}}',
