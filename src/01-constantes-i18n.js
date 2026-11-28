@@ -890,6 +890,10 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Nom des notes d'événements": "Name of event notes",
+    "Nom des notes": "Name of notes",
+    "Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom.": "Tokens: {{date}} (YYYYMMDD), {{heure}} (HHMM), {{titre}}, or {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. A separator left alone by an empty token disappears. Notes already created keep their name.",
+    "Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom. Le titre est celui de l'événement ; l'heure est vide pour une journée entière.": "Tokens: {{date}} (YYYYMMDD), {{heure}} (HHMM), {{titre}}, or {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. A separator left alone by an empty token disappears. Notes already created keep their name. The title is the event's; the time is empty for an all-day event.",
     "Pour ce qu'aucune règle ne classe.": "For what no rule classifies.",
     "Ne pas afficher ce temps": "Do not show this time",
     "Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA.": "Categories, with their colour and what they cover, are set in the Time tab, section “Activity outside Obsidian”: a single list, for the rules as for the AI.",
@@ -2562,6 +2566,7 @@ const DEFAULT_SETTINGS = {
   dossierAnnotations: '',       // rôle : où atomiser les annotations
   dossierNotesLecture: '',      // rôle : où atomiser les notes-filles Zotero
   dossierNotesEvenements: '',   // rôle : notes créées depuis un événement du calendrier
+  noteEvenementFormat: 'EV-{{date}}-{{heure}}', // nom des notes d'événements (voir nomSelonFormat)
   sourcesExclues: [],           // clés de citation à ne jamais atomiser
   atomiserNotesLecture: true,
   dossierReferences: '',        // rôle : où déposer les références en attente
@@ -2832,6 +2837,7 @@ const DEFAULT_SETTINGS = {
   manuscritesUrl: '',             // adresse WebDAV du dossier où la Boox dépose « onyx/ »
   manuscritesUtilisateur: '',     // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   manuscritesDossier: '12 - Notes manuscrites',
+  manuscritesFormatNom: 'NM-{{date}}{{heure}}', // nom des notes manuscrites (voir nomSelonFormat)
   manuscritesIntervalle: 1,       // minutes entre deux relèves (et une au retour dans Obsidian)
   manuscritesTranscrire: true,    // transcrire l'écriture des séances nouvelles (fonction IA « manuscrites-transcrire »)
   paragraphesMode: 'toujours',  // toujours : numéros visibles ; survol : au survol du paragraphe ; poignee : pas de numéro, une poignée au survol

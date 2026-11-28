@@ -1097,6 +1097,10 @@ const TEXTES = {
     "Ce n'est pas un lecteur ZotFlow.": "This is not a ZotFlow reader.",
     "Cellule de tableau": "Table cell",
     "Temps passé dans Obsidian": "Time spent in Obsidian",
+    "Nom des notes d'événements": "Name of event notes",
+    "Nom des notes": "Name of notes",
+    "Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom.": "Tokens: {{date}} (YYYYMMDD), {{heure}} (HHMM), {{titre}}, or {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. A separator left alone by an empty token disappears. Notes already created keep their name.",
+    "Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom. Le titre est celui de l'événement ; l'heure est vide pour une journée entière.": "Tokens: {{date}} (YYYYMMDD), {{heure}} (HHMM), {{titre}}, or {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. A separator left alone by an empty token disappears. Notes already created keep their name. The title is the event's; the time is empty for an all-day event.",
     "Pour ce qu'aucune règle ne classe.": "For what no rule classifies.",
     "Ne pas afficher ce temps": "Do not show this time",
     "Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA.": "Categories, with their colour and what they cover, are set in the Time tab, section “Activity outside Obsidian”: a single list, for the rules as for the AI.",
@@ -2769,6 +2773,7 @@ const DEFAULT_SETTINGS = {
   dossierAnnotations: '',       // rôle : où atomiser les annotations
   dossierNotesLecture: '',      // rôle : où atomiser les notes-filles Zotero
   dossierNotesEvenements: '',   // rôle : notes créées depuis un événement du calendrier
+  noteEvenementFormat: 'EV-{{date}}-{{heure}}', // nom des notes d'événements (voir nomSelonFormat)
   sourcesExclues: [],           // clés de citation à ne jamais atomiser
   atomiserNotesLecture: true,
   dossierReferences: '',        // rôle : où déposer les références en attente
@@ -3039,6 +3044,7 @@ const DEFAULT_SETTINGS = {
   manuscritesUrl: '',             // adresse WebDAV du dossier où la Boox dépose « onyx/ »
   manuscritesUtilisateur: '',     // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   manuscritesDossier: '12 - Notes manuscrites',
+  manuscritesFormatNom: 'NM-{{date}}{{heure}}', // nom des notes manuscrites (voir nomSelonFormat)
   manuscritesIntervalle: 1,       // minutes entre deux relèves (et une au retour dans Obsidian)
   manuscritesTranscrire: true,    // transcrire l'écriture des séances nouvelles (fonction IA « manuscrites-transcrire »)
   paragraphesMode: 'toujours',  // toujours : numéros visibles ; survol : au survol du paragraphe ; poignee : pas de numéro, une poignée au survol
@@ -3605,6 +3611,27 @@ function tableauxDeNote(lignes) {
 // l'en sépare, ses rangées), ou null.
 function tableauDeLigne(lignes, n) {
   return tableauxDeNote(lignes).find((x) => n >= (x.ligneTitre >= 0 ? x.ligneTitre : x.ligne) && n <= x.fin) || null;
+}
+
+// Le nom d'une note qu'Ariane crée, d'après un format réglable : {{date}}
+// (AAAAMMJJ), {{heure}} (HHMM, vide pour une journée entière), {{titre}},
+// et {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul
+// par un jeton vide (« EV-20261204- ») disparaît ; les signes interdits dans
+// un nom de fichier sont ôtés. `quand` : « AAAA-MM-JJ » ou « AAAA-MM-JJTHH:MM ».
+function nomSelonFormat(format, quand, titre) {
+  const q = String(quand || '');
+  const date = q.slice(0, 10), heure = q.length > 10 ? q.slice(11, 16) : '';
+  const v = {
+    date: date.replace(/-/g, ''), heure: heure.replace(':', ''),
+    AAAA: date.slice(0, 4), MM: date.slice(5, 7), JJ: date.slice(8, 10),
+    HH: heure.slice(0, 2), mm: heure.slice(3, 5),
+    titre: String(titre || '').replace(/\s+/g, ' ').trim(),
+  };
+  return String(format || '').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in v ? v[k] : m))
+    .replace(/[\\/:*?"<>|#^[\]]/g, ' ')
+    .replace(/([-_ .])\1+/g, '$1')
+    .replace(/^[-_ .]+|[-_ .]+$/g, '')
+    .replace(/\s+/g, ' ').trim();
 }
 
 // Ce qui sépare deux versions d'une note, ligne à ligne : remplacer les
@@ -17327,9 +17354,11 @@ const avecTachesStatiques = (Base) => class extends Base {
     return Ariane.quandEvenement(e).replace('T', ' ') + ' ' + (String((e && e.titre) || '').trim() || tr('(sans titre)'));
   }
 
-  static nomNoteEvenement(e) {
-    const q = Ariane.quandEvenement(e);
-    return 'EV-' + q.slice(0, 10).replace(/-/g, '') + (q.length > 10 ? '-' + q.slice(11, 16).replace(':', '') : '');
+  // Le format se règle (noteEvenementFormat) ; « EV-{{date}}-{{heure}} »
+  // par défaut, l'heure ôtée pour un événement d'une journée entière.
+  static nomNoteEvenement(e, format) {
+    return nomSelonFormat(format || 'EV-{{date}}-{{heure}}', Ariane.quandEvenement(e), e && e.titre)
+      || ('EV-' + Ariane.quandEvenement(e).slice(0, 10).replace(/-/g, ''));
   }
 
   // L'ancien nom d'une note d'événement : daté de sa création, non de l'événement.
@@ -24394,7 +24423,7 @@ const avecTaches = (Base) => class extends Base {
       const jour = String((e && e.debut) || '').slice(0, 10);
       const nom = String((e && e.titre) || '').trim() || (tr('Événement ') + (jour || ''));
       const chemin = await this.creerNoteEvenement({ intitule: nom, date: jour,
-        evenementId: Ariane.idStableEvenement(e && e.id), nom: Ariane.nomNoteEvenement(e) });
+        evenementId: Ariane.idStableEvenement(e && e.id), nom: Ariane.nomNoteEvenement(e, this.settings.noteEvenementFormat) });
       this._indexNE = null;
       f = this.app.vault.getAbstractFileByPath(chemin);
     }
@@ -24408,7 +24437,7 @@ const avecTaches = (Base) => class extends Base {
   // d'Obsidian ne connaît pas tout de suite une note qui vient d'être créée,
   // et s'y fier ferait créer un doublon à la passe suivante.
   async _noteEvenementSurDisque(e) {
-    const base = this.dossierNE + '/' + Ariane.nomNoteEvenement(e);
+    const base = this.dossierNE + '/' + Ariane.nomNoteEvenement(e, this.settings.noteEvenementFormat);
     const id = Ariane.idStableEvenement(e.id);
     const quand = Ariane.quandEvenement(e);
     for (let n = 1; n < 100; n += 1) {
@@ -24424,7 +24453,10 @@ const avecTaches = (Base) => class extends Base {
   // suivent, comme le temps passé et les autres relevés tenus par chemin.
   async _renommerNoteEvenement(f, e) {
     const dossier = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
-    const base = dossier + Ariane.nomNoteEvenement(e);
+    const nom = Ariane.nomNoteEvenement(e, this.settings.noteEvenementFormat);
+    // Déjà à son nom (un format réglé peut ressembler à l'ancien) : rien.
+    if (f.basename === nom || new RegExp('^' + nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-\\d+$').test(f.basename)) return;
+    const base = dossier + nom;
     let chemin = base + '.md';
     for (let n = 2; this.app.vault.getAbstractFileByPath(chemin); n += 1) chemin = base + '-' + n + '.md';
     await this.app.fileManager.renameFile(f, chemin);
@@ -26051,7 +26083,7 @@ const avecTaches = (Base) => class extends Base {
   async creerNoteEvenement(champs) {
     const dossier = this.dossierNE;
     await this.assurerDossier(dossier);
-    const base = (champs && champs.nom) || ('EV-' + new Date().toISOString().replace(/[^\d]/g, '').slice(0, 12));
+    const base = (champs && champs.nom) || Ariane.nomNoteEvenement({ debut: Ariane.isoLocalMinute(Date.now()) }, this.settings.noteEvenementFormat);
     let ref = base;
     let n = 1;
     while (this.app.vault.getAbstractFileByPath(dossier + '/' + ref + '.md')) {
@@ -32395,11 +32427,13 @@ const avecNotesManuscrites = (Base) => class extends Base {
   //#region Ariane · notes manuscrites
   // ── fonctions pures (testées seules) ──
 
-  // Le nom d'une note manuscrite, d'après une date locale.
-  static nomNoteManuscrite(d) {
+  // Le nom d'une note manuscrite, d'après une date locale. Le format se
+  // règle (manuscritesFormatNom) ; « NM-{{date}}{{heure}} » par défaut.
+  static nomNoteManuscrite(d, format) {
     const x = d instanceof Date ? d : new Date(d);
     const p = (n) => String(n).padStart(2, '0');
-    return 'NM-' + x.getFullYear() + p(x.getMonth() + 1) + p(x.getDate()) + p(x.getHours()) + p(x.getMinutes());
+    const quand = x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()) + 'T' + p(x.getHours()) + ':' + p(x.getMinutes());
+    return nomSelonFormat(format || 'NM-{{date}}{{heure}}', quand, '') || ('NM-' + quand.replace(/\D/g, ''));
   }
 
   // « AAAA-MM-JJTHH:MM », en heure locale.
@@ -33100,7 +33134,7 @@ const avecNotesManuscrites = (Base) => class extends Base {
     await this.assurerDossier(this.dossierNM);
     // Le nom : la minute où Ariane voit le cahier, avec -2, -3… si la minute
     // est déjà prise.
-    const base = Ariane.nomNoteManuscrite(new Date());
+    const base = Ariane.nomNoteManuscrite(new Date(), this.settings.manuscritesFormatNom);
     let nom = base;
     for (let n = 2; this.app.vault.getAbstractFileByPath(this.dossierNM + '/' + nom + '.md')
       || Object.values(etat.cahiers).some((c) => c.note === nom); n += 1) nom = base + '-' + n;
@@ -36205,6 +36239,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     role(tr('Documents exportés'), 'exportDossier', tr("Sortie de l'export Word."));
     role(tr("Notes d'événements"), 'dossierNotesEvenements', tr("Notes créées depuis un clic droit sur un événement de la vue calendrier (pas les tâches)."));
     new obsidian.Setting(c)
+      .setName(tr("Nom des notes d'événements"))
+      .setDesc(tr("Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom. Le titre est celui de l'événement ; l'heure est vide pour une journée entière."))
+      .addText((t) => t.setPlaceholder('EV-{{date}}-{{heure}}').setValue(s.noteEvenementFormat || '')
+        .onChange(async (v) => { s.noteEvenementFormat = v.trim() || 'EV-{{date}}-{{heure}}'; await maj(); }));
+    new obsidian.Setting(c)
       .setName(tr('Détecter les dossiers de mon coffre'))
       .setDesc(tr("Propose un rôle par dossier dont le nom s'en approche. Rien n'est écrit sans votre relecture."))
       .addButton((b) => b.setButtonText(tr('Proposer')).onClick(async () => {
@@ -36771,6 +36810,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         s.manuscritesDossier = v.trim() || '12 - Notes manuscrites';
         await maj();
       }));
+    new obsidian.Setting(c)
+      .setName(tr('Nom des notes'))
+      .setDesc(tr("Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom."))
+      .addText((t) => t.setPlaceholder('NM-{{date}}{{heure}}').setValue(s.manuscritesFormatNom || '')
+        .onChange(async (v) => { s.manuscritesFormatNom = v.trim() || 'NM-{{date}}{{heure}}'; await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Relève (minutes)'))
       .setDesc(tr('Ariane relit le WebDAV au démarrage, à cet intervalle, et quand vous revenez dans Obsidian. Seule la liste des fichiers est demandée ; un cahier n’est téléchargé que s’il a changé. Prend effet au prochain démarrage.'))
@@ -61480,6 +61524,7 @@ module.exports._test = {
   ecartDeLignes,
   titreTableauLisible,
   abriterFormules,
+  nomSelonFormat,
   rendreFormules,
   parseAuteurSeul,
   compilerProfils,

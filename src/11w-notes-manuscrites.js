@@ -12,11 +12,13 @@ const avecNotesManuscrites = (Base) => class extends Base {
   //#region Ariane · notes manuscrites
   // ── fonctions pures (testées seules) ──
 
-  // Le nom d'une note manuscrite, d'après une date locale.
-  static nomNoteManuscrite(d) {
+  // Le nom d'une note manuscrite, d'après une date locale. Le format se
+  // règle (manuscritesFormatNom) ; « NM-{{date}}{{heure}} » par défaut.
+  static nomNoteManuscrite(d, format) {
     const x = d instanceof Date ? d : new Date(d);
     const p = (n) => String(n).padStart(2, '0');
-    return 'NM-' + x.getFullYear() + p(x.getMonth() + 1) + p(x.getDate()) + p(x.getHours()) + p(x.getMinutes());
+    const quand = x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()) + 'T' + p(x.getHours()) + ':' + p(x.getMinutes());
+    return nomSelonFormat(format || 'NM-{{date}}{{heure}}', quand, '') || ('NM-' + quand.replace(/\D/g, ''));
   }
 
   // « AAAA-MM-JJTHH:MM », en heure locale.
@@ -717,7 +719,7 @@ const avecNotesManuscrites = (Base) => class extends Base {
     await this.assurerDossier(this.dossierNM);
     // Le nom : la minute où Ariane voit le cahier, avec -2, -3… si la minute
     // est déjà prise.
-    const base = Ariane.nomNoteManuscrite(new Date());
+    const base = Ariane.nomNoteManuscrite(new Date(), this.settings.manuscritesFormatNom);
     let nom = base;
     for (let n = 2; this.app.vault.getAbstractFileByPath(this.dossierNM + '/' + nom + '.md')
       || Object.values(etat.cahiers).some((c) => c.note === nom); n += 1) nom = base + '-' + n;

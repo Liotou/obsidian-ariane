@@ -1006,9 +1006,11 @@ const avecTachesStatiques = (Base) => class extends Base {
     return Ariane.quandEvenement(e).replace('T', ' ') + ' ' + (String((e && e.titre) || '').trim() || tr('(sans titre)'));
   }
 
-  static nomNoteEvenement(e) {
-    const q = Ariane.quandEvenement(e);
-    return 'EV-' + q.slice(0, 10).replace(/-/g, '') + (q.length > 10 ? '-' + q.slice(11, 16).replace(':', '') : '');
+  // Le format se règle (noteEvenementFormat) ; « EV-{{date}}-{{heure}} »
+  // par défaut, l'heure ôtée pour un événement d'une journée entière.
+  static nomNoteEvenement(e, format) {
+    return nomSelonFormat(format || 'EV-{{date}}-{{heure}}', Ariane.quandEvenement(e), e && e.titre)
+      || ('EV-' + Ariane.quandEvenement(e).slice(0, 10).replace(/-/g, ''));
   }
 
   // L'ancien nom d'une note d'événement : daté de sa création, non de l'événement.

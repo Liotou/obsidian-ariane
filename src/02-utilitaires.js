@@ -398,6 +398,27 @@ function tableauDeLigne(lignes, n) {
   return tableauxDeNote(lignes).find((x) => n >= (x.ligneTitre >= 0 ? x.ligneTitre : x.ligne) && n <= x.fin) || null;
 }
 
+// Le nom d'une note qu'Ariane crée, d'après un format réglable : {{date}}
+// (AAAAMMJJ), {{heure}} (HHMM, vide pour une journée entière), {{titre}},
+// et {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul
+// par un jeton vide (« EV-20261204- ») disparaît ; les signes interdits dans
+// un nom de fichier sont ôtés. `quand` : « AAAA-MM-JJ » ou « AAAA-MM-JJTHH:MM ».
+function nomSelonFormat(format, quand, titre) {
+  const q = String(quand || '');
+  const date = q.slice(0, 10), heure = q.length > 10 ? q.slice(11, 16) : '';
+  const v = {
+    date: date.replace(/-/g, ''), heure: heure.replace(':', ''),
+    AAAA: date.slice(0, 4), MM: date.slice(5, 7), JJ: date.slice(8, 10),
+    HH: heure.slice(0, 2), mm: heure.slice(3, 5),
+    titre: String(titre || '').replace(/\s+/g, ' ').trim(),
+  };
+  return String(format || '').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in v ? v[k] : m))
+    .replace(/[\\/:*?"<>|#^[\]]/g, ' ')
+    .replace(/([-_ .])\1+/g, '$1')
+    .replace(/^[-_ .]+|[-_ .]+$/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+
 // Ce qui sépare deux versions d'une note, ligne à ligne : remplacer les
 // lignes [debut, fin[ de `avant` par `lignes` donne `apres`. Pour n'écrire
 // dans l'éditeur que ce qui change (le curseur et l'historique restent).

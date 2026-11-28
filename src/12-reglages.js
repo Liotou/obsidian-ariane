@@ -798,6 +798,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     role(tr('Documents exportés'), 'exportDossier', tr("Sortie de l'export Word."));
     role(tr("Notes d'événements"), 'dossierNotesEvenements', tr("Notes créées depuis un clic droit sur un événement de la vue calendrier (pas les tâches)."));
     new obsidian.Setting(c)
+      .setName(tr("Nom des notes d'événements"))
+      .setDesc(tr("Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom. Le titre est celui de l'événement ; l'heure est vide pour une journée entière."))
+      .addText((t) => t.setPlaceholder('EV-{{date}}-{{heure}}').setValue(s.noteEvenementFormat || '')
+        .onChange(async (v) => { s.noteEvenementFormat = v.trim() || 'EV-{{date}}-{{heure}}'; await maj(); }));
+    new obsidian.Setting(c)
       .setName(tr('Détecter les dossiers de mon coffre'))
       .setDesc(tr("Propose un rôle par dossier dont le nom s'en approche. Rien n'est écrit sans votre relecture."))
       .addButton((b) => b.setButtonText(tr('Proposer')).onClick(async () => {
@@ -1364,6 +1369,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         s.manuscritesDossier = v.trim() || '12 - Notes manuscrites';
         await maj();
       }));
+    new obsidian.Setting(c)
+      .setName(tr('Nom des notes'))
+      .setDesc(tr("Jetons : {{date}} (AAAAMMJJ), {{heure}} (HHMM), {{titre}}, ou {{AAAA}}, {{MM}}, {{JJ}}, {{HH}}, {{mm}}. Un séparateur laissé seul par un jeton vide disparaît. Les notes déjà créées gardent leur nom."))
+      .addText((t) => t.setPlaceholder('NM-{{date}}{{heure}}').setValue(s.manuscritesFormatNom || '')
+        .onChange(async (v) => { s.manuscritesFormatNom = v.trim() || 'NM-{{date}}{{heure}}'; await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Relève (minutes)'))
       .setDesc(tr('Ariane relit le WebDAV au démarrage, à cet intervalle, et quand vous revenez dans Obsidian. Seule la liste des fichiers est demandée ; un cahier n’est téléchargé que s’il a changé. Prend effet au prochain démarrage.'))

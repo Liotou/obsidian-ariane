@@ -2900,7 +2900,7 @@ const avecTaches = (Base) => class extends Base {
       const jour = String((e && e.debut) || '').slice(0, 10);
       const nom = String((e && e.titre) || '').trim() || (tr('Événement ') + (jour || ''));
       const chemin = await this.creerNoteEvenement({ intitule: nom, date: jour,
-        evenementId: Ariane.idStableEvenement(e && e.id), nom: Ariane.nomNoteEvenement(e) });
+        evenementId: Ariane.idStableEvenement(e && e.id), nom: Ariane.nomNoteEvenement(e, this.settings.noteEvenementFormat) });
       this._indexNE = null;
       f = this.app.vault.getAbstractFileByPath(chemin);
     }
@@ -2914,7 +2914,7 @@ const avecTaches = (Base) => class extends Base {
   // d'Obsidian ne connaît pas tout de suite une note qui vient d'être créée,
   // et s'y fier ferait créer un doublon à la passe suivante.
   async _noteEvenementSurDisque(e) {
-    const base = this.dossierNE + '/' + Ariane.nomNoteEvenement(e);
+    const base = this.dossierNE + '/' + Ariane.nomNoteEvenement(e, this.settings.noteEvenementFormat);
     const id = Ariane.idStableEvenement(e.id);
     const quand = Ariane.quandEvenement(e);
     for (let n = 1; n < 100; n += 1) {
@@ -2930,7 +2930,10 @@ const avecTaches = (Base) => class extends Base {
   // suivent, comme le temps passé et les autres relevés tenus par chemin.
   async _renommerNoteEvenement(f, e) {
     const dossier = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
-    const base = dossier + Ariane.nomNoteEvenement(e);
+    const nom = Ariane.nomNoteEvenement(e, this.settings.noteEvenementFormat);
+    // Déjà à son nom (un format réglé peut ressembler à l'ancien) : rien.
+    if (f.basename === nom || new RegExp('^' + nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-\\d+$').test(f.basename)) return;
+    const base = dossier + nom;
     let chemin = base + '.md';
     for (let n = 2; this.app.vault.getAbstractFileByPath(chemin); n += 1) chemin = base + '-' + n + '.md';
     await this.app.fileManager.renameFile(f, chemin);
@@ -4557,7 +4560,7 @@ const avecTaches = (Base) => class extends Base {
   async creerNoteEvenement(champs) {
     const dossier = this.dossierNE;
     await this.assurerDossier(dossier);
-    const base = (champs && champs.nom) || ('EV-' + new Date().toISOString().replace(/[^\d]/g, '').slice(0, 12));
+    const base = (champs && champs.nom) || Ariane.nomNoteEvenement({ debut: Ariane.isoLocalMinute(Date.now()) }, this.settings.noteEvenementFormat);
     let ref = base;
     let n = 1;
     while (this.app.vault.getAbstractFileByPath(dossier + '/' + ref + '.md')) {

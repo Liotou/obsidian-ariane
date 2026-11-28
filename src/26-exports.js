@@ -171,6 +171,7 @@ module.exports._test = {
   ecartDeLignes,
   titreTableauLisible,
   abriterFormules,
+  nomSelonFormat,
   rendreFormules,
   parseAuteurSeul,
   compilerProfils,
