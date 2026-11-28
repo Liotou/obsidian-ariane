@@ -27411,6 +27411,15 @@ const avecActivite = (Base) => class extends Base {
         + ' = ' + r.motifs.trim()).join('\n');
   }
 
+  // La catégorie de la vie privée et des distractions, dans la liste de
+  // Monsieur : celle dont le nom parle de personnel, de distraction ou de vie
+  // privée. À défaut, le libellé d'origine. Le bilan et la chronologie y
+  // rangent le temps personnel, sous le nom choisi.
+  static categoriePersonnelle(categoriesIA) {
+    const c = (categoriesIA || []).find((x) => /personnel|distraction|vie priv|loisir/i.test(x.nom));
+    return c ? { nom: c.nom, couleur: c.couleur || 'var(--text-faint)' } : { nom: tr('Personnel et distraction'), couleur: 'var(--text-faint)' };
+  }
+
   // Une seule liste de catégories : celle de l'IA (nom, couleur, ce qu'elle
   // recouvre), où les règles prennent la leur. Fusionne une installation qui
   // avait deux listes : la catégorie d'une règle rejoint celle de même nom,
@@ -29698,6 +29707,8 @@ const avecChronologie = (Base) => class extends Base {
   }
 
   async analyseChronologie(debut, fin) {
+    // La catégorie personnelle, sous le nom que lui donne la liste de Monsieur.
+    const perso = Ariane.categoriePersonnelle(this.categoriesIA ? this.categoriesIA() : []);
     const auj = jourIsoDe(new Date());
     const jours = [];
     for (let j = debut; j < fin && j <= auj; j = Ariane.decalerJour(j, 1)) jours.push(j);
@@ -29755,7 +29766,7 @@ const avecChronologie = (Base) => class extends Base {
       };
       ajouterCat(Ariane.CATEGORIE_NOTES, 'var(--interactive-accent)', r.obsidianMin);
       for (const [nom, x] of r.parCategorie) ajouterCat(nom, x.couleur || 'var(--color-green)', x.min);
-      ajouterCat('Personnel et distraction', 'var(--text-faint)', r.personnelMin);
+      ajouterCat(perso.nom, 'var(--text-faint)', r.personnelMin);
       for (const [ref, x] of r.parTache) {
         if (!parRef.has(ref)) continue;
         const t = tache(ref);
@@ -29790,7 +29801,9 @@ const avecChronologie = (Base) => class extends Base {
       jours: out,
       obsidian: somme('obsidian'), externe: somme('externe'), personnel: somme('personnel'),
       externeTronque: jours.length > 0 && jours[0] < plancher,
-      categories: [...cats.values()].sort((a, b) => b.min - a.min),
+      categories: [...cats.values()].map((c) => (c.nom === perso.nom ? Object.assign(c, { personnel: true }) : c))
+        .sort((a, b) => b.min - a.min),
+      nomPersonnel: perso.nom,
       taches: [...parTache.values()].filter((x) => x.tache && (x.min >= 1 || x.prevu > 0)).sort((a, b) => (b.min - a.min) || (b.prevu - a.prevu)),
       rythmes: Ariane.grilleRythmes(out),
       plages: Ariane.plagesTravail(out.map((j) => j.rail)),
@@ -55336,7 +55349,7 @@ class VueChronologie extends obsidian.ItemView {
       corps.createDiv({ cls: 'zfa-chrono-total', text: dureeLisible(total) });
       const pile = corps.createDiv({ cls: 'zfa-chrono-pile' });
       const parts = [['obsidian', tr(Ariane.CATEGORIE_NOTES), an.obsidian], ['externe', tr('Autres activités'), an.externe],
-        ['personnel', tr('Personnel et distraction'), an.personnel]].filter((x) => x[2] >= 1);
+        ['personnel', an.nomPersonnel || tr('Personnel et distraction'), an.personnel]].filter((x) => x[2] >= 1);
       for (const [genre, nom, min] of parts) {
         const seg = pile.createDiv({ cls: 'zfa-chrono-pile-seg est-' + genre });
         seg.style.width = (min / total * 100) + '%';
@@ -55362,7 +55375,7 @@ class VueChronologie extends obsidian.ItemView {
       for (const c of cats.slice(0, 10)) {
         const nom = tr(c.nom);
         this._ligneBarre(corps, nom, dureeLisible(c.min), c.min / max, c.couleur,
-          { hachure: c.nom === 'Personnel et distraction' });
+          { hachure: !!c.personnel });
       }
     });
   }

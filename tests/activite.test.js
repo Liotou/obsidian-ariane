@@ -380,3 +380,10 @@ test('catégories d\'activité : une seule liste, les règles y prennent la leur
   const v = Ariane.unifierCategoriesActivite(u.regles, u.categories, u.autre);
   assert.deepEqual(v, u);
 });
+
+test('catégorie personnelle : celle de la liste, ou le libellé d\'origine', () => {
+  assert.deepEqual(Ariane.categoriePersonnelle([{ nom: 'Rédaction', couleur: '#111111' }, { nom: 'Vie privée', couleur: '#b5527a' }]),
+    { nom: 'Vie privée', couleur: '#b5527a' });
+  assert.equal(Ariane.categoriePersonnelle([{ nom: 'Personnel et distraction' }]).nom, 'Personnel et distraction');
+  assert.equal(Ariane.categoriePersonnelle([{ nom: 'Rédaction' }]).nom, 'Personnel et distraction');
+});

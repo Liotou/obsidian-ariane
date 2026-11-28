@@ -716,6 +716,8 @@ const avecChronologie = (Base) => class extends Base {
   }
 
   async analyseChronologie(debut, fin) {
+    // La catégorie personnelle, sous le nom que lui donne la liste de Monsieur.
+    const perso = Ariane.categoriePersonnelle(this.categoriesIA ? this.categoriesIA() : []);
     const auj = jourIsoDe(new Date());
     const jours = [];
     for (let j = debut; j < fin && j <= auj; j = Ariane.decalerJour(j, 1)) jours.push(j);
@@ -773,7 +775,7 @@ const avecChronologie = (Base) => class extends Base {
       };
       ajouterCat(Ariane.CATEGORIE_NOTES, 'var(--interactive-accent)', r.obsidianMin);
       for (const [nom, x] of r.parCategorie) ajouterCat(nom, x.couleur || 'var(--color-green)', x.min);
-      ajouterCat('Personnel et distraction', 'var(--text-faint)', r.personnelMin);
+      ajouterCat(perso.nom, 'var(--text-faint)', r.personnelMin);
       for (const [ref, x] of r.parTache) {
         if (!parRef.has(ref)) continue;
         const t = tache(ref);
@@ -808,7 +810,9 @@ const avecChronologie = (Base) => class extends Base {
       jours: out,
       obsidian: somme('obsidian'), externe: somme('externe'), personnel: somme('personnel'),
       externeTronque: jours.length > 0 && jours[0] < plancher,
-      categories: [...cats.values()].sort((a, b) => b.min - a.min),
+      categories: [...cats.values()].map((c) => (c.nom === perso.nom ? Object.assign(c, { personnel: true }) : c))
+        .sort((a, b) => b.min - a.min),
+      nomPersonnel: perso.nom,
       taches: [...parTache.values()].filter((x) => x.tache && (x.min >= 1 || x.prevu > 0)).sort((a, b) => (b.min - a.min) || (b.prevu - a.prevu)),
       rythmes: Ariane.grilleRythmes(out),
       plages: Ariane.plagesTravail(out.map((j) => j.rail)),

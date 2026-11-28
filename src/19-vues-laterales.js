@@ -1932,7 +1932,7 @@ class VueChronologie extends obsidian.ItemView {
       corps.createDiv({ cls: 'zfa-chrono-total', text: dureeLisible(total) });
       const pile = corps.createDiv({ cls: 'zfa-chrono-pile' });
       const parts = [['obsidian', tr(Ariane.CATEGORIE_NOTES), an.obsidian], ['externe', tr('Autres activités'), an.externe],
-        ['personnel', tr('Personnel et distraction'), an.personnel]].filter((x) => x[2] >= 1);
+        ['personnel', an.nomPersonnel || tr('Personnel et distraction'), an.personnel]].filter((x) => x[2] >= 1);
       for (const [genre, nom, min] of parts) {
         const seg = pile.createDiv({ cls: 'zfa-chrono-pile-seg est-' + genre });
         seg.style.width = (min / total * 100) + '%';
@@ -1958,7 +1958,7 @@ class VueChronologie extends obsidian.ItemView {
       for (const c of cats.slice(0, 10)) {
         const nom = tr(c.nom);
         this._ligneBarre(corps, nom, dureeLisible(c.min), c.min / max, c.couleur,
-          { hachure: c.nom === 'Personnel et distraction' });
+          { hachure: !!c.personnel });
       }
     });
   }

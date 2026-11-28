@@ -315,6 +315,15 @@ const avecActivite = (Base) => class extends Base {
         + ' = ' + r.motifs.trim()).join('\n');
   }
 
+  // La catégorie de la vie privée et des distractions, dans la liste de
+  // Monsieur : celle dont le nom parle de personnel, de distraction ou de vie
+  // privée. À défaut, le libellé d'origine. Le bilan et la chronologie y
+  // rangent le temps personnel, sous le nom choisi.
+  static categoriePersonnelle(categoriesIA) {
+    const c = (categoriesIA || []).find((x) => /personnel|distraction|vie priv|loisir/i.test(x.nom));
+    return c ? { nom: c.nom, couleur: c.couleur || 'var(--text-faint)' } : { nom: tr('Personnel et distraction'), couleur: 'var(--text-faint)' };
+  }
+
   // Une seule liste de catégories : celle de l'IA (nom, couleur, ce qu'elle
   // recouvre), où les règles prennent la leur. Fusionne une installation qui
   // avait deux listes : la catégorie d'une règle rejoint celle de même nom,
