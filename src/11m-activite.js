@@ -280,9 +280,15 @@ const avecActivite = (Base) => class extends Base {
       const f = this.app.metadataCache.getFirstLinkpathDest(nom, '');
       return !!f && f.extension === 'md';
     };
-    return Ariane.reglesIntegrees(this.categoriesIA ? this.categoriesIA() : [],
+    const cats = this.categoriesIA ? this.categoriesIA() : [];
+    // La couleur d'une règle est celle de sa catégorie, dans la liste unique.
+    const vos = Ariane.compilerReglesActivite(this.settings.activiteRegles).map((x) => {
+      const c = cats.find((k) => k.nom === x.categorie);
+      return c ? Object.assign({}, x, { couleur: c.couleur }) : x;
+    });
+    return Ariane.reglesIntegrees(cats,
       { estNote, coffre: this.app.vault.getName ? this.app.vault.getName() : '', choix: this.settings.activiteObsidian })
-      .concat(Ariane.compilerReglesActivite(this.settings.activiteRegles));
+      .concat(vos);
   }
 
   // Les règles et les catégories restent rangées en texte dans les réglages
@@ -307,6 +313,33 @@ const avecActivite = (Base) => class extends Base {
     return (lignes || []).filter((r) => String(r.categorie || '').trim() && String(r.motifs || '').trim())
       .map((r) => r.categorie.trim() + (r.couleur && r.categorie.trim() !== '-' ? ' ' + r.couleur : '')
         + ' = ' + r.motifs.trim()).join('\n');
+  }
+
+  // Une seule liste de catégories : celle de l'IA (nom, couleur, ce qu'elle
+  // recouvre), où les règles prennent la leur. Fusionne une installation qui
+  // avait deux listes : la catégorie d'une règle rejoint celle de même nom,
+  // ou celle dont elle est le début (« Recherche » → « Recherche
+  // documentaire ») ; « Notes » rejoint la rédaction ; une autre est ajoutée
+  // à la liste, avec sa couleur. Rend { regles, categories, autre } en texte.
+  static unifierCategoriesActivite(texteRegles, texteCategories, autre) {
+    const cats = Ariane.compilerCategoriesIA(texteCategories);
+    const norm = (x) => String(x || '').trim().toLowerCase();
+    const trouver = (nom, couleur) => {
+      const n = norm(nom);
+      if (!n || n === '-') return nom;
+      let c = cats.find((x) => norm(x.nom) === n)
+        || cats.find((x) => norm(x.nom).startsWith(n + ' '))
+        || (n === 'notes' ? cats.find((x) => /^r[ée]daction/i.test(x.nom)) : null);
+      if (!c) { c = { nom: String(nom).trim(), couleur: couleur || Ariane.couleurActivite(nom), description: '' }; cats.push(c); }
+      return c.nom;
+    };
+    const lignes = Ariane.lignesReglesActivite(texteRegles)
+      .map((l) => ({ categorie: trouver(l.categorie, l.couleur), couleur: '', motifs: l.motifs }));
+    return {
+      regles: Ariane.texteReglesActivite(lignes),
+      categories: Ariane.texteCategoriesIA(cats),
+      autre: autre ? trouver(autre, '') : '',
+    };
   }
 
   static texteCategoriesIA(cats) {

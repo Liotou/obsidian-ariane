@@ -515,6 +515,17 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       lignes.forEach((l, i) => {
         const row = hote.createDiv({ cls: 'zfa-lignes-l' });
         for (const ch of o.champs) {
+          if (ch.type === 'choix') {
+            const sel = row.createEl('select', { cls: 'dropdown zfa-lignes-choix' });
+            if (ch.largeur) sel.style.width = ch.largeur;
+            const opts = ch.options();
+            const v = l[ch.cle] || '';
+            if (v && !opts.some((x) => x[0] === v)) opts.push([v, v]);
+            for (const [val, lib] of opts) sel.createEl('option', { value: val, text: lib });
+            sel.value = v;
+            sel.onchange = () => { l[ch.cle] = sel.value; enregistrer(); };
+            continue;
+          }
           if (ch.type === 'couleur') {
             const inp = row.createEl('input', { type: 'color', cls: 'zfa-lignes-couleur' });
             inp.value = /^#[0-9a-f]{6}$/i.test(l[ch.cle] || '') ? l[ch.cle] : '#888888';
@@ -2426,17 +2437,37 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           new obsidian.Notice(await this.plugin.testerActivityWatch(), 8000);
           this.plugin._rafraichirActivite(true);
         }));
+      // Une seule liste de catégories, pour les règles et pour l'IA.
+      const nomsCategories = () => Ariane.compilerCategoriesIA(s.activiteCategoriesIA).map((x) => x.nom);
       new obsidian.Setting(c)
-        .setName(tr('Règles de classement'))
-        .setDesc(tr("Une règle par ligne, la première qui correspond l'emporte. Motifs séparés par des virgules, cherchés sans égard à la casse dans l'application, le titre de la fenêtre et l'adresse ; « app: », « titre: » ou « url: » restreint à ce champ, /…/ est une expression régulière. La catégorie « - » écarte ce qui correspond."));
+        .setName(tr('Catégories'))
+        .setDesc(tr("Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Gardez-en une pour la vie privée et les distractions."))
+        .addButton((b) => b.setButtonText(tr('Rétablir les catégories par défaut')).onClick(async () => {
+          s.activiteCategoriesIA = DEFAULT_SETTINGS.activiteCategoriesIA;
+          await maj(); this.plugin._rafraichirActiviteDiffere(); this.display();
+        }));
       this._editeurLignes(c, {
-        lire: () => Ariane.lignesReglesActivite(s.activiteRegles),
-        ecrire: async (l) => { s.activiteRegles = Ariane.texteReglesActivite(l); await maj(); this.plugin._rafraichirActiviteDiffere(); },
-        nouvelle: () => ({ categorie: '', couleur: '#6c8ead', motifs: '' }),
-        ajout: tr('Ajouter une règle'),
+        lire: () => Ariane.compilerCategoriesIA(s.activiteCategoriesIA),
+        ecrire: async (l) => { s.activiteCategoriesIA = Ariane.texteCategoriesIA(l); await maj(); this.plugin._rafraichirActiviteDiffere(); },
+        nouvelle: () => ({ nom: '', couleur: '#6c8ead', description: '' }),
+        ajout: tr('Ajouter une catégorie'),
         champs: [
           { cle: 'couleur', type: 'couleur' },
-          { cle: 'categorie', place: tr('Catégorie (- pour écarter)'), largeur: '160px' },
+          { cle: 'nom', place: tr('Nom'), largeur: '170px' },
+          { cle: 'description', place: tr('Ce qu\'elle recouvre, pour guider l\'IA'), large: true },
+        ],
+      });
+      new obsidian.Setting(c)
+        .setName(tr('Règles de classement'))
+        .setDesc(tr("Une règle par ligne, la première qui correspond l'emporte ; elle range le temps dans une des catégories ci-dessus, ou l'écarte. Motifs séparés par des virgules, cherchés sans égard à la casse dans l'application, le titre de la fenêtre et l'adresse ; « app: », « titre: » ou « url: » restreint à ce champ, /…/ est une expression régulière."));
+      this._editeurLignes(c, {
+        lire: () => Ariane.lignesReglesActivite(s.activiteRegles),
+        ecrire: async (l) => { s.activiteRegles = Ariane.texteReglesActivite(l.map((x) => Object.assign({}, x, { couleur: '' }))); await maj(); this.plugin._rafraichirActiviteDiffere(); },
+        nouvelle: () => ({ categorie: nomsCategories()[0] || '', couleur: '', motifs: '' }),
+        ajout: tr('Ajouter une règle'),
+        champs: [
+          { cle: 'categorie', type: 'choix', largeur: '200px',
+            options: () => nomsCategories().map((n) => [n, n]).concat([['-', tr('Écarter')]]) },
           { cle: 'motifs', place: tr('app:Zotero, .pdf, cairn.info'), large: true },
         ],
       });
@@ -2472,9 +2503,14 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       }
       new obsidian.Setting(c)
         .setName(tr('Catégorie par défaut'))
-        .setDesc(tr("Pour ce qu'aucune règle ne classe. Vide : ce temps n'est pas affiché."))
-        .addText((t) => t.setValue(s.activiteAutre || '')
-          .onChange(async (v) => { s.activiteAutre = v.trim(); await maj(); this.plugin._rafraichirActiviteDiffere(); }));
+        .setDesc(tr("Pour ce qu'aucune règle ne classe."))
+        .addDropdown((d) => {
+          d.addOption('', tr('Ne pas afficher ce temps'));
+          const noms = nomsCategories();
+          for (const n of noms) d.addOption(n, n);
+          if (s.activiteAutre && !noms.includes(s.activiteAutre)) d.addOption(s.activiteAutre, s.activiteAutre);
+          d.setValue(s.activiteAutre || '').onChange(async (v) => { s.activiteAutre = v; await maj(); this.plugin._rafraichirActiviteDiffere(); });
+        });
       new obsidian.Setting(c)
         .setName(tr('Grain'))
         .setDesc(tr("En minutes. La journée est découpée en tranches de cette durée ; chacune prend la catégorie qui l'a le plus occupée. Une interruption plus courte qu'une tranche ne coupe pas un créneau."))
@@ -2622,24 +2658,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       this._section(c, tr('IA de l\'activité'));
       this._aide(c, tr("Sur chaque créneau réel, l'IA écrit ce qui a été fait et le range dans une de vos catégories, dont une pour la vie privée et les distractions (rayée dans le calendrier). Clic droit sur un créneau réel : résumer ce créneau ou la journée ; commande « Activité réelle : résumer la semaine affichée (IA) ». Les résumés sont gardés dans les fichiers du jour (« .ariane/jours »). Avec un fournisseur en ligne (Mistral, Claude), les titres de fenêtres et les sites lui sont envoyés ; Ollama et LM Studio restent sur l'ordinateur."));
       this._aide(c, tr('L’IA de chacune de ces tâches se choisit plus haut, sous « Activité ». Le premier jet des rattachements est local, sans IA.'));
-      new obsidian.Setting(c)
-        .setName(tr('Catégories'))
-        .setDesc(tr("Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Gardez une catégorie pour la vie privée et les distractions."))
-        .addButton((b) => b.setButtonText(tr('Rétablir les catégories par défaut')).onClick(async () => {
-          s.activiteCategoriesIA = DEFAULT_SETTINGS.activiteCategoriesIA;
-          await maj(); this.plugin._rafraichirActiviteDiffere(); this.display();
-        }));
-      this._editeurLignes(c, {
-        lire: () => Ariane.compilerCategoriesIA(s.activiteCategoriesIA),
-        ecrire: async (l) => { s.activiteCategoriesIA = Ariane.texteCategoriesIA(l); await maj(); this.plugin._rafraichirActiviteDiffere(); },
-        nouvelle: () => ({ nom: '', couleur: '#6c8ead', description: '' }),
-        ajout: tr('Ajouter une catégorie'),
-        champs: [
-          { cle: 'couleur', type: 'couleur' },
-          { cle: 'nom', place: tr('Nom'), largeur: '170px' },
-          { cle: 'description', place: tr('Ce qu\'elle recouvre, pour guider l\'IA'), large: true },
-        ],
-      });
+      this._aide(c, tr("Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA."));
       new obsidian.Setting(c)
         .setName(tr('Contexte donné à l\'IA'))
         .setDesc(tr('Qui vous êtes et sur quoi vous travaillez : de quoi distinguer le travail du reste.'))

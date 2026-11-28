@@ -362,3 +362,21 @@ test('rattachement local : texte d’un créneau sans le bruit des applications 
   ] });
   assert.equal(t, 'Animation du TD1\nCours HEG - TD1\nThéorie générale des systèmes - Hartwig - 1973\ncairn.info');
 });
+
+test('catégories d\'activité : une seule liste, les règles y prennent la leur', () => {
+  const regles = 'Notes #7c5cbf = app:Obsidian\nLecture #4f9d69 = app:Zotero, .pdf\nRecherche #c08a2e = cairn.info\n'
+    + 'Messagerie #8a8a8a = app:Mail\nSport #ff0000 = strava.com\n- = app:loginwindow';
+  const cats = 'Rédaction #4a7fd6 : écrire\nLecture #4f9d69 : lire\nRecherche documentaire #c08a2e : chercher\n'
+    + 'Enseignement #2a9d8f : cours\nMessagerie et administratif #8a8a8a : courriels';
+  const u = Ariane.unifierCategoriesActivite(regles, cats, 'Messagerie');
+  assert.equal(u.regles, 'Rédaction = app:Obsidian\nLecture = app:Zotero, .pdf\nRecherche documentaire = cairn.info\n'
+    + 'Messagerie et administratif = app:Mail\nSport = strava.com\n- = app:loginwindow');
+  const liste = Ariane.compilerCategoriesIA(u.categories);
+  assert.deepEqual(liste.map((c) => c.nom), ['Rédaction', 'Lecture', 'Recherche documentaire', 'Enseignement', 'Messagerie et administratif', 'Sport']);
+  assert.deepEqual(liste[5], { nom: 'Sport', couleur: '#ff0000', description: '' }, 'une catégorie propre aux règles rejoint la liste, avec sa couleur');
+  assert.equal(liste[0].description, 'écrire', 'les descriptions sont gardées');
+  assert.equal(u.autre, 'Messagerie et administratif');
+  // Déjà unifiée : rien ne bouge.
+  const v = Ariane.unifierCategoriesActivite(u.regles, u.categories, u.autre);
+  assert.deepEqual(v, u);
+});

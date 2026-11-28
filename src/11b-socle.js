@@ -520,6 +520,16 @@ const avecSocle = (Base) => class extends Base {
       if (this.settings.exportStyleCelluleTableau === 'Champ de tableau') this.settings.exportStyleCelluleTableau = DEFAULT_SETTINGS.exportStyleCelluleTableau;
       this.settings._tableauxAcademiques = true;
     }
+    // Migration : une seule liste de catégories d'activité (celle de l'IA) ;
+    // les règles y prennent la leur (voir unifierCategoriesActivite).
+    if (!this.settings._categoriesUniques) {
+      const u = Ariane.unifierCategoriesActivite(this.settings.activiteRegles,
+        this.settings.activiteCategoriesIA, this.settings.activiteAutre);
+      this.settings.activiteRegles = u.regles;
+      this.settings.activiteCategoriesIA = u.categories;
+      this.settings.activiteAutre = u.autre;
+      this.settings._categoriesUniques = true;
+    }
     // Migration : « Organisation » ne recouvre plus les notes, qui sont de la
     // rédaction (voir reglesIntegrees). La description restée à l'ancien
     // défaut suit le nouveau ; une description retouchée est gardée.
