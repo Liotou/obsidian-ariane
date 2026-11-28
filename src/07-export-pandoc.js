@@ -229,10 +229,43 @@ async function deplierIntegrations(texte, lire, lireImage, profondeur, vus) {
   return out.join('\n');
 }
 
+// Les formules mathématiques, mises à l'abri le temps de la préparation :
+// chaque « $$ … $$ » (même sur plusieurs lignes) et chaque « $…$ » en ligne
+// devient un repère inerte, rendu tel quel à la fin. Sans cela, le
+// découpage en paragraphes (normaliserBlocsPandoc) coupait un bloc « $$ »
+// en trois, et pandoc n'y voyait plus de formule ; les espaces insécables,
+// les citations et les liens touchaient aussi à leur contenu. Le code
+// (« ``` », « ` ») est laissé tel quel. En ligne, la règle de pandoc :
+// rien d'espacé contre les « $ », pas de chiffre après le second (« 5 $ »).
+const ZFA_RE_FORMULE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?=[^\s$])((?:\\\$|[^$\n])*?[^\s\\])\$(?![\d$])/g;
+
+function abriterFormules(texte) {
+  const formules = [];
+  const t = String(texte).replace(ZFA_RE_FORMULE, (m, code, bloc, ligne) => {
+    if (code) return m;
+    // Dans un encadré, les lignes de la formule portent « > » : on l'ôte,
+    // le repère restant sur la ligne de l'encadré. Pas de ligne vide dans
+    // une formule, que pandoc couperait.
+    const f = bloc != null
+      ? '$$' + bloc.split('\n').map((x) => x.replace(/^[ \t]*>[ \t]?/, '')).filter((x) => x.trim()).join('\n') + '$$'
+      : '$' + ligne + '$';
+    formules.push(f);
+    return 'ZFAFORMULE' + (formules.length - 1) + 'Z';
+  });
+  return { texte: t, formules };
+}
+
+function rendreFormules(texte, formules) {
+  return String(texte).replace(/ZFAFORMULE(\d+)Z/g, (m, i) => (formules[+i] != null ? formules[+i] : m));
+}
+
 // Prépare le markdown : citations, titres, encadrés, blocs à ne pas exporter.
 function preparerMarkdownExport(contenu, resoudre, opts) {
   const o = opts || {};
   let s = String(contenu).replace(/^---\n[\s\S]*?\n---\n?/, '');
+  // 0. Les formules, à l'abri de toutes les passes qui suivent.
+  const abri = abriterFormules(s);
+  s = abri.texte;
 
   // 1. Bibliographie d'Ariane : Zotero produira la sienne.
   s = s.replace(/%%\s*ariane:biblio\s*%%[\s\S]*?%%\s*\/ariane:biblio\s*%%/g, '');
@@ -348,6 +381,9 @@ function preparerMarkdownExport(contenu, resoudre, opts) {
 
   // 9. Les repères des commentaires deviennent des commentaires Word.
   s = commentairesVersPandoc(s, coms.liste, o);
+
+  // 10. Les formules reviennent, telles qu'écrites.
+  s = rendreFormules(s, abri.formules);
 
   return s.replace(/\n{3,}/g, '\n\n').trim();
 }
