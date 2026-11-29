@@ -43,9 +43,7 @@ function auteurBiblio(nom) {
     famille = t.split(',')[0].trim();
     prenoms = t.split(',').slice(1).join(' ').trim();
   } else {
-    const parts = t.split(/\s+/).filter(Boolean);
-    famille = parts.length > 1 ? parts[parts.length - 1] : t;
-    prenoms = parts.slice(0, -1).join(' ');
+    ({ nom: famille, prenom: prenoms } = separerNomPrenom(t));
   }
   const initiales = prenoms
     .split(/[\s-]+/).filter(Boolean)

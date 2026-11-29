@@ -34,6 +34,8 @@ module.exports._test = {
   footnotesVersCitations,
   citationsNarrativesVersPandoc,
   narratifDepuisLibelle,
+  separerNomPrenom,
+  auteurBiblio,
   estLibelleNarratif,
   insertionNarrative,
   MODES_DEPOT_CITATION,

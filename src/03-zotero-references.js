@@ -294,8 +294,15 @@ function nomFamille(s) {
   return (parts.length ? parts[parts.length - 1] : t).toLowerCase();
 }
 
+// Les particules qui appartiennent au nom de famille, dans l'ordre
+// « Prénom Nom » où ZotFlow écrit les auteurs : « Jean-Louis Le Moigne »,
+// « Charles de Gaulle », « Johannes van der Waals ».
+const PARTICULES_NOM = new Set(['de', 'du', 'des', 'd\'', 'd’', 'la', 'le', 'les', 'l\'', 'l’',
+  'van', 'von', 'der', 'den', 'ter', 'ten', 'zu', 'di', 'da', 'del', 'della', 'dei', 'degli', 'do', 'dos', 'das']);
+
 // Sépare un nom complet en { nom (famille), prenom }. Gère « Nom, Prénom » et
-// l'ordre occidental « Prénom Nom » (dernier mot = nom de famille).
+// l'ordre occidental « Prénom Nom » : le dernier mot, avec les particules qui
+// le précèdent (« Le Moigne », « de Gaulle »), un prénom au moins restant.
 function separerNomPrenom(nomComplet) {
   const s = sansLien(String(nomComplet || '')).trim();
   if (!s) return { nom: '', prenom: '' };
@@ -305,7 +312,9 @@ function separerNomPrenom(nomComplet) {
   }
   const parts = s.split(/\s+/).filter(Boolean);
   if (parts.length <= 1) return { nom: s, prenom: '' };
-  return { nom: parts[parts.length - 1], prenom: parts.slice(0, -1).join(' ') };
+  let i = parts.length - 1;
+  while (i > 1 && PARTICULES_NOM.has(parts[i - 1].toLowerCase())) i--;
+  return { nom: parts.slice(i).join(' '), prenom: parts.slice(0, i).join(' ') };
 }
 
 // --- Références citées via API bibliographique (fonctions pures, testables) ---

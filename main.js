@@ -4374,8 +4374,15 @@ function nomFamille(s) {
   return (parts.length ? parts[parts.length - 1] : t).toLowerCase();
 }
 
+// Les particules qui appartiennent au nom de famille, dans l'ordre
+// « Prénom Nom » où ZotFlow écrit les auteurs : « Jean-Louis Le Moigne »,
+// « Charles de Gaulle », « Johannes van der Waals ».
+const PARTICULES_NOM = new Set(['de', 'du', 'des', 'd\'', 'd’', 'la', 'le', 'les', 'l\'', 'l’',
+  'van', 'von', 'der', 'den', 'ter', 'ten', 'zu', 'di', 'da', 'del', 'della', 'dei', 'degli', 'do', 'dos', 'das']);
+
 // Sépare un nom complet en { nom (famille), prenom }. Gère « Nom, Prénom » et
-// l'ordre occidental « Prénom Nom » (dernier mot = nom de famille).
+// l'ordre occidental « Prénom Nom » : le dernier mot, avec les particules qui
+// le précèdent (« Le Moigne », « de Gaulle »), un prénom au moins restant.
 function separerNomPrenom(nomComplet) {
   const s = sansLien(String(nomComplet || '')).trim();
   if (!s) return { nom: '', prenom: '' };
@@ -4385,7 +4392,9 @@ function separerNomPrenom(nomComplet) {
   }
   const parts = s.split(/\s+/).filter(Boolean);
   if (parts.length <= 1) return { nom: s, prenom: '' };
-  return { nom: parts[parts.length - 1], prenom: parts.slice(0, -1).join(' ') };
+  let i = parts.length - 1;
+  while (i > 1 && PARTICULES_NOM.has(parts[i - 1].toLowerCase())) i--;
+  return { nom: parts.slice(i).join(' '), prenom: parts.slice(0, i).join(' ') };
 }
 
 // --- Références citées via API bibliographique (fonctions pures, testables) ---
@@ -5220,9 +5229,7 @@ function auteurBiblio(nom) {
     famille = t.split(',')[0].trim();
     prenoms = t.split(',').slice(1).join(' ').trim();
   } else {
-    const parts = t.split(/\s+/).filter(Boolean);
-    famille = parts.length > 1 ? parts[parts.length - 1] : t;
-    prenoms = parts.slice(0, -1).join(' ');
+    ({ nom: famille, prenom: prenoms } = separerNomPrenom(t));
   }
   const initiales = prenoms
     .split(/[\s-]+/).filter(Boolean)
@@ -12959,12 +12966,8 @@ const avecNoteAtomes = (Base) => class extends Base {
       const fm = cache ? cache.frontmatter : null;
       if (fm && fm.creators) {
         const creators = (Array.isArray(fm.creators) ? fm.creators : [fm.creators]).map(sansLien);
-        const familles = creators
-          .map((c) => {
-            const s = String(c).trim();
-            return s.includes(',') ? s.split(',')[0].trim() : s.split(/\s+/).pop();
-          })
-          .filter(Boolean);
+        // « Jean-Louis Le Moigne » : « Le Moigne », particule comprise.
+        const familles = creators.map((c) => separerNomPrenom(c).nom).filter(Boolean);
         const an = String(fm.year || fm.date || '').match(/\d{4}/);
         return this.formaterAuteurs(familles, an ? an[0] : '');
       }
@@ -63215,6 +63218,8 @@ module.exports._test = {
   footnotesVersCitations,
   citationsNarrativesVersPandoc,
   narratifDepuisLibelle,
+  separerNomPrenom,
+  auteurBiblio,
   estLibelleNarratif,
   insertionNarrative,
   MODES_DEPOT_CITATION,

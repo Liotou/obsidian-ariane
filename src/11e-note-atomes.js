@@ -1016,12 +1016,8 @@ const avecNoteAtomes = (Base) => class extends Base {
       const fm = cache ? cache.frontmatter : null;
       if (fm && fm.creators) {
         const creators = (Array.isArray(fm.creators) ? fm.creators : [fm.creators]).map(sansLien);
-        const familles = creators
-          .map((c) => {
-            const s = String(c).trim();
-            return s.includes(',') ? s.split(',')[0].trim() : s.split(/\s+/).pop();
-          })
-          .filter(Boolean);
+        // « Jean-Louis Le Moigne » : « Le Moigne », particule comprise.
+        const familles = creators.map((c) => separerNomPrenom(c).nom).filter(Boolean);
         const an = String(fm.year || fm.date || '').match(/\d{4}/);
         return this.formaterAuteurs(familles, an ? an[0] : '');
       }
