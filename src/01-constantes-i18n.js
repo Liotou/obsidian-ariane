@@ -67,8 +67,15 @@ const TEXTES = {
     "Libellé des sources associées": "Label for associated sources",
     "Les autres sources rattachées à une annotation par la commande « Annotations : revoir les sources mentionnées dans mes commentaires ».": "Other sources linked to an annotation by the command \"Annotations: review the sources mentioned in my comments\".",
     "Les références citées dans vos annotations, leur rattachement aux sources Zotero, et les fiches auteurs.": "The references cited in your annotations, how they link to Zotero sources, and the author notes.",
-    "Touche qui alterne le style de citation": "Key that switches the citation style",
-    "Pendant le glisser, chaque appui fait alterner « (Auteur, année) » et « Auteur (année) ». Seules les touches de modification sont possibles : le clavier se tait pendant un glisser. Sur Mac, Commande peut changer l'effet du glisser dans certaines fenêtres.": "While dragging, each press switches between \"(Author, year)\" and \"Author (year)\". Only modifier keys work: the keyboard is silent during a drag. On Mac, Command may change the drag effect in some windows.",
+    "Touche qui change de mode": "Key that changes the mode",
+    "Pendant le glisser, chaque appui passe au mode suivant parmi ceux que vous gardez ci-dessous. Seules les touches de modification sont possibles : le clavier se tait pendant un glisser. Sur Mac, Commande peut changer l'effet du glisser dans certaines fenêtres.": "While dragging, each press moves to the next mode among those you keep below. Only modifier keys work: the keyboard is silent during a drag. On Mac, Command may change the drag effect in some windows.",
+    "Modes proposés au glisser": "Modes offered while dragging",
+    "La touche les fait défiler dans cet ordre. Une cellule de tableau ne reçoit pas de citation textuelle.": "The key cycles through them in this order. A table cell does not receive a quotation.",
+    "« Citation »": "“Quotation”",
+    "La référence entre parenthèses, en fin de phrase. Mode de départ sur un paragraphe.": "The reference in parentheses, at the end of the sentence. Starting mode on a paragraph.",
+    "La référence au fil de la phrase, au point exact du dépôt. Mode de départ sur une ligne vide.": "The reference within the sentence, exactly where you drop. Starting mode on an empty line.",
+    "Le texte cité de l'annotation (son encadré « quote »), suivi de sa référence : en ligne sur une phrase, en bloc sur une ligne vide.": "The annotation's quoted text (its quote callout), followed by its reference: inline on a sentence, as a block on an empty line.",
+    "Aucun texte cité dans cette annotation : seule la référence est posée.": "This annotation has no quoted text: only the reference is inserted.",
     "Option (⌥)": "Option (⌥)",
     "Contrôle (⌃)": "Control (⌃)",
     "Contrôle (Ctrl)": "Control (Ctrl)",
@@ -2630,6 +2637,19 @@ const FOURNISSEURS_IA = [
   { id: 'apple', nom: 'Apple Intelligence (sur ce Mac)', modele: '' },
 ];
 
+// Les modes de dépôt d'une citation au glisser-déposer, dans l'ordre où la
+// touche réglée les fait défiler. Un mode nouveau s'ajoute ici, puis se pose
+// dans poserCitations (section 11e) ; le réglage « Modes proposés au glisser »
+// en dresse la liste d'après ce registre.
+const MODES_DEPOT_CITATION = [
+  { id: 'parenthese', nom: '(Auteur, année)',
+    desc: 'La référence entre parenthèses, en fin de phrase. Mode de départ sur un paragraphe.' },
+  { id: 'narratif', nom: 'Auteur (année)',
+    desc: 'La référence au fil de la phrase, au point exact du dépôt. Mode de départ sur une ligne vide.' },
+  { id: 'citation', nom: '« Citation »',
+    desc: 'Le texte cité de l\'annotation (son encadré « quote »), suivi de sa référence : en ligne sur une phrase, en bloc sur une ligne vide.' },
+];
+
 const DEFAULT_SETTINGS = {
   modules: null,                // ids des modules actifs ; null : profil « Tout »
   langue: 'auto',               // 'auto' | 'fr' | 'en'
@@ -2865,7 +2885,8 @@ const DEFAULT_SETTINGS = {
   ponctuationInsecable: true, // texte justifié : ponctuation jamais séparée de son mot
   figuresNumerotees: true,    // « Figure N. Légende » sous chaque image seule sur sa ligne
   tableauxNumerotes: true,    // « Tableau N. Titre » au-dessus de chaque tableau
-  dropToucheStyle: 'shift', // touche qui alterne « (Auteur, année) » et « Auteur (année) » au glisser
+  dropToucheStyle: 'shift', // touche qui fait défiler les modes de dépôt au glisser
+  dropModes: ['parenthese', 'narratif', 'citation'], // modes proposés, dans l'ordre (MODES_DEPOT_CITATION)
   titreSectionNotes: 'Annotations de lecture associées', // en-tête de la section des notes
   modeleCitation: '{{auteurs}}, {{annee}}, p. {{page}}',
   separateurCitation: ' ; ',

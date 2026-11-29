@@ -1012,8 +1012,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setDesc(tr('Variables : {{auteurs}}, {{auteursComplets}}, {{annee}}, {{page}}, {{key}}. Les fragments restés vides sont retirés.'))
       .addText((t) => t.setValue(s.modeleCitation || '').onChange(async (v) => { s.modeleCitation = v.trim() || '{{auteurs}}, {{annee}}, p. {{page}}'; await maj(); }));
     new obsidian.Setting(c)
-      .setName(tr('Touche qui alterne le style de citation'))
-      .setDesc(tr("Pendant le glisser, chaque appui fait alterner « (Auteur, année) » et « Auteur (année) ». Seules les touches de modification sont possibles : le clavier se tait pendant un glisser. Sur Mac, Commande peut changer l'effet du glisser dans certaines fenêtres."))
+      .setName(tr('Touche qui change de mode'))
+      .setDesc(tr("Pendant le glisser, chaque appui passe au mode suivant parmi ceux que vous gardez ci-dessous. Seules les touches de modification sont possibles : le clavier se tait pendant un glisser. Sur Mac, Commande peut changer l'effet du glisser dans certaines fenêtres."))
       .addDropdown((d) => d
         .addOption('shift', tr('Maj'))
         .addOption('alt', obsidian.Platform.isMacOS ? tr('Option (⌥)') : 'Alt')
@@ -1021,6 +1021,44 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .addOption('meta', obsidian.Platform.isMacOS ? tr('Commande (⌘)') : 'Windows')
         .setValue(s.dropToucheStyle || 'shift')
         .onChange(async (v) => { s.dropToucheStyle = v; await maj(); }));
+    {
+      // Les modes de dépôt (registre MODES_DEPOT_CITATION) : chacun se garde
+      // ou s'écarte, et se range ; la touche les fait défiler dans cet ordre.
+      new obsidian.Setting(c)
+        .setName(tr('Modes proposés au glisser'))
+        .setDesc(tr('La touche les fait défiler dans cet ordre. Une cellule de tableau ne reçoit pas de citation textuelle.'));
+      const boite = c.createDiv({ cls: 'zfa-reglage-modes-depot' });
+      const dessiner = () => {
+        boite.empty();
+        const gardes = modesDepotRetenus(s.dropModes);
+        const ordre = gardes.concat(MODES_DEPOT_CITATION.map((m) => m.id).filter((id) => !gardes.includes(id)));
+        const ecrire = async (liste) => { s.dropModes = liste; await maj(); dessiner(); };
+        ordre.forEach((id, i) => {
+          const m = MODES_DEPOT_CITATION.find((x) => x.id === id);
+          const garde = gardes.includes(id);
+          const r = new obsidian.Setting(boite).setName(tr(m.nom)).setDesc(tr(m.desc));
+          if (garde && i > 0) {
+            r.addExtraButton((b) => b.setIcon('arrow-up').setTooltip(tr('Monter')).onClick(() => {
+              const l = gardes.slice();
+              [l[i - 1], l[i]] = [l[i], l[i - 1]];
+              ecrire(l);
+            }));
+          }
+          if (garde && i < gardes.length - 1) {
+            r.addExtraButton((b) => b.setIcon('arrow-down').setTooltip(tr('Descendre')).onClick(() => {
+              const l = gardes.slice();
+              [l[i + 1], l[i]] = [l[i], l[i + 1]];
+              ecrire(l);
+            }));
+          }
+          r.addToggle((t) => t.setValue(garde).onChange((v) => {
+            const l = v ? gardes.concat([id]) : gardes.filter((x) => x !== id);
+            ecrire(l.length ? l : ['parenthese']);
+          }));
+        });
+      };
+      dessiner();
+    }
     new obsidian.Setting(c)
       .setName(tr('Apparat « cité dans »'))
       .setDesc(tr("Quand une annotation cite un travail absent de Zotero (donc non consulté directement), la citation prend la forme « Auteur A, 2020, p. 45, cité dans Auteur B, 2015, p. 12 ». Si ce travail figure dans Zotero, il est cité directement. Texte inséré entre les deux références :"))

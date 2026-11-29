@@ -35,10 +35,17 @@ test('glisser depuis Suggestions : l’annotation est reconnue dès le survol', 
   g._sourceGlissee = '02 - Annotations/@hardyOrganizingRiskOrganization2020/WCYQ2RJU.md';
   assert.equal(g.obtenirCleGlissee(survol, true), 'WCYQ2RJU');
   assert.equal(g.glisserCitable(survol), true);
-  // La touche réglée (Commande) fait alterner le style.
+  // La touche réglée (Commande) fait défiler les modes ; la tenir enfoncée
+  // ne compte qu'un appui.
   assert.equal(g.styleGlisser(survol, false), 'parenthese');
   g.suivreMajGlisser({ metaKey: true });
+  g.suivreMajGlisser({ metaKey: true });
   assert.equal(g.styleGlisser(survol, false), 'narratif');
+  g.suivreMajGlisser({ metaKey: false });
+  g.suivreMajGlisser({ metaKey: true });
+  assert.equal(g.styleGlisser(survol, false), 'citation');
+  // Une cellule de tableau saute la citation textuelle.
+  assert.equal(g.styleGlisser(survol, false, true), 'parenthese');
   g.suivreMajGlisser({ metaKey: false });
   g.suivreMajGlisser({ metaKey: true });
   assert.equal(g.styleGlisser(survol, false), 'parenthese');

@@ -1688,18 +1688,20 @@ const avecNoteAtomes = (Base) => class extends Base {
 
   /* ------------------------------ Événements DnD ------------------------- */
 
-  // ── deux styles de citation au dépôt ──
-  //  « (Auteur, année) » par défaut sur un paragraphe ; « Auteur (année) »,
-  //  pour parler d'un auteur à la troisième personne, par défaut sur une
-  //  ligne vide. Chaque appui sur la touche réglée (Maj
-  //  par défaut), pendant le glisser, fait alterner l'un et l'autre. Le clavier se tait pendant un
+  // ── modes de dépôt d'une citation ──
+  //  Les modes du registre MODES_DEPOT_CITATION que gardent les réglages :
+  //  « (Auteur, année) », de départ sur un paragraphe ; « Auteur (année) »,
+  //  pour parler d'un auteur à la troisième personne, de départ sur une
+  //  ligne vide ; « Citation », le texte cité de l'annotation suivi de sa
+  //  référence. Chaque appui sur la touche réglée (Maj par défaut), pendant
+  //  le glisser, passe au mode suivant. Le clavier se tait pendant un
   //  glisser, mais chaque « dragover » porte l'état des touches : on guette
-  //  le passage de Maj relâchée à Maj enfoncée. Une étiquette suit le
-  //  curseur et montre le style en cours ; en narratif, une barre marque le
-  //  point exact d'insertion, à la place du surlignage de la phrase.
+  //  le passage de la touche relâchée à la touche enfoncée. Une étiquette
+  //  suit le curseur et montre le mode en cours ; hors parenthèse, une barre
+  //  marque le point exact d'insertion, à la place du surlignage de la phrase.
 
   reinitialiserStyleGlisser() {
-    this._styleInverse = false;
+    this._pressionsGlisser = 0;
     this._majGlisser = false;
     this._glisserCitable = null;
     this._conceptsGlisses = null;
@@ -1721,7 +1723,7 @@ const avecNoteAtomes = (Base) => class extends Base {
   suivreMajGlisser(e) {
     const maj = !!(e && e[Ariane.toucheStyleGlisser(this.settings.dropToucheStyle).prop]);
     if (maj && !this._majGlisser) {
-      this._styleInverse = !this._styleInverse;
+      this._pressionsGlisser = (this._pressionsGlisser || 0) + 1;
     }
     this._majGlisser = maj;
   }
@@ -1738,13 +1740,21 @@ const avecNoteAtomes = (Base) => class extends Base {
     return this._glisserCitable;
   }
 
-  // Le style du dépôt : « (Auteur, année) » sur un paragraphe, « Auteur
-  // (année) » sur une ligne vide, où l'on commence une phrase ; la touche
-  // réglée inverse l'un et l'autre.
-  styleGlisser(e, ligneVide) {
+  // Les modes de dépôt proposés, d'après les réglages. `sansCitation` : pour
+  // une cellule de tableau, qui ne reçoit pas de citation textuelle.
+  modesGlisser(sansCitation) {
+    const modes = modesDepotRetenus(this.settings && this.settings.dropModes);
+    const out = sansCitation ? modes.filter((m) => m !== 'citation') : modes;
+    return out.length ? out : ['parenthese'];
+  }
+
+  // Le mode du dépôt : « (Auteur, année) » au départ sur un paragraphe,
+  // « Auteur (année) » sur une ligne vide, où l'on commence une phrase ;
+  // chaque appui sur la touche réglée passe au mode suivant.
+  styleGlisser(e, ligneVide, sansCitation) {
     if (!this.glisserCitable(e)) return 'parenthese';
-    const narratif = !!ligneVide !== !!this._styleInverse;
-    return narratif ? 'narratif' : 'parenthese';
+    return modeDepotCourant(this.modesGlisser(sansCitation), ligneVide ? 'narratif' : 'parenthese',
+      this._pressionsGlisser || 0);
   }
 
   // La cellule de tableau sous le pointeur, dans l'éditeur : { cm, td, ligne
@@ -1796,18 +1806,30 @@ const avecNoteAtomes = (Base) => class extends Base {
     return !fence;
   }
 
-  montrerStyleGlisser(doc, e, narratif) {
+  // L'étiquette qui suit le curseur : les modes proposés, celui en cours
+  // en relief. `modes` : la liste montrée (sans citation sur un tableau).
+  montrerStyleGlisser(doc, e, mode, modes) {
+    const liste = modes || this.modesGlisser();
     let b = this._etiquetteStyle;
-    if (!b || b.ownerDocument !== doc) {
+    if (!b || b.ownerDocument !== doc || b._modes !== liste.join()) {
       if (b) b.remove();
       b = this._etiquetteStyle = doc.body.createDiv({ cls: 'zfa-drop-style' });
-      b.createSpan({ cls: 'zfa-drop-style-choix est-parenthese', text: tr('(Auteur, année)') });
-      b.createSpan({ cls: 'zfa-drop-style-choix est-narratif', text: tr('Auteur (année)') });
-      b.createSpan({ cls: 'zfa-drop-style-aide',
-        text: tr(Ariane.toucheStyleGlisser(this.settings.dropToucheStyle).nom) + tr(' : changer') });
+      b._choix = {};
+      if (liste.length > 1) {
+        for (const id of liste) {
+          const m = MODES_DEPOT_CITATION.find((x) => x.id === id);
+          b._choix[id] = b.createSpan({ cls: 'zfa-drop-style-choix', text: tr(m ? m.nom : id) });
+        }
+        b.createSpan({ cls: 'zfa-drop-style-aide',
+          text: tr(Ariane.toucheStyleGlisser(this.settings.dropToucheStyle).nom) + tr(' : changer') });
+      } else {
+        const m = MODES_DEPOT_CITATION.find((x) => x.id === liste[0]);
+        b._choix[liste[0]] = b.createSpan({ cls: 'zfa-drop-style-choix', text: tr(m ? m.nom : liste[0]) });
+      }
+      b._modes = liste.join();
       b._largeur = 0;
     }
-    b.toggleClass('est-narratif', narratif);
+    for (const [id, el] of Object.entries(b._choix)) el.toggleClass('est-actif', id === mode);
     if (!b._largeur) b._largeur = b.offsetWidth || 220;
     const win = doc.defaultView || window;
     b.style.left = Math.max(4, Math.min(e.clientX + 16, win.innerWidth - b._largeur - 8)) + 'px';
@@ -1856,7 +1878,7 @@ const avecNoteAtomes = (Base) => class extends Base {
         cel.td.classList.add('zfa-drop-cible-cellule');
         this._celluleCible = cel.td;
       }
-      this.montrerStyleGlisser(doc, e, this.styleGlisser(e, cel.vide) === 'narratif');
+      this.montrerStyleGlisser(doc, e, this.styleGlisser(e, cel.vide, true), this.modesGlisser(true));
       return;
     }
     if (this._celluleCible) { this._celluleCible.classList.remove('zfa-drop-cible-cellule'); this._celluleCible = null; }
@@ -1872,9 +1894,10 @@ const avecNoteAtomes = (Base) => class extends Base {
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
     if (this.glisserCitable(e)) {
-      const narratif = this.styleGlisser(e, vide) === 'narratif';
-      this.montrerStyleGlisser(doc, e, narratif);
-      if (narratif) {
+      const mode = this.styleGlisser(e, vide);
+      this.montrerStyleGlisser(doc, e, mode);
+      // « Auteur (année) » et « Citation » : au point exact du dépôt.
+      if (mode !== 'parenthese') {
         this.effacerSurlignagePhrase();
         if (this.zoneDrop) { this.zoneDrop.classList.remove('zfa-drop-cible'); this.zoneDrop = null; }
         this.montrerCurseurNarratif(doc, cm, pos);
@@ -2036,7 +2059,7 @@ const avecNoteAtomes = (Base) => class extends Base {
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     // Tout ce qui dépend du geste se relève maintenant : la citation peut
     // n'être posée qu'après une atomisation.
-    const ctx = { cm, pos, vide, style: this.styleGlisser(e, vide), phrase: this.modeDrop(e, doc) === 'phrase',
+    const ctx = { cm, pos, vide, style: this.styleGlisser(e, vide, !!cel), phrase: this.modeDrop(e, doc) === 'phrase',
       cellule: cel ? { ligne: cel.ligne.number, colonne: cel.colonne } : null };
     this.reinitialiserStyleGlisser();
     this.nettoyerZoneDrop();
@@ -2075,6 +2098,12 @@ const avecNoteAtomes = (Base) => class extends Base {
       this.fusionnerCitationsEditeur(cm);
       return;
     }
+    // Le texte cité de chaque annotation, suivi de sa référence.
+    if (ctx.style === 'citation') {
+      this.poserCitationsTextuelles(ctx, cles, lien)
+        .catch((err) => console.warn('[Ariane] dépôt d’une citation textuelle :', err));
+      return;
+    }
     // Style narratif : « Auteur (année) » au point exact du dépôt.
     if (ctx.style === 'narratif') {
       const r = insertionNarrative(ligne.text, pos - ligne.from, cles.map((c) => lien(c, true)), sep);
@@ -2097,6 +2126,45 @@ const avecNoteAtomes = (Base) => class extends Base {
     // Dépôt sur le texte -> fin de la phrase visée ; dans la marge -> paragraphe.
     const insertOffset = ctx.phrase ? ligne.from + finDePhraseAvantPonct(ligne.text, pos - ligne.from) : undefined;
     this.attacherAnnotationParagraphe(cm, ligne.number, cles, insertOffset);
+  }
+
+  // Le mode « Citation » : le texte cité de chaque annotation (son encadré
+  // « quote »), suivi de sa référence. Sur une phrase, « texte » (Auteur,
+  // année, p. X) au point du dépôt ; sur une ligne vide, un bloc de citation.
+  // Aucune annotation n'a de texte cité : la référence seule, entre
+  // parenthèses, comme au mode ordinaire.
+  async poserCitationsTextuelles(ctx, cles, lien) {
+    const entrees = [];
+    for (const c of cles) {
+      let texte = '';
+      const f = typeof c === 'string' ? this.app.metadataCache.getFirstLinkpathDest(c, '') : null;
+      if (f instanceof obsidian.TFile) {
+        try { texte = texteCitationAnnotation(await this.app.vault.cachedRead(f)); } catch (err) { texte = ''; }
+      }
+      entrees.push({ texte, lien: lien(c, false) });
+    }
+    if (!entrees.some((x) => x.texte)) {
+      new obsidian.Notice(tr('Aucun texte cité dans cette annotation : seule la référence est posée.'));
+      this.poserCitations(Object.assign({}, ctx, { style: 'parenthese' }), cles);
+      return;
+    }
+    const cm = ctx.cm;
+    const doc = cm.state.doc;
+    const ligne = doc.lineAt(Math.min(ctx.pos, doc.length));
+    if (ctx.vide && ligne.text.trim() === '') {
+      const avant = ligne.number > 1 ? doc.line(ligne.number - 1).text : '';
+      const apres = ligne.number < doc.lines ? doc.line(ligne.number + 1).text : '';
+      const insert = blocCitations(entrees, avant, apres);
+      const fin = ligne.from + insert.length - (apres.trim() ? 1 : 0);
+      cm.dispatch({ changes: { from: ligne.from, to: ligne.to, insert }, selection: { anchor: fin } });
+    } else {
+      const pos = Math.min(ctx.pos, doc.length);
+      const r = insertionNarrative(ligne.text, pos - ligne.from,
+        entrees.map((x) => citationEnLigne(x.texte, x.lien)), this.settings.separateurCitation || ' ; ');
+      cm.dispatch({ changes: { from: ligne.from + r.off, insert: r.insert },
+        selection: { anchor: ligne.from + r.off + r.insert.length } });
+    }
+    try { cm.focus(); } catch (err) { /* éditeur fermé */ }
   }
 
   // Le libellé d'une citation : celui de la note, ou, pour une source citée

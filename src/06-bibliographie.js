@@ -274,6 +274,65 @@ function insertionNarrative(ligne, off, entrees, sep) {
   return { off: o, insert };
 }
 
+// ── Modes de dépôt d'une citation ──
+//  Les modes que propose le glisser-déposer (registre MODES_DEPOT_CITATION,
+//  section 1), dans l'ordre et parmi ceux que les réglages gardent. Le mode
+//  de départ dépend du lieu : « (Auteur, année) » sur un paragraphe,
+//  « Auteur (année) » sur une ligne vide ; chaque appui sur la touche réglée
+//  passe au suivant, en boucle.
+
+// Les modes retenus par les réglages : ids connus, sans doublon, dans
+// l'ordre donné. Aucun réglage : tous ; liste vidée : la parenthèse seule.
+function modesDepotRetenus(liste) {
+  const connus = MODES_DEPOT_CITATION.map((m) => m.id);
+  if (!Array.isArray(liste)) return connus.slice();
+  const out = [];
+  for (const id of liste) if (connus.includes(id) && !out.includes(id)) out.push(id);
+  return out.length ? out : ['parenthese'];
+}
+
+// Le mode en cours : celui du lieu (`naturel`), avancé d'autant de crans que
+// la touche a été pressée. Un mode naturel écarté des réglages : le premier.
+function modeDepotCourant(modes, naturel, pressions) {
+  const m = modes && modes.length ? modes : ['parenthese'];
+  const depart = Math.max(0, m.indexOf(naturel));
+  return m[(depart + Math.max(0, pressions | 0)) % m.length];
+}
+
+// Le texte cité d'une note d'annotation : le contenu de son premier encadré
+// « > [!quote] », lignes réunies en un paragraphe. Rien si la note n'en a pas.
+function texteCitationAnnotation(md) {
+  const lignes = String(md || '').split('\n');
+  const i = lignes.findIndex((l) => /^\s*>\s*\[!quote\][-+]?/i.test(l));
+  if (i < 0) return '';
+  const morceaux = [];
+  const titre = lignes[i].replace(/^\s*>\s*\[!quote\][-+]?/i, '').trim();
+  if (titre) morceaux.push(titre);
+  for (let k = i + 1; k < lignes.length && /^\s*>/.test(lignes[k]); k++) {
+    const t = lignes[k].replace(/^\s*>\s?/, '').trim();
+    if (t) morceaux.push(t);
+  }
+  return morceaux.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+// Une citation en ligne : « texte » (référence). Sans texte, la référence seule.
+function citationEnLigne(texte, lien) {
+  const t = String(texte || '').trim();
+  return (t ? '« ' + t + ' » ' : '') + '(' + lien + ')';
+}
+
+// Une citation en bloc, déposée sur une ligne vide : un paragraphe « > » par
+// entrée ({ texte, lien }), la référence au bout, séparé du texte voisin par
+// une ligne vide (sans quoi la ligne suivante prolongerait le bloc).
+// `avant` et `apres` : les lignes qui entourent la ligne vide.
+function blocCitations(entrees, avant, apres) {
+  const corps = (entrees || []).map((x) => {
+    const t = String(x.texte || '').trim();
+    return '> ' + (t ? t + ' ' : '') + '(' + x.lien + ')';
+  }).join('\n>\n');
+  return (String(avant || '').trim() ? '\n' : '') + corps + (String(apres || '').trim() ? '\n' : '');
+}
+
 // ── Notes conceptuelles glissées dans le texte ──
 //  Un concept s'écrit comme un mot de la phrase : son alias, en minuscule,
 //  sauf en tête de phrase ou pour un sigle (« ICPE »), qui garde sa casse.

@@ -123,7 +123,7 @@ test('toucheStyleGlisser : quatre touches de modification, Maj par défaut', () 
   assert.deepEqual(Ariane.toucheStyleGlisser('a'), { prop: 'shiftKey', nom: 'Maj' });
 });
 
-test('glisser sur une ligne vide : « Auteur (année) » par défaut, la touche inverse', () => {
+test('glisser sur une ligne vide : « Auteur (année) » par défaut, la touche passe au mode suivant', () => {
   const doc = (t) => { const l = t.split('\n'); return { lines: l.length, line: (n) => ({ text: l[n - 1] }) }; };
   const vide = (t, n) => Ariane.prototype.ligneVideDeposable.call({}, doc(t), n);
   assert.equal(vide('Texte\n\nSuite', 2), true);
@@ -131,12 +131,18 @@ test('glisser sur une ligne vide : « Auteur (année) » par défaut, la touche 
   assert.equal(vide('---\ntype: x\n\n---\n', 3), false);          // dans l'entête
   assert.equal(vide('```\n\n```', 2), false);                     // dans un bloc de code
   assert.equal(vide('Texte[^1]\n\n[^1]: note\n\n', 4), false);    // zone des notes
-  const style = (vide, inverse) => Ariane.prototype.styleGlisser.call(
-    { glisserCitable: () => true, _styleInverse: inverse }, {}, vide);
-  assert.equal(style(true, false), 'narratif');
-  assert.equal(style(true, true), 'parenthese');
-  assert.equal(style(false, false), 'parenthese');
-  assert.equal(style(false, true), 'narratif');
+  const style = (vide, pressions, dropModes) => Ariane.prototype.styleGlisser.call(
+    Object.assign(Object.create(Ariane.prototype), { glisserCitable: () => true, _pressionsGlisser: pressions,
+      settings: { dropModes } }), {}, vide);
+  // Les deux modes d'avant : la touche les alterne.
+  const deux = ['parenthese', 'narratif'];
+  assert.equal(style(true, 0, deux), 'narratif');
+  assert.equal(style(true, 1, deux), 'parenthese');
+  assert.equal(style(false, 0, deux), 'parenthese');
+  assert.equal(style(false, 1, deux), 'narratif');
+  // Les trois modes par défaut : la touche les fait défiler, en boucle.
+  assert.deepEqual([0, 1, 2, 3].map((k) => style(false, k)), ['parenthese', 'narratif', 'citation', 'parenthese']);
+  assert.deepEqual([0, 1, 2].map((k) => style(true, k)), ['narratif', 'citation', 'parenthese']);
 });
 
 test('cleDepuisCharge : un lien de Claudian « app://obsidian.md/… » donne le nom de la note', () => {

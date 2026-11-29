@@ -363,8 +363,8 @@ body.zfa-citations-repliees .zfa-cit.zfa-cit--ouverte .zfa-cit-pastille {
 /* Ponctuation soudée à son mot (texte justifié). */
 .zfa-insecable { white-space: nowrap; }
 
-/* Glisser une citation : style en cours (Maj alterne) et point d'insertion
-   du style narratif. */
+/* Glisser une citation : mode en cours (la touche réglée fait défiler) et
+   point d'insertion des modes posés au point exact du dépôt. */
 .zfa-drop-style {
   position: fixed; z-index: var(--layer-tooltip, 70); pointer-events: none;
   display: flex; align-items: center; gap: 4px;
@@ -373,6 +373,7 @@ body.zfa-citations-repliees .zfa-cit.zfa-cit--ouverte .zfa-cit-pastille {
   box-shadow: var(--shadow-s); font-size: var(--font-ui-smaller); white-space: nowrap;
 }
 .zfa-drop-style-choix { padding: 1px 7px; border-radius: var(--radius-s); color: var(--text-faint); }
+.zfa-drop-style-choix.est-actif,
 .zfa-drop-style:not(.est-narratif) .est-parenthese,
 .zfa-drop-style.est-narratif .est-narratif {
   background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600;
