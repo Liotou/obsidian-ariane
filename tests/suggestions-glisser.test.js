@@ -27,6 +27,8 @@ function greffon() {
 test('glisser depuis Suggestions : l’annotation est reconnue dès le survol', () => {
   const g = greffon();
   const survol = { dataTransfer: { types: ['text/plain'], getData: () => '' } };
+  // Le glisser part d'un panneau d'Obsidian : il a émis un dragstart.
+  g._glisserInterne = true;
   // Sans note de départ, rien n'est reconnu pendant le survol.
   g.reinitialiserStyleGlisser();
   assert.equal(g.glisserCitable(survol), false);
@@ -49,4 +51,22 @@ test('glisser depuis Suggestions : l’annotation est reconnue dès le survol', 
   g.suivreMajGlisser({ metaKey: false });
   g.suivreMajGlisser({ metaKey: true });
   assert.equal(g.styleGlisser(survol, false), 'parenthese');
+});
+
+test('glisser depuis l’application Zotero : citable dès le survol, la touche change de mode', () => {
+  const g = greffon();
+  // Venu d'une autre application : ni dragstart, contenu illisible au survol.
+  const survol = { dataTransfer: { types: ['text/plain', 'text/html'], getData: () => '' } };
+  g.reinitialiserStyleGlisser();
+  assert.equal(g.glisserCitable(survol), true);
+  assert.equal(g.styleGlisser(survol, false), 'parenthese');
+  g.suivreMajGlisser({ metaKey: true });
+  assert.equal(g.styleGlisser(survol, false), 'narratif');
+  // Des fichiers du Finder ne sont pas des citations.
+  g.reinitialiserStyleGlisser();
+  assert.equal(g.glisserCitable({ dataTransfer: { types: ['Files'], getData: () => '' } }), false);
+  // Un texte déplacé dans l'éditeur non plus.
+  g.reinitialiserStyleGlisser();
+  g._glisserInterne = true;
+  assert.equal(g.glisserCitable(survol), false);
 });

@@ -1735,9 +1735,22 @@ const avecNoteAtomes = (Base) => class extends Base {
       const dt = e && e.dataTransfer;
       const zotflow = !!(dt && Array.from(dt.types || []).includes(Ariane.MIME_ZOTFLOW));
       this._glisserCitable = !!((this.glisseDepuisPanier && this.panier && this.panier.length)
-        || zotflow || this.obtenirCleGlissee(e, true));
+        || zotflow || this.glisserTexteExterne(e) || this.obtenirCleGlissee(e, true));
     }
     return this._glisserCitable;
+  }
+
+  // Un texte venu d'une autre application : peut-être un surlignage glissé
+  // depuis Zotero. Son contenu ne se lit qu'au dépôt (le navigateur le tient
+  // secret pendant le survol) : on le tient donc pour citable dès l'entrée,
+  // pour que l'étiquette paraisse et que la touche change de mode. Au dépôt,
+  // un texte qui n'est pas une citation de Zotero se pose comme d'habitude.
+  // Un glisser né dans Obsidian émet un dragstart (_glisserInterne) ; des
+  // fichiers glissés depuis le Finder ne sont pas des citations.
+  glisserTexteExterne(e) {
+    if (this._glisserInterne) return false;
+    const types = Array.from((e && e.dataTransfer && e.dataTransfer.types) || []);
+    return !types.includes('Files') && (types.includes('text/html') || types.includes('text/plain'));
   }
 
   // Les modes de dépôt proposés, d'après les réglages. `sansCitation` : pour
@@ -2137,7 +2150,12 @@ const avecNoteAtomes = (Base) => class extends Base {
     const entrees = [];
     for (const c of cles) {
       let texte = '';
-      const f = typeof c === 'string' ? this.app.metadataCache.getFirstLinkpathDest(c, '') : null;
+      // Une note que l'atomisation vient de créer peut manquer encore au
+      // cache des liens : on la cherche alors par son nom.
+      const f = typeof c === 'string'
+        ? (this.app.metadataCache.getFirstLinkpathDest(c, '')
+          || this.app.vault.getMarkdownFiles().find((x) => x.basename === c) || null)
+        : null;
       if (f instanceof obsidian.TFile) {
         try { texte = texteCitationAnnotation(await this.app.vault.cachedRead(f)); } catch (err) { texte = ''; }
       }
