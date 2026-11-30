@@ -717,7 +717,7 @@ const avecChronologie = (Base) => class extends Base {
 
   async analyseChronologie(debut, fin) {
     // La catégorie personnelle, sous le nom que lui donne la liste de Monsieur.
-    const perso = Ariane.categoriePersonnelle(this.categoriesIA ? this.categoriesIA() : []);
+    const perso = Ariane.categoriePersonnelle(this.categoriesIA ? this.categoriesIA() : [], this.settings.activiteCategoriePrivee);
     const auj = jourIsoDe(new Date());
     const jours = [];
     for (let j = debut; j < fin && j <= auj; j = Ariane.decalerJour(j, 1)) jours.push(j);

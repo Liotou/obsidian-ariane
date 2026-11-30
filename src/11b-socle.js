@@ -554,6 +554,11 @@ const avecSocle = (Base) => class extends Base {
       this.settings.activiteAutre = u.autre;
       this.settings._categoriesUniques = true;
     }
+    // Migration : la catégorie de la vie privée, désormais désignée par un
+    // réglage ; reprise une fois d'après les noms des catégories.
+    if (this.settings.activiteCategoriePrivee == null) {
+      this.settings.activiteCategoriePrivee = Ariane.devinerCategoriePrivee(Ariane.compilerCategoriesIA(this.settings.activiteCategoriesIA));
+    }
     // Migration : « Organisation » ne recouvre plus les notes, qui sont de la
     // rédaction (voir reglesIntegrees). La description restée à l'ancien
     // défaut suit le nouveau ; une description retouchée est gardée.

@@ -31,9 +31,11 @@ const avecConcentration = (Base) => class extends Base {
     return (cle) => l.some((x) => cle === x || cle.endsWith('.' + x));
   }
 
-  // Une catégorie de vie privée ou de distraction (même lecture que l'IA).
-  static estCategorieDistraction(nom) {
-    return /personnel|distraction|priv|loisir/i.test(String(nom || ''));
+  // La catégorie d'une règle est-elle celle de la vie privée (réglage
+  // activiteCategoriePrivee) ?
+  static estCategorieDistraction(nom, nomPrive) {
+    const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    return !!norm(nomPrive) && norm(nom) === norm(nomPrive);
   }
 
   // Les micro-interruptions d'un jour : [{ deb, fin, quoi, source, genre,
@@ -193,7 +195,7 @@ const avecConcentration = (Base) => class extends Base {
   // appris. L'iPhone, faute de mieux, est jugé comme le Mac.
   _jugeDistraction() {
     const s = this.settings;
-    const sig = [s.distractionsListe, s.distractionsExceptions, s.activiteRegles, s.activiteCategoriesIA].join('\u0001');
+    const sig = [s.distractionsListe, s.distractionsExceptions, s.activiteRegles, s.activiteCategoriesIA, s.activiteCategoriePrivee].join('\u0001');
     if (this._juge && this._juge.sig === sig && this._juge.appris === this._distractionsApprises) return this._juge.fn;
     const oui = Ariane.compilerListeDistractions(s.distractionsListe);
     const non = Ariane.compilerListeDistractions(s.distractionsExceptions);
@@ -210,7 +212,7 @@ const avecConcentration = (Base) => class extends Base {
       else if (oui(cle)) v = true;
       else {
         const r = Ariane.classerActivite(seg, regles);
-        if (r && Ariane.estCategorieDistraction(r.categorie)) v = true;
+        if (r && Ariane.estCategorieDistraction(r.categorie, s.activiteCategoriePrivee)) v = true;
         else v = !!(appris[cle] && appris[cle].d);
       }
       memo.set(k, v);
@@ -255,7 +257,7 @@ const avecConcentration = (Base) => class extends Base {
         const cle = Ariane.cleDistraction(seg);
         if (!cle || appris[cle] || oui(cle) || non(cle)) continue;
         const r = Ariane.classerActivite(seg, regles);
-        if (r && Ariane.estCategorieDistraction(r.categorie)) continue;
+        if (r && Ariane.estCategorieDistraction(r.categorie, s.activiteCategoriePrivee)) continue;
         temps.set(cle, (temps.get(cle) || 0) + (seg.fin - seg.deb));
       }
     }

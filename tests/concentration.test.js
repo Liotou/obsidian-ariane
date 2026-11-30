@@ -13,8 +13,10 @@ test('distractions : clé d\'un segment, liste et sous-domaines', () => {
   assert.ok(l('youtube.com'));
   assert.ok(l('whatsapp'));
   assert.ok(!l('notreddit.com'), 'un autre domaine qui finit pareil n\'en est pas un sous-domaine');
-  assert.ok(Ariane.estCategorieDistraction('Personnel et distraction'));
-  assert.ok(!Ariane.estCategorieDistraction('Rédaction'));
+  // La catégorie désignée, quel que soit son nom ; aucune désignée : aucune.
+  assert.ok(Ariane.estCategorieDistraction('Temps libre', 'temps libre'));
+  assert.ok(!Ariane.estCategorieDistraction('Rédaction', 'Temps libre'));
+  assert.ok(!Ariane.estCategorieDistraction('Personnel et distraction', ''));
 });
 
 test('micro-interruptions : dès dix secondes, morceaux rejoints, téléphone pendant le Mac', () => {

@@ -276,16 +276,22 @@ test('réponse de l’IA : un créneau personnel va dans la catégorie personnel
     { id: 1, categorie: 'Lecture', resume: 'Critiques de Blade Runner 2099', personnel: true },
     { id: 2, categorie: 'Personnel et distraction', resume: 'YouTube', personnel: false },
     { id: 3, categorie: 'Lecture', resume: 'Article', personnel: false },
-  ], cats);
+  ], cats, 'Personnel et distraction');
   assert.deepEqual(r.get(1), { categorie: 'Personnel et distraction', couleur: '#b5527a', resume: 'Critiques de Blade Runner 2099', personnel: true });
   assert.equal(r.get(2).personnel, true);
   assert.equal(r.get(3).categorie, 'Lecture');
-  // Un choix fait à la main n'est pas retouché ; sans catégorie personnelle, rien ne change.
+  // Un choix fait à la main n'est pas retouché.
   const manuel = { categorie: 'Recherche documentaire', personnel: true, manuel: true };
-  assert.equal(Ariane.accorderPersonnel(manuel, cats), manuel);
-  const seul = { categorie: 'Lecture', personnel: true };
-  assert.equal(Ariane.accorderPersonnel(seul, Ariane.compilerCategoriesIA('Lecture #4f9d69 : lire')), seul);
-  assert.match(Ariane.promptResumeActivite([], cats, '', null, ''), /Si true, la catégorie est celle de la vie privée/);
+  assert.equal(Ariane.accorderPersonnel(manuel, cats, 'Personnel et distraction'), manuel);
+  // Aucune catégorie désignée : l'étiquette neutre, jamais une catégorie de travail.
+  assert.deepEqual(Ariane.accorderPersonnel({ categorie: 'Lecture', personnel: true }, cats, ''),
+    { categorie: 'Personnel', couleur: 'var(--text-faint)', personnel: true });
+  // Le nom ne compte pas : une catégorie personnelle renommée reste reconnue.
+  const renommee = Ariane.compilerCategoriesIA('Temps libre #b5527a : loisirs\nLecture #4f9d69 : lire');
+  assert.equal(Ariane.accorderPersonnel({ categorie: 'Lecture', personnel: true }, renommee, 'Temps libre').categorie, 'Temps libre');
+  assert.equal(Ariane.accorderPersonnel({ categorie: 'Temps libre', personnel: false }, renommee, 'Temps libre').personnel, true);
+  assert.match(Ariane.promptResumeActivite([], cats, '', null, '', 'Personnel et distraction'),
+    /Si true, la catégorie est « Personnel et distraction », jamais une catégorie de travail/);
 });
 
 /* ------------------ temps réel rattaché aux tâches ------------------ */
@@ -399,9 +405,12 @@ test('catégories d\'activité : une seule liste, les règles y prennent la leur
   assert.deepEqual(v, u);
 });
 
-test('catégorie personnelle : celle de la liste, ou le libellé d\'origine', () => {
-  assert.deepEqual(Ariane.categoriePersonnelle([{ nom: 'Rédaction', couleur: '#111111' }, { nom: 'Vie privée', couleur: '#b5527a' }]),
-    { nom: 'Vie privée', couleur: '#b5527a' });
-  assert.equal(Ariane.categoriePersonnelle([{ nom: 'Personnel et distraction' }]).nom, 'Personnel et distraction');
-  assert.equal(Ariane.categoriePersonnelle([{ nom: 'Rédaction' }]).nom, 'Personnel et distraction');
+test('catégorie personnelle : celle que désigne le réglage, ou « Personnel »', () => {
+  const cats = [{ nom: 'Rédaction', couleur: '#111111' }, { nom: 'Temps libre', couleur: '#b5527a' }];
+  assert.deepEqual(Ariane.categoriePersonnelle(cats, 'temps libre'), { nom: 'Temps libre', couleur: '#b5527a' });
+  assert.deepEqual(Ariane.categoriePersonnelle(cats, ''), { nom: 'Personnel', couleur: 'var(--text-faint)' });
+  assert.equal(Ariane.categoriePersonnelle(cats, 'Supprimée').nom, 'Personnel', 'désignée puis supprimée : aucune');
+  // La reprise d'une installation d'avant le réglage : d'après les noms.
+  assert.equal(Ariane.devinerCategoriePrivee([{ nom: 'Rédaction' }, { nom: 'Personnel et distraction' }]), 'Personnel et distraction');
+  assert.equal(Ariane.devinerCategoriePrivee([{ nom: 'Rédaction' }]), '');
 });

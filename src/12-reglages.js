@@ -2489,14 +2489,41 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       const nomsCategories = () => Ariane.compilerCategoriesIA(s.activiteCategoriesIA).map((x) => x.nom);
       new obsidian.Setting(c)
         .setName(tr('Catégories'))
-        .setDesc(tr("Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Gardez-en une pour la vie privée et les distractions."))
+        .setDesc(tr("Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Désignez ensuite celle de la vie privée et des distractions."))
         .addButton((b) => b.setButtonText(tr('Rétablir les catégories par défaut')).onClick(async () => {
           s.activiteCategoriesIA = DEFAULT_SETTINGS.activiteCategoriesIA;
+          s.activiteCategoriePrivee = Ariane.devinerCategoriePrivee(Ariane.compilerCategoriesIA(s.activiteCategoriesIA));
           await maj(); this.plugin._rafraichirActiviteDiffere(); this.display();
         }));
+      // La catégorie de la vie privée suit sa ligne : renommée, déplacée,
+      // elle reste désignée ; supprimée, plus aucune ne l'est.
+      const hotePrivee = { el: null };
+      const dessinerPrivee = () => {
+        if (!hotePrivee.el) return;
+        hotePrivee.el.empty();
+        const cats = Ariane.compilerCategoriesIA(s.activiteCategoriesIA);
+        const actuelle = Ariane.categoriePriveeDe(cats, s.activiteCategoriePrivee);
+        new obsidian.Setting(hotePrivee.el)
+          .setName(tr('Catégorie de la vie privée'))
+          .setDesc(tr("Celle où vont la vie privée et les distractions : ses créneaux sont rayés au calendrier, comptés à part dans le bilan, et ses sites relevés comme distractions. Son nom est libre. Aucune : les créneaux personnels s'affichent sous « Personnel »."))
+          .addDropdown((d) => {
+            d.addOption('', tr('Aucune'));
+            for (const x of cats) d.addOption(x.nom, x.nom);
+            d.setValue(actuelle ? actuelle.nom : '');
+            d.onChange(async (v) => { s.activiteCategoriePrivee = v; await maj(); this.plugin._rafraichirActiviteDiffere(); });
+          });
+      };
       this._editeurLignes(c, {
-        lire: () => Ariane.compilerCategoriesIA(s.activiteCategoriesIA),
-        ecrire: async (l) => { s.activiteCategoriesIA = Ariane.texteCategoriesIA(l); await maj(); this.plugin._rafraichirActiviteDiffere(); },
+        lire: () => Ariane.compilerCategoriesIA(s.activiteCategoriesIA).map((x) => Object.assign(x,
+          { _privee: !!Ariane.categoriePriveeDe([x], s.activiteCategoriePrivee) })),
+        ecrire: async (l) => {
+          s.activiteCategoriesIA = Ariane.texteCategoriesIA(l);
+          const p = l.find((x) => x._privee);
+          const gardees = l.filter((x) => String(x.nom || '').trim());
+          if (!p) s.activiteCategoriePrivee = '';
+          else if (gardees.includes(p)) s.activiteCategoriePrivee = (Ariane.compilerCategoriesIA(s.activiteCategoriesIA)[gardees.indexOf(p)] || {}).nom || '';
+          await maj(); this.plugin._rafraichirActiviteDiffere(); dessinerPrivee();
+        },
         nouvelle: () => ({ nom: '', couleur: '#6c8ead', description: '' }),
         ajout: tr('Ajouter une catégorie'),
         champs: [
@@ -2505,6 +2532,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           { cle: 'description', place: tr('Ce qu\'elle recouvre, pour guider l\'IA'), large: true },
         ],
       });
+      hotePrivee.el = c.createDiv({ cls: 'zfa-reglage-categorie-privee' });
+      dessinerPrivee();
       new obsidian.Setting(c)
         .setName(tr('Règles de classement'))
         .setDesc(tr("Une règle par ligne, la première qui correspond l'emporte ; elle range le temps dans une des catégories ci-dessus, ou l'écarte. Motifs séparés par des virgules, cherchés sans égard à la casse dans l'application, le titre de la fenêtre et l'adresse ; « app: », « titre: » ou « url: » restreint à ce champ, /…/ est une expression régulière."));

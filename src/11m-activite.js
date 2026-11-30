@@ -315,27 +315,53 @@ const avecActivite = (Base) => class extends Base {
         + ' = ' + r.motifs.trim()).join('\n');
   }
 
-  // La catégorie de la vie privée et des distractions, dans la liste de
-  // Monsieur : celle dont le nom parle de personnel, de distraction ou de vie
-  // privée. À défaut, le libellé d'origine. Le bilan et la chronologie y
-  // rangent le temps personnel, sous le nom choisi.
-  static categoriePersonnelle(categoriesIA) {
-    const c = (categoriesIA || []).find((x) => /personnel|distraction|vie priv|loisir/i.test(x.nom));
-    return c ? { nom: c.nom, couleur: c.couleur || 'var(--text-faint)' } : { nom: tr('Personnel et distraction'), couleur: 'var(--text-faint)' };
+  // ── la catégorie de la vie privée ──
+  //  Désignée par un réglage (activiteCategoriePrivee, onglet Temps), jamais
+  //  devinée d'après son nom : la renommer ne change rien. Toute la lecture
+  //  du temps personnel passe par ces fonctions (résumés de l'IA, choix à la
+  //  main, bilan, chronologie, concentration).
+
+  // La catégorie désignée, si elle est dans la liste : { nom, couleur }, ou
+  // null (aucune désignée, ou supprimée depuis).
+  static categoriePriveeDe(categoriesIA, nom) {
+    const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const n = norm(nom);
+    if (!n) return null;
+    const c = (categoriesIA || []).find((x) => norm(x.nom) === n);
+    return c ? { nom: c.nom, couleur: c.couleur || 'var(--text-faint)' } : null;
   }
 
-  // Un créneau personnel range son temps dans la catégorie personnelle, et
-  // cette catégorie fait un créneau personnel : l'IA (surtout un petit
+  // Ce sous quoi se range le temps personnel : la catégorie désignée, ou à
+  // défaut une étiquette neutre, « Personnel », jamais une catégorie de travail.
+  static categoriePersonnelle(categoriesIA, nom) {
+    return Ariane.categoriePriveeDe(categoriesIA, nom) || { nom: tr('Personnel'), couleur: 'var(--text-faint)' };
+  }
+
+  // Pour la reprise d'une installation d'avant le réglage : la catégorie que
+  // son nom désigne (personnel, distraction, vie privée, loisir), ou ''.
+  static devinerCategoriePrivee(categoriesIA) {
+    const c = (categoriesIA || []).find((x) => /personnel|distraction|vie priv|loisir/i.test(x.nom));
+    return c ? c.nom : '';
+  }
+
+  // Un créneau personnel range son temps sous la catégorie personnelle, et
+  // la catégorie désignée fait un créneau personnel : l'IA (surtout un petit
   // modèle local) coche parfois « personnel » tout en choisissant une
   // catégorie de travail (« Lecture » pour une série téléchargée). Le drapeau
   // l'emporte. Un choix fait à la main n'est jamais retouché.
-  static accorderPersonnel(ia, categoriesIA) {
+  static accorderPersonnel(ia, categoriesIA, nomPrive) {
     if (!ia || ia.manuel) return ia;
-    const c = (categoriesIA || []).find((x) => /personnel|distraction|vie priv|loisir/i.test(x.nom));
-    if (!c) return ia;
-    if (ia.personnel && ia.categorie !== c.nom) return Object.assign({}, ia, { categorie: c.nom, couleur: c.couleur });
-    if (!ia.personnel && ia.categorie === c.nom) return Object.assign({}, ia, { personnel: true });
+    const c = Ariane.categoriePriveeDe(categoriesIA, nomPrive);
+    if (ia.personnel) {
+      const p = c || Ariane.categoriePersonnelle(categoriesIA, nomPrive);
+      return ia.categorie === p.nom ? ia : Object.assign({}, ia, { categorie: p.nom, couleur: p.couleur });
+    }
+    if (c && ia.categorie === c.nom) return Object.assign({}, ia, { personnel: true });
     return ia;
+  }
+
+  categoriePrivee() {
+    return Ariane.categoriePriveeDe(this.categoriesIA(), this.settings.activiteCategoriePrivee);
   }
 
   // Une seule liste de catégories : celle de l'IA (nom, couleur, ce qu'elle
@@ -573,7 +599,8 @@ const avecActivite = (Base) => class extends Base {
   // L'invite : qui est Monsieur, les catégories avec leur portée, puis les
   // créneaux avec ce qui les a occupés. L'IA rend, pour chacun, une catégorie
   // de la liste et un résumé factuel.
-  static promptResumeActivite(blocs, categories, contexte, choixObsidian, profilSafariPrive) {
+  static promptResumeActivite(blocs, categories, contexte, choixObsidian, profilSafariPrive, nomPrive) {
+    const prive = Ariane.categoriePriveeDe(categories, nomPrive);
     const l = [];
     l.push('Tu résumes le travail réel d\'une journée, créneau par créneau, à partir du relevé automatique d\'ActivityWatch (application au premier plan, titre de la fenêtre, site web).');
     if (contexte) l.push('Contexte : ' + contexte);
@@ -583,7 +610,7 @@ const avecActivite = (Base) => class extends Base {
     l.push('');
     l.push('RÈGLES :');
     l.push('- Une seule catégorie par créneau : celle qui domine le temps passé.');
-    l.push('- Vie privée et distractions (la catégorie de la liste qui les recouvre) : tout ce qui n\'a rien à voir avec le travail, même bref s\'il domine : achats en ligne, vidéos de divertissement, réseaux sociaux, actualités générales, loisirs, messages privés. Juge sur le titre et le site, pas sur l\'application : une vidéo YouTube de conférence scientifique est du travail, une vidéo de divertissement non.');
+    l.push('- Vie privée et distractions' + (prive ? ' (catégorie « ' + prive.nom + ' »)' : '') + ' : tout ce qui n\'a rien à voir avec le travail, même bref s\'il domine : achats en ligne, vidéos de divertissement, réseaux sociaux, actualités générales, loisirs, messages privés. Juge sur le titre et le site, pas sur l\'application : une vidéo YouTube de conférence scientifique est du travail, une vidéo de divertissement non.');
     // Le profil Safari réservé à la vie privée (réglage activiteSafariProfilPrive).
     const profil = String(profilSafariPrive || '').trim();
     if (profil) l.push('- Un titre de fenêtre Safari commençant par « ' + profil + ' — » vient du profil Safari « ' + profil + ' », réservé à la vie privée : indice fort, mais pas une preuve, de navigation privée.');
@@ -599,7 +626,8 @@ const avecActivite = (Base) => class extends Base {
         + '. Cette règle l\'emporte sur la description des catégories.');
     }
     l.push('- resume : une phrase factuelle en français, 140 caractères au plus, qui dit ce qui a été fait (par exemple « Animation du TD1 Atelier IA sur Teams, échanges avec les groupes 1 à 6 »). Reprends les noms propres, sigles et intitulés tels qu\'ils apparaissent. N\'invente rien qui ne soit dans le relevé. Pas de tiret cadratin ni demi-cadratin.');
-    l.push('- personnel : true si le créneau relève de la vie privée ou de la distraction, sinon false. Si true, la catégorie est celle de la vie privée et des distractions, jamais une catégorie de travail.');
+    l.push('- personnel : true si le créneau relève de la vie privée ou de la distraction, sinon false.'
+      + (prive ? ' Si true, la catégorie est « ' + prive.nom + ' », jamais une catégorie de travail.' : ''));
     l.push('');
     l.push('Réponds UNIQUEMENT par un tableau JSON, une entrée par créneau :');
     l.push('[{"id": 1, "categorie": "…", "resume": "…", "personnel": false}]');
@@ -619,7 +647,7 @@ const avecActivite = (Base) => class extends Base {
   // La réponse de l'IA, vérifiée : une catégorie de la liste (casse et accents
   // près), un résumé nettoyé. Rend Map(id → { categorie, couleur, resume,
   // personnel }) ; une entrée invalide est ignorée.
-  static lireResumesActivite(reponse, categories) {
+  static lireResumesActivite(reponse, categories, nomPrive) {
     const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
     const liste = Array.isArray(reponse) ? reponse
       : (reponse && Array.isArray(reponse.creneaux) ? reponse.creneaux : []);
@@ -630,7 +658,7 @@ const avecActivite = (Base) => class extends Base {
       if (!cat) continue;
       const resume = String(r.resume || '').replace(/\s*[—–]\s*/g, ' : ').replace(/\s+/g, ' ').trim().slice(0, 200);
       out.set(Number(r.id), Ariane.accorderPersonnel({ categorie: cat.nom, couleur: cat.couleur, resume,
-        personnel: r.personnel === true || /^true$/i.test(String(r.personnel)) }, categories));
+        personnel: r.personnel === true || /^true$/i.test(String(r.personnel)) }, categories, nomPrive));
     }
     return out;
   }
@@ -1089,7 +1117,7 @@ const avecActivite = (Base) => class extends Base {
       const b = Object.assign({}, b0, { empreinte, rattache: index.get(empreinte) || [] });
       const cle = Ariane.cleBlocActivite(jour, b);
       // Les résumés gardés d'avant la règle : accordés à la lecture.
-      const ia = Ariane.accorderPersonnel(r[cle], cats);
+      const ia = Ariane.accorderPersonnel(r[cle], cats, this.settings.activiteCategoriePrivee);
       if (!ia) return Object.assign({}, b, { cle });
       const cat = cats.find((c) => c.nom === ia.categorie);
       return Object.assign({}, b, { cle, ia,
@@ -1138,9 +1166,9 @@ const avecActivite = (Base) => class extends Base {
           contenu: Ariane.contenuActivite(segs, new Date(b.debut).getTime(),
             new Date(b.fin).getTime() + 60000, 15) }));
         const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian,
-          this.settings.activiteSafariProfilPrive);
+          this.settings.activiteSafariProfilPrive, this.settings.activiteCategoriePrivee);
         const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux');
-        const lus = Ariane.lireResumesActivite(rep, cats);
+        const lus = Ariane.lireResumesActivite(rep, cats, this.settings.activiteCategoriePrivee);
         const modele = this.iaPour('activite-creneaux').f;
         for (const b of lot) {
           const x = lus.get(b.id);
@@ -1715,7 +1743,7 @@ const avecActivite = (Base) => class extends Base {
     const r = this._resumesActivite;
     const av = r[cle] || {};
     r[cle] = { categorie: cat.nom, couleur: cat.couleur, resume: av.resume || '',
-      personnel: /personnel|distraction|priv/i.test(cat.nom), manuel: true, le: jourIsoDe(new Date()) };
+      personnel: (this.categoriePrivee() || {}).nom === cat.nom, manuel: true, le: jourIsoDe(new Date()) };
     this._sauverResumesActivite();
     this._rafraichirActivite(false);
   }
