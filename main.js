@@ -29053,6 +29053,20 @@ const avecActivite = (Base) => class extends Base {
     return c ? { nom: c.nom, couleur: c.couleur || 'var(--text-faint)' } : { nom: tr('Personnel et distraction'), couleur: 'var(--text-faint)' };
   }
 
+  // Un créneau personnel range son temps dans la catégorie personnelle, et
+  // cette catégorie fait un créneau personnel : l'IA (surtout un petit
+  // modèle local) coche parfois « personnel » tout en choisissant une
+  // catégorie de travail (« Lecture » pour une série téléchargée). Le drapeau
+  // l'emporte. Un choix fait à la main n'est jamais retouché.
+  static accorderPersonnel(ia, categoriesIA) {
+    if (!ia || ia.manuel) return ia;
+    const c = (categoriesIA || []).find((x) => /personnel|distraction|vie priv|loisir/i.test(x.nom));
+    if (!c) return ia;
+    if (ia.personnel && ia.categorie !== c.nom) return Object.assign({}, ia, { categorie: c.nom, couleur: c.couleur });
+    if (!ia.personnel && ia.categorie === c.nom) return Object.assign({}, ia, { personnel: true });
+    return ia;
+  }
+
   // Une seule liste de catégories : celle de l'IA (nom, couleur, ce qu'elle
   // recouvre), où les règles prennent la leur. Fusionne une installation qui
   // avait deux listes : la catégorie d'une règle rejoint celle de même nom,
@@ -29314,7 +29328,7 @@ const avecActivite = (Base) => class extends Base {
         + '. Cette règle l\'emporte sur la description des catégories.');
     }
     l.push('- resume : une phrase factuelle en français, 140 caractères au plus, qui dit ce qui a été fait (par exemple « Animation du TD1 Atelier IA sur Teams, échanges avec les groupes 1 à 6 »). Reprends les noms propres, sigles et intitulés tels qu\'ils apparaissent. N\'invente rien qui ne soit dans le relevé. Pas de tiret cadratin ni demi-cadratin.');
-    l.push('- personnel : true si le créneau relève de la vie privée ou de la distraction, sinon false.');
+    l.push('- personnel : true si le créneau relève de la vie privée ou de la distraction, sinon false. Si true, la catégorie est celle de la vie privée et des distractions, jamais une catégorie de travail.');
     l.push('');
     l.push('Réponds UNIQUEMENT par un tableau JSON, une entrée par créneau :');
     l.push('[{"id": 1, "categorie": "…", "resume": "…", "personnel": false}]');
@@ -29344,8 +29358,8 @@ const avecActivite = (Base) => class extends Base {
       const cat = (categories || []).find((c) => norm(c.nom) === norm(r.categorie));
       if (!cat) continue;
       const resume = String(r.resume || '').replace(/\s*[—–]\s*/g, ' : ').replace(/\s+/g, ' ').trim().slice(0, 200);
-      out.set(Number(r.id), { categorie: cat.nom, couleur: cat.couleur, resume,
-        personnel: r.personnel === true || /^true$/i.test(String(r.personnel)) });
+      out.set(Number(r.id), Ariane.accorderPersonnel({ categorie: cat.nom, couleur: cat.couleur, resume,
+        personnel: r.personnel === true || /^true$/i.test(String(r.personnel)) }, categories));
     }
     return out;
   }
@@ -29803,7 +29817,8 @@ const avecActivite = (Base) => class extends Base {
       const empreinte = Ariane.empreinteActivite(b0.debut);
       const b = Object.assign({}, b0, { empreinte, rattache: index.get(empreinte) || [] });
       const cle = Ariane.cleBlocActivite(jour, b);
-      const ia = r[cle];
+      // Les résumés gardés d'avant la règle : accordés à la lecture.
+      const ia = Ariane.accorderPersonnel(r[cle], cats);
       if (!ia) return Object.assign({}, b, { cle });
       const cat = cats.find((c) => c.nom === ia.categorie);
       return Object.assign({}, b, { cle, ia,

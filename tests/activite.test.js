@@ -270,6 +270,24 @@ test('réponse de l’IA : catégorie reconnue sans égard aux accents, inconnue
   assert.equal(r.get(3).personnel, true);
 });
 
+test('réponse de l’IA : un créneau personnel va dans la catégorie personnelle, et réciproquement', () => {
+  const cats = Ariane.compilerCategoriesIA('Personnel et distraction #b5527a : loisirs\nLecture #4f9d69 : lire\nRecherche documentaire #c08a2e : chercher');
+  const r = Ariane.lireResumesActivite([
+    { id: 1, categorie: 'Lecture', resume: 'Critiques de Blade Runner 2099', personnel: true },
+    { id: 2, categorie: 'Personnel et distraction', resume: 'YouTube', personnel: false },
+    { id: 3, categorie: 'Lecture', resume: 'Article', personnel: false },
+  ], cats);
+  assert.deepEqual(r.get(1), { categorie: 'Personnel et distraction', couleur: '#b5527a', resume: 'Critiques de Blade Runner 2099', personnel: true });
+  assert.equal(r.get(2).personnel, true);
+  assert.equal(r.get(3).categorie, 'Lecture');
+  // Un choix fait à la main n'est pas retouché ; sans catégorie personnelle, rien ne change.
+  const manuel = { categorie: 'Recherche documentaire', personnel: true, manuel: true };
+  assert.equal(Ariane.accorderPersonnel(manuel, cats), manuel);
+  const seul = { categorie: 'Lecture', personnel: true };
+  assert.equal(Ariane.accorderPersonnel(seul, Ariane.compilerCategoriesIA('Lecture #4f9d69 : lire')), seul);
+  assert.match(Ariane.promptResumeActivite([], cats, '', null, ''), /Si true, la catégorie est celle de la vie privée/);
+});
+
 /* ------------------ temps réel rattaché aux tâches ------------------ */
 
 test('temps réel : empreinte, écriture et relecture d’une ligne', () => {
