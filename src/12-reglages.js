@@ -1386,13 +1386,38 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     new obsidian.Setting(c)
       .setName(tr('Destinations'))
       .setDesc(tr('Dans l’ordre de la rotation. Dossier : son chemin complet (son dossier parent doit exister). WebDAV : son adresse en https.'));
+    const lignes = (s.sauvegardeDestinations || []).map((d) => Object.assign({}, d));
+    const ecrire = async () => {
+      s.sauvegardeDestinations = lignes.map((d) => ({ nom: String(d.nom || '').trim(), genre: d.genre === 'webdav' ? 'webdav' : 'dossier',
+        adresse: String(d.adresse || '').trim(), utilisateur: d.genre === 'webdav' ? String(d.utilisateur || '').trim() : '' }));
+      await maj();
+    };
+    const hoteAcces = { el: null };
+    // Un identifiant par destination WebDAV.
+    const dessinerAcces = () => {
+      if (!hoteAcces.el) return;
+      hoteAcces.el.empty();
+      for (const d of lignes) {
+        if (d.genre !== 'webdav' || !String(d.adresse || '').trim()) continue;
+        new obsidian.Setting(hoteAcces.el)
+          .setName(tr('Accès : ') + (String(d.nom || '').trim() || d.adresse))
+          .setDesc(tr('Identifiant et mot de passe de ce serveur. Le mot de passe est gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.')
+            + (g.identifiantPartageSauvegarde(d) ? ' ' + tr('Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.') : ''))
+          .addText((t) => {
+            t.setPlaceholder(tr('Identifiant')).setValue(d.utilisateur || '');
+            t.inputEl.addEventListener('change', async () => { d.utilisateur = t.getValue().trim(); await ecrire(); dessinerAcces(); });
+          })
+          .addText((t) => {
+            t.inputEl.type = 'password';
+            t.setPlaceholder(tr('Mot de passe')).setValue(g.motDePasseSauvegarde(d)).setDisabled(!d.utilisateur);
+            t.onChange((v) => g.enregistrerMotDePasseSauvegarde(d, v));
+          });
+      }
+    };
     this._editeurLignes(c, {
-      lire: () => (s.sauvegardeDestinations || []).map((d) => Object.assign({}, d)),
-      ecrire: async (l) => {
-        s.sauvegardeDestinations = l.map((d) => ({ nom: String(d.nom || '').trim(), genre: d.genre === 'webdav' ? 'webdav' : 'dossier', adresse: String(d.adresse || '').trim() }));
-        await maj();
-      },
-      nouvelle: () => ({ nom: '', genre: 'dossier', adresse: '' }),
+      lire: () => lignes,
+      ecrire: async () => { await ecrire(); dessinerAcces(); },
+      nouvelle: () => ({ nom: '', genre: 'dossier', adresse: '', utilisateur: '' }),
       ajout: tr('Ajouter une destination'),
       champs: [
         { cle: 'nom', place: tr('Nom'), largeur: '130px' },
@@ -1400,6 +1425,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         { cle: 'adresse', place: tr('Chemin ou adresse'), large: true },
       ],
     });
+    hoteAcces.el = c.createDiv();
+    dessinerAcces();
     new obsidian.Setting(c)
       .setName(tr('Copies gardées'))
       .setDesc(tr('Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.'))
@@ -1411,18 +1438,6 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setName(tr('Dossiers exclus'))
       .setDesc(tr('Un chemin par ligne, depuis la racine du coffre.'))
       .addTextArea((t) => t.setValue(s.sauvegardeExclus || '').onChange(async (v) => { s.sauvegardeExclus = v; await maj(); }));
-    new obsidian.Setting(c)
-      .setName(tr('Identifiant WebDAV'))
-      .setDesc(tr('Pour les destinations de genre WebDAV.') + (g.identifiantPartageSauvegarde()
-        ? ' ' + tr('Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.') : ''))
-      .addText((t) => t.setValue(s.sauvegardeUtilisateur || '').onChange(async (v) => { s.sauvegardeUtilisateur = v.trim(); await maj(); }));
-    new obsidian.Setting(c)
-      .setName(tr('Mot de passe'))
-      .setDesc(tr('Gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.'))
-      .addText((t) => {
-        t.inputEl.type = 'password';
-        t.setValue(g.motDePasseSauvegarde()).onChange((v) => g.enregistrerMotDePasseSauvegarde(v));
-      });
     const etat = new obsidian.Setting(c).setName(tr('Dernières sauvegardes'));
     const dire = async () => {
       const l = await g.etatSauvegardes();

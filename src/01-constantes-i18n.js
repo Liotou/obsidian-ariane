@@ -992,8 +992,11 @@ const TEXTES = {
     "Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.": "Per destination. The oldest are deleted only once the new one has been checked.",
     "Dossiers exclus": "Excluded folders",
     "Un chemin par ligne, depuis la racine du coffre.": "One path per line, from the vault root.",
-    "Identifiant WebDAV": "WebDAV user name",
-    "Pour les destinations de genre WebDAV.": "For destinations of the WebDAV kind.",
+    "Accès : ": "Access: ",
+    "Identifiant et mot de passe de ce serveur. Le mot de passe est gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.": "User name and password for this server. The password is kept in Obsidian’s keychain, never in the plugin settings.",
+    "mot de passe manquant": "missing password",
+    "Identifiant": "User name",
+    "Mot de passe": "Password",
     "Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.": "Empty: the user name already set in Ariane for this server.",
     "Dernières sauvegardes": "Latest backups",
     "Aucune pour l’instant.": "None yet.",
@@ -2988,10 +2991,9 @@ const DEFAULT_SETTINGS = {
   manuscritesIntervalle: 1,       // minutes entre deux relèves (et une au retour dans Obsidian)
   manuscritesTranscrire: true,    // transcrire l'écriture des séances nouvelles (fonction IA « manuscrites-transcrire »)
   // --- Sauvegarde (module « sauvegarde ») ---
-  sauvegardeDestinations: [],     // [{ nom, genre: 'dossier' | 'webdav', adresse }], dans l'ordre de la rotation
+  sauvegardeDestinations: [],     // [{ nom, genre: 'dossier' | 'webdav', adresse, utilisateur }], dans l'ordre de la rotation ; mots de passe au trousseau
   sauvegardeGarder: 3,            // copies gardées par destination
   sauvegardeExclus: '',           // chemins exclus, un par ligne
-  sauvegardeUtilisateur: '',      // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   paragraphesMode: 'toujours',  // toujours : numéros visibles ; survol : au survol du paragraphe ; poignee : pas de numéro, une poignée au survol
 
   // --- Comportement ---

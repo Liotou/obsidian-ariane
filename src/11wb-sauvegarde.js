@@ -227,52 +227,67 @@ const avecSauvegarde = (Base) => class extends Base {
 
   // ── réglages et accès ──
 
-  // Le mot de passe va au trousseau d'Obsidian, jamais dans data.json.
-  static get SECRET_SAUVEGARDE() { return 'ariane-webdav-sauvegarde'; }
+  // L'identifiant est propre à chaque destination ; son mot de passe va au
+  // trousseau d'Obsidian, jamais dans data.json, sous une clé qui tient au
+  // serveur et à l'identifiant : changer l'adresse pour un autre serveur ne
+  // lui envoie donc jamais le mot de passe du premier.
+  static cleSecretSauvegarde(d) {
+    let origine;
+    try { origine = new URL(d.adresse).origin; } catch (e) { return ''; }
+    const u = String(d.utilisateur || '').trim();
+    if (!u) return '';
+    return 'ariane-sauvegarde-' + require('crypto').createHash('sha256').update(origine + '\n' + u).digest('hex').slice(0, 16);
+  }
 
-  motDePasseSauvegarde() {
+  motDePasseSauvegarde(d) {
+    const cle = Ariane.cleSecretSauvegarde(d);
+    if (!cle) return '';
     const s = this.app && this.app.secretStorage;
-    if (s && typeof s.getSecret === 'function') return s.getSecret(Ariane.SECRET_SAUVEGARDE) || '';
-    return this._mdpSauvegarde || '';
+    if (s && typeof s.getSecret === 'function') return s.getSecret(cle) || '';
+    return (this._mdpSauvegarde && this._mdpSauvegarde[cle]) || '';
   }
 
-  enregistrerMotDePasseSauvegarde(v) {
+  enregistrerMotDePasseSauvegarde(d, v) {
+    const cle = Ariane.cleSecretSauvegarde(d);
+    if (!cle) return;
     const s = this.app && this.app.secretStorage;
-    if (s && typeof s.setSecret === 'function') s.setSecret(Ariane.SECRET_SAUVEGARDE, String(v || ''));
-    else this._mdpSauvegarde = String(v || '');
+    if (s && typeof s.setSecret === 'function') s.setSecret(cle, String(v || ''));
+    else (this._mdpSauvegarde || (this._mdpSauvegarde = {}))[cle] = String(v || '');
   }
 
-  // Les identifiants pour une adresse : ceux de la sauvegarde, ou, s'ils sont
-  // vides, ceux des notes manuscrites quand c'est le même serveur.
-  _identifiantsSauvegarde(adresse) {
-    const u = String(this.settings.sauvegardeUtilisateur || '').trim();
-    if (u) return { utilisateur: u, mdp: this.motDePasseSauvegarde() };
-    try {
-      if (new URL(adresse).origin === new URL(this._baseWebdav()).origin) {
-        return { utilisateur: String(this.settings.manuscritesUtilisateur || ''), mdp: this.motDePasseWebdav() };
-      }
-    } catch (e) { /* adresse incomplète */ }
-    return { utilisateur: '', mdp: '' };
-  }
-
-  // Une destination WebDAV peut-elle se passer d'identifiant propre, parce
-  // qu'Ariane en connaît déjà un pour son serveur ?
-  identifiantPartageSauvegarde() {
+  // Une destination peut-elle se passer d'identifiant propre, parce qu'Ariane
+  // en connaît déjà un pour son serveur ?
+  identifiantPartageSauvegarde(d) {
     if (!this.module('manuscrites') || !this.settings.manuscritesUtilisateur) return false;
     const origine = (a) => { try { return new URL(a).origin; } catch (e) { return ''; } };
     const connu = origine(this._baseWebdav());
-    return !!connu && (this.settings.sauvegardeDestinations || []).some((d) => d.genre === 'webdav' && origine(d.adresse) === connu);
+    return !!connu && origine(d && d.adresse) === connu;
+  }
+
+  // Les identifiants d'une destination : les siens, sinon ceux qu'Ariane
+  // connaît pour le même serveur, sinon aucun.
+  _identifiantsSauvegarde(d) {
+    const u = String((d && d.utilisateur) || '').trim();
+    if (u) {
+      const mdp = this.motDePasseSauvegarde(d);
+      if (!mdp) throw new Error(tr('mot de passe manquant'));
+      return { utilisateur: u, mdp };
+    }
+    if (this.identifiantPartageSauvegarde(d)) {
+      return { utilisateur: String(this.settings.manuscritesUtilisateur), mdp: this.motDePasseWebdav() };
+    }
+    return { utilisateur: '', mdp: '' };
   }
 
   // Une requête WebDAV par le module https de Node : elle envoie un fichier
   // au fil de l'eau, ce que requestUrl ne sait pas. https seulement, sans
   // suivre de redirection : le mot de passe ne part qu'au serveur réglé.
-  _webdavSauvegarde(methode, adresse, o) {
+  _webdavSauvegarde(methode, adresse, acces, o) {
     const opts = o || {};
     return new Promise((ok, non) => {
       const u = new URL(adresse);
       if (u.protocol !== 'https:' && !opts.httpPermis) { non(new Error(tr('l’adresse du WebDAV doit commencer par https://'))); return; }
-      const { utilisateur, mdp } = this._identifiantsSauvegarde(adresse);
+      const { utilisateur, mdp } = acces || {};
       const entetes = Object.assign({}, opts.entetes);
       if (utilisateur) entetes.Authorization = 'Basic ' + Buffer.from(utilisateur + ':' + mdp, 'utf8').toString('base64');
       const corps = opts.corps ? Buffer.from(opts.corps, 'utf8') : null;
@@ -295,8 +310,8 @@ const avecSauvegarde = (Base) => class extends Base {
     });
   }
 
-  async _listeWebdavSauvegarde(base) {
-    const r = await this._webdavSauvegarde('PROPFIND', base, { entetes: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+  async _listeWebdavSauvegarde(base, acces) {
+    const r = await this._webdavSauvegarde('PROPFIND', base, acces, { entetes: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
       corps: '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>' });
     if (r.status === 404) return null;
     if (r.status !== 207) throw new Error('WebDAV ' + r.status);
@@ -305,25 +320,26 @@ const avecSauvegarde = (Base) => class extends Base {
 
   // ── envoi ──
 
-  async _envoyerWebdav(adresse, zip, nom, taille, prefixe, menage) {
-    const base = adresse.trim().replace(/\/*$/, '/');
-    if (await this._listeWebdavSauvegarde(base) === null) {
-      const r = await this._webdavSauvegarde('MKCOL', base);
+  async _envoyerWebdav(d, zip, nom, taille, prefixe, menage) {
+    const base = d.adresse.trim().replace(/\/*$/, '/');
+    const acces = this._identifiantsSauvegarde(d);
+    if (await this._listeWebdavSauvegarde(base, acces) === null) {
+      const r = await this._webdavSauvegarde('MKCOL', base, acces);
       if (r.status !== 201) throw new Error(tr('dossier impossible à créer sur le serveur') + ' (' + r.status + ')');
     }
     const partiel = base + encodeURIComponent(nom + '.partiel');
-    const p = await this._webdavSauvegarde('PUT', partiel, { fichier: zip, taille, entetes: { 'Content-Type': 'application/zip' } });
+    const p = await this._webdavSauvegarde('PUT', partiel, acces, { fichier: zip, taille, entetes: { 'Content-Type': 'application/zip' } });
     if (p.status < 200 || p.status >= 300) throw new Error(tr('envoi refusé') + ' (' + p.status + ')');
     // Le nom définitif n'est donné qu'à un envoi dont la taille est la bonne.
-    const recu = ((await this._listeWebdavSauvegarde(base)) || []).find((e) => e.chemin === nom + '.partiel');
+    const recu = ((await this._listeWebdavSauvegarde(base, acces)) || []).find((e) => e.chemin === nom + '.partiel');
     if (!recu || recu.taille !== taille) throw new Error(tr('envoi incomplet'));
-    const m = await this._webdavSauvegarde('MOVE', partiel, { entetes: { Destination: base + encodeURIComponent(nom), Overwrite: 'T' } });
+    const m = await this._webdavSauvegarde('MOVE', partiel, acces, { entetes: { Destination: base + encodeURIComponent(nom), Overwrite: 'T' } });
     if (m.status !== 201 && m.status !== 204) throw new Error(tr('envoi non terminé') + ' (' + m.status + ')');
-    const liste = (await this._listeWebdavSauvegarde(base)) || [];
+    const liste = (await this._listeWebdavSauvegarde(base, acces)) || [];
     if (!liste.some((e) => e.chemin === nom && e.taille === taille)) throw new Error(tr('envoi incomplet'));
     if (!menage) return;
     for (const x of Ariane.sauvegardesEnTrop(liste.map((e) => e.chemin), prefixe, this.settings.sauvegardeGarder)) {
-      await this._webdavSauvegarde('DELETE', base + encodeURIComponent(x));
+      await this._webdavSauvegarde('DELETE', base + encodeURIComponent(x), acces);
     }
   }
 
@@ -404,7 +420,7 @@ const avecSauvegarde = (Base) => class extends Base {
         if (arret()) throw new Error('arrêt');
         const h = { jour, le: new Date().toISOString(), cle: Ariane.cleDestination(d), nom: d.nom || d.adresse, fichiers: a.fichiers, taille: a.taille };
         try {
-          if (d.genre === 'webdav') await this._envoyerWebdav(d.adresse, zip, nom, a.taille, prefixe, menage);
+          if (d.genre === 'webdav') await this._envoyerWebdav(d, zip, nom, a.taille, prefixe, menage);
           else await this._envoyerDossier(d.adresse, zip, nom, a.taille, prefixe, menage);
           historique.push(Object.assign(h, { ok: true, manques: a.manques.slice(0, 20) }));
           bilan = Object.assign({ suspecte }, h);

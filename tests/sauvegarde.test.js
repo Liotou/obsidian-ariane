@@ -33,7 +33,8 @@ function greffon(c, dests, o) {
   g.app = { vault: { getName: () => 'Doctorat', adapter: { getBasePath: () => c,
     exists: async (p) => fs.existsSync(abs(p)), read: async (p) => fs.readFileSync(abs(p), 'utf8'),
     write: async (p, t) => fs.writeFileSync(abs(p), t), mkdir: async (p) => fs.mkdirSync(abs(p), { recursive: true }) } } };
-  g.settings = Object.assign({ sauvegardeDestinations: dests, sauvegardeGarder: 3, sauvegardeExclus: '99 - Archives', sauvegardeUtilisateur: '' }, o);
+  g.settings = Object.assign({ sauvegardeDestinations: dests, sauvegardeGarder: 3, sauvegardeExclus: '99 - Archives' }, o);
+  g.module = () => true;
   return g;
 }
 const historique = (c) => JSON.parse(fs.readFileSync(path.join(c, '.ariane/sauvegardes.json'), 'utf8')).historique;
@@ -145,17 +146,27 @@ test('rien n’est effacé si le coffre a fondu ; le coffre renommé et la desti
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 });
 
-test('identifiant : la mention d’un identifiant déjà connu ne paraît que pour le même serveur', () => {
-  const g = greffon('/x', [{ nom: 'a', genre: 'webdav', adresse: 'https://s.example/dav/b/' }]);
-  g.module = () => true;
-  assert.equal(g.identifiantPartageSauvegarde(), false, 'aucun autre WebDAV réglé');
-  Object.assign(g.settings, { manuscritesUrl: 'https://s.example/dav/c/', manuscritesUtilisateur: 'moi' });
-  assert.equal(g.identifiantPartageSauvegarde(), true);
+test('identifiants : un par destination, jamais envoyés à un autre serveur', () => {
+  const a = { nom: 'a', genre: 'webdav', adresse: 'https://a.example/dav/', utilisateur: 'anne' };
+  const b = { nom: 'b', genre: 'webdav', adresse: 'https://b.example/dav/', utilisateur: 'anne' };
+  const g = greffon('/x', [a, b]);
+  g.enregistrerMotDePasseSauvegarde(a, 'motA');
+  g.enregistrerMotDePasseSauvegarde(b, 'motB');
+  assert.deepEqual(g._identifiantsSauvegarde(a), { utilisateur: 'anne', mdp: 'motA' });
+  assert.deepEqual(g._identifiantsSauvegarde(b), { utilisateur: 'anne', mdp: 'motB' });
+  // L'adresse passe à un autre serveur : le mot de passe du premier n'y part pas.
+  assert.throws(() => g._identifiantsSauvegarde(Object.assign({}, a, { adresse: 'https://c.example/' })), /manquant/);
+  assert.match(Ariane.cleSecretSauvegarde(a), /^[a-z0-9-]+$/);
+  assert.equal(JSON.stringify(g.settings).includes('motA'), false, 'jamais dans les réglages');
+  // L'identifiant déjà connu d'Ariane : même serveur et module actif seulement.
+  const seul = { adresse: 'https://s.example/b/' };
+  assert.equal(g.identifiantPartageSauvegarde(seul), false);
+  Object.assign(g.settings, { manuscritesUrl: 'https://s.example/c/', manuscritesUtilisateur: 'moi' });
+  g._mdpWebdav = 'motM';
+  assert.deepEqual(g._identifiantsSauvegarde(seul), { utilisateur: 'moi', mdp: 'motM' });
+  assert.deepEqual(g._identifiantsSauvegarde(a), { utilisateur: 'anne', mdp: 'motA' });
   g.module = () => false;
-  assert.equal(g.identifiantPartageSauvegarde(), false, 'module coupé');
-  g.module = () => true;
-  g.settings.manuscritesUrl = 'https://autre.example/';
-  assert.equal(g.identifiantPartageSauvegarde(), false);
+  assert.deepEqual(g._identifiantsSauvegarde(seul), { utilisateur: '', mdp: '' });
 });
 
 test('WebDAV : création, envoi, taille vérifiée, ménage ; un envoi tronqué n’efface rien', async () => {
@@ -190,7 +201,7 @@ test('WebDAV : création, envoi, taille vérifiée, ménage ; un envoi tronqué 
     assert.equal(await g.sauvegarderCoffre(true), null);
     assert.match(historique(c).pop().erreur, /https/);
     assert.equal(auth, '', 'aucun mot de passe envoyé en clair');
-    g._webdavSauvegarde = (m, a, o) => Ariane.prototype._webdavSauvegarde.call(g, m, a, Object.assign({ httpPermis: true }, o));
+    g._webdavSauvegarde = (m, a, x, o) => Ariane.prototype._webdavSauvegarde.call(g, m, a, x, Object.assign({ httpPermis: true }, o));
     for (const j of ['01', '02', '03']) fichiers.set('Ariane-Doctorat-2026-01-' + j + '.zip', Buffer.from('v'));
     tronquer = true;
     assert.equal(await g.sauvegarderCoffre(true), null);
@@ -207,6 +218,6 @@ test('WebDAV : création, envoi, taille vérifiée, ménage ; un envoi tronqué 
     fs.writeFileSync(recu, fichiers.get(noms.find((x) => !x.includes('2026-01'))));
     assert.equal(await ArchiveCoffre.verifier(recu), b.fichiers);
     // Un autre serveur ne reçoit pas ces identifiants.
-    assert.deepEqual(g._identifiantsSauvegarde('https://ailleurs.example/x/'), { utilisateur: '', mdp: '' });
+    assert.deepEqual(g._identifiantsSauvegarde({ adresse: 'https://ailleurs.example/x/' }), { utilisateur: '', mdp: '' });
   } finally { srv.close(); fs.rmSync(r, { recursive: true, force: true }); }
 });

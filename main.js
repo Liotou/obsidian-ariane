@@ -1206,8 +1206,11 @@ const TEXTES = {
     "Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.": "Per destination. The oldest are deleted only once the new one has been checked.",
     "Dossiers exclus": "Excluded folders",
     "Un chemin par ligne, depuis la racine du coffre.": "One path per line, from the vault root.",
-    "Identifiant WebDAV": "WebDAV user name",
-    "Pour les destinations de genre WebDAV.": "For destinations of the WebDAV kind.",
+    "Accès : ": "Access: ",
+    "Identifiant et mot de passe de ce serveur. Le mot de passe est gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.": "User name and password for this server. The password is kept in Obsidian’s keychain, never in the plugin settings.",
+    "mot de passe manquant": "missing password",
+    "Identifiant": "User name",
+    "Mot de passe": "Password",
     "Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.": "Empty: the user name already set in Ariane for this server.",
     "Dernières sauvegardes": "Latest backups",
     "Aucune pour l’instant.": "None yet.",
@@ -3202,10 +3205,9 @@ const DEFAULT_SETTINGS = {
   manuscritesIntervalle: 1,       // minutes entre deux relèves (et une au retour dans Obsidian)
   manuscritesTranscrire: true,    // transcrire l'écriture des séances nouvelles (fonction IA « manuscrites-transcrire »)
   // --- Sauvegarde (module « sauvegarde ») ---
-  sauvegardeDestinations: [],     // [{ nom, genre: 'dossier' | 'webdav', adresse }], dans l'ordre de la rotation
+  sauvegardeDestinations: [],     // [{ nom, genre: 'dossier' | 'webdav', adresse, utilisateur }], dans l'ordre de la rotation ; mots de passe au trousseau
   sauvegardeGarder: 3,            // copies gardées par destination
   sauvegardeExclus: '',           // chemins exclus, un par ligne
-  sauvegardeUtilisateur: '',      // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   paragraphesMode: 'toujours',  // toujours : numéros visibles ; survol : au survol du paragraphe ; poignee : pas de numéro, une poignée au survol
 
   // --- Comportement ---
@@ -8034,7 +8036,7 @@ const avecSocle = (Base) => class extends Base {
   // Un profil partagé ne doit jamais imposer l'installation de qui l'a écrit.
   static get CLES_MACHINE() {
     return ['exportPandocBin', 'exportFiltreLua', 'exportModeleWord',
-            'suggOllamaUrl', 'suggLmStudioUrl', 'activiteUrl', 'sauvegardeDestinations', 'sauvegardeUtilisateur',
+            'suggOllamaUrl', 'suggLmStudioUrl', 'activiteUrl', 'sauvegardeDestinations',
             // Secrets : ils ne voyagent jamais dans un profil exporté.
             'googleJeton', 'googleClientSecret', 'agendasIcs', 'microsoftJeton'];
   }
@@ -35333,52 +35335,67 @@ const avecSauvegarde = (Base) => class extends Base {
 
   // ── réglages et accès ──
 
-  // Le mot de passe va au trousseau d'Obsidian, jamais dans data.json.
-  static get SECRET_SAUVEGARDE() { return 'ariane-webdav-sauvegarde'; }
+  // L'identifiant est propre à chaque destination ; son mot de passe va au
+  // trousseau d'Obsidian, jamais dans data.json, sous une clé qui tient au
+  // serveur et à l'identifiant : changer l'adresse pour un autre serveur ne
+  // lui envoie donc jamais le mot de passe du premier.
+  static cleSecretSauvegarde(d) {
+    let origine;
+    try { origine = new URL(d.adresse).origin; } catch (e) { return ''; }
+    const u = String(d.utilisateur || '').trim();
+    if (!u) return '';
+    return 'ariane-sauvegarde-' + require('crypto').createHash('sha256').update(origine + '\n' + u).digest('hex').slice(0, 16);
+  }
 
-  motDePasseSauvegarde() {
+  motDePasseSauvegarde(d) {
+    const cle = Ariane.cleSecretSauvegarde(d);
+    if (!cle) return '';
     const s = this.app && this.app.secretStorage;
-    if (s && typeof s.getSecret === 'function') return s.getSecret(Ariane.SECRET_SAUVEGARDE) || '';
-    return this._mdpSauvegarde || '';
+    if (s && typeof s.getSecret === 'function') return s.getSecret(cle) || '';
+    return (this._mdpSauvegarde && this._mdpSauvegarde[cle]) || '';
   }
 
-  enregistrerMotDePasseSauvegarde(v) {
+  enregistrerMotDePasseSauvegarde(d, v) {
+    const cle = Ariane.cleSecretSauvegarde(d);
+    if (!cle) return;
     const s = this.app && this.app.secretStorage;
-    if (s && typeof s.setSecret === 'function') s.setSecret(Ariane.SECRET_SAUVEGARDE, String(v || ''));
-    else this._mdpSauvegarde = String(v || '');
+    if (s && typeof s.setSecret === 'function') s.setSecret(cle, String(v || ''));
+    else (this._mdpSauvegarde || (this._mdpSauvegarde = {}))[cle] = String(v || '');
   }
 
-  // Les identifiants pour une adresse : ceux de la sauvegarde, ou, s'ils sont
-  // vides, ceux des notes manuscrites quand c'est le même serveur.
-  _identifiantsSauvegarde(adresse) {
-    const u = String(this.settings.sauvegardeUtilisateur || '').trim();
-    if (u) return { utilisateur: u, mdp: this.motDePasseSauvegarde() };
-    try {
-      if (new URL(adresse).origin === new URL(this._baseWebdav()).origin) {
-        return { utilisateur: String(this.settings.manuscritesUtilisateur || ''), mdp: this.motDePasseWebdav() };
-      }
-    } catch (e) { /* adresse incomplète */ }
-    return { utilisateur: '', mdp: '' };
-  }
-
-  // Une destination WebDAV peut-elle se passer d'identifiant propre, parce
-  // qu'Ariane en connaît déjà un pour son serveur ?
-  identifiantPartageSauvegarde() {
+  // Une destination peut-elle se passer d'identifiant propre, parce qu'Ariane
+  // en connaît déjà un pour son serveur ?
+  identifiantPartageSauvegarde(d) {
     if (!this.module('manuscrites') || !this.settings.manuscritesUtilisateur) return false;
     const origine = (a) => { try { return new URL(a).origin; } catch (e) { return ''; } };
     const connu = origine(this._baseWebdav());
-    return !!connu && (this.settings.sauvegardeDestinations || []).some((d) => d.genre === 'webdav' && origine(d.adresse) === connu);
+    return !!connu && origine(d && d.adresse) === connu;
+  }
+
+  // Les identifiants d'une destination : les siens, sinon ceux qu'Ariane
+  // connaît pour le même serveur, sinon aucun.
+  _identifiantsSauvegarde(d) {
+    const u = String((d && d.utilisateur) || '').trim();
+    if (u) {
+      const mdp = this.motDePasseSauvegarde(d);
+      if (!mdp) throw new Error(tr('mot de passe manquant'));
+      return { utilisateur: u, mdp };
+    }
+    if (this.identifiantPartageSauvegarde(d)) {
+      return { utilisateur: String(this.settings.manuscritesUtilisateur), mdp: this.motDePasseWebdav() };
+    }
+    return { utilisateur: '', mdp: '' };
   }
 
   // Une requête WebDAV par le module https de Node : elle envoie un fichier
   // au fil de l'eau, ce que requestUrl ne sait pas. https seulement, sans
   // suivre de redirection : le mot de passe ne part qu'au serveur réglé.
-  _webdavSauvegarde(methode, adresse, o) {
+  _webdavSauvegarde(methode, adresse, acces, o) {
     const opts = o || {};
     return new Promise((ok, non) => {
       const u = new URL(adresse);
       if (u.protocol !== 'https:' && !opts.httpPermis) { non(new Error(tr('l’adresse du WebDAV doit commencer par https://'))); return; }
-      const { utilisateur, mdp } = this._identifiantsSauvegarde(adresse);
+      const { utilisateur, mdp } = acces || {};
       const entetes = Object.assign({}, opts.entetes);
       if (utilisateur) entetes.Authorization = 'Basic ' + Buffer.from(utilisateur + ':' + mdp, 'utf8').toString('base64');
       const corps = opts.corps ? Buffer.from(opts.corps, 'utf8') : null;
@@ -35401,8 +35418,8 @@ const avecSauvegarde = (Base) => class extends Base {
     });
   }
 
-  async _listeWebdavSauvegarde(base) {
-    const r = await this._webdavSauvegarde('PROPFIND', base, { entetes: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+  async _listeWebdavSauvegarde(base, acces) {
+    const r = await this._webdavSauvegarde('PROPFIND', base, acces, { entetes: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
       corps: '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>' });
     if (r.status === 404) return null;
     if (r.status !== 207) throw new Error('WebDAV ' + r.status);
@@ -35411,25 +35428,26 @@ const avecSauvegarde = (Base) => class extends Base {
 
   // ── envoi ──
 
-  async _envoyerWebdav(adresse, zip, nom, taille, prefixe, menage) {
-    const base = adresse.trim().replace(/\/*$/, '/');
-    if (await this._listeWebdavSauvegarde(base) === null) {
-      const r = await this._webdavSauvegarde('MKCOL', base);
+  async _envoyerWebdav(d, zip, nom, taille, prefixe, menage) {
+    const base = d.adresse.trim().replace(/\/*$/, '/');
+    const acces = this._identifiantsSauvegarde(d);
+    if (await this._listeWebdavSauvegarde(base, acces) === null) {
+      const r = await this._webdavSauvegarde('MKCOL', base, acces);
       if (r.status !== 201) throw new Error(tr('dossier impossible à créer sur le serveur') + ' (' + r.status + ')');
     }
     const partiel = base + encodeURIComponent(nom + '.partiel');
-    const p = await this._webdavSauvegarde('PUT', partiel, { fichier: zip, taille, entetes: { 'Content-Type': 'application/zip' } });
+    const p = await this._webdavSauvegarde('PUT', partiel, acces, { fichier: zip, taille, entetes: { 'Content-Type': 'application/zip' } });
     if (p.status < 200 || p.status >= 300) throw new Error(tr('envoi refusé') + ' (' + p.status + ')');
     // Le nom définitif n'est donné qu'à un envoi dont la taille est la bonne.
-    const recu = ((await this._listeWebdavSauvegarde(base)) || []).find((e) => e.chemin === nom + '.partiel');
+    const recu = ((await this._listeWebdavSauvegarde(base, acces)) || []).find((e) => e.chemin === nom + '.partiel');
     if (!recu || recu.taille !== taille) throw new Error(tr('envoi incomplet'));
-    const m = await this._webdavSauvegarde('MOVE', partiel, { entetes: { Destination: base + encodeURIComponent(nom), Overwrite: 'T' } });
+    const m = await this._webdavSauvegarde('MOVE', partiel, acces, { entetes: { Destination: base + encodeURIComponent(nom), Overwrite: 'T' } });
     if (m.status !== 201 && m.status !== 204) throw new Error(tr('envoi non terminé') + ' (' + m.status + ')');
-    const liste = (await this._listeWebdavSauvegarde(base)) || [];
+    const liste = (await this._listeWebdavSauvegarde(base, acces)) || [];
     if (!liste.some((e) => e.chemin === nom && e.taille === taille)) throw new Error(tr('envoi incomplet'));
     if (!menage) return;
     for (const x of Ariane.sauvegardesEnTrop(liste.map((e) => e.chemin), prefixe, this.settings.sauvegardeGarder)) {
-      await this._webdavSauvegarde('DELETE', base + encodeURIComponent(x));
+      await this._webdavSauvegarde('DELETE', base + encodeURIComponent(x), acces);
     }
   }
 
@@ -35510,7 +35528,7 @@ const avecSauvegarde = (Base) => class extends Base {
         if (arret()) throw new Error('arrêt');
         const h = { jour, le: new Date().toISOString(), cle: Ariane.cleDestination(d), nom: d.nom || d.adresse, fichiers: a.fichiers, taille: a.taille };
         try {
-          if (d.genre === 'webdav') await this._envoyerWebdav(d.adresse, zip, nom, a.taille, prefixe, menage);
+          if (d.genre === 'webdav') await this._envoyerWebdav(d, zip, nom, a.taille, prefixe, menage);
           else await this._envoyerDossier(d.adresse, zip, nom, a.taille, prefixe, menage);
           historique.push(Object.assign(h, { ok: true, manques: a.manques.slice(0, 20) }));
           bilan = Object.assign({ suspecte }, h);
@@ -39075,13 +39093,38 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     new obsidian.Setting(c)
       .setName(tr('Destinations'))
       .setDesc(tr('Dans l’ordre de la rotation. Dossier : son chemin complet (son dossier parent doit exister). WebDAV : son adresse en https.'));
+    const lignes = (s.sauvegardeDestinations || []).map((d) => Object.assign({}, d));
+    const ecrire = async () => {
+      s.sauvegardeDestinations = lignes.map((d) => ({ nom: String(d.nom || '').trim(), genre: d.genre === 'webdav' ? 'webdav' : 'dossier',
+        adresse: String(d.adresse || '').trim(), utilisateur: d.genre === 'webdav' ? String(d.utilisateur || '').trim() : '' }));
+      await maj();
+    };
+    const hoteAcces = { el: null };
+    // Un identifiant par destination WebDAV.
+    const dessinerAcces = () => {
+      if (!hoteAcces.el) return;
+      hoteAcces.el.empty();
+      for (const d of lignes) {
+        if (d.genre !== 'webdav' || !String(d.adresse || '').trim()) continue;
+        new obsidian.Setting(hoteAcces.el)
+          .setName(tr('Accès : ') + (String(d.nom || '').trim() || d.adresse))
+          .setDesc(tr('Identifiant et mot de passe de ce serveur. Le mot de passe est gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.')
+            + (g.identifiantPartageSauvegarde(d) ? ' ' + tr('Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.') : ''))
+          .addText((t) => {
+            t.setPlaceholder(tr('Identifiant')).setValue(d.utilisateur || '');
+            t.inputEl.addEventListener('change', async () => { d.utilisateur = t.getValue().trim(); await ecrire(); dessinerAcces(); });
+          })
+          .addText((t) => {
+            t.inputEl.type = 'password';
+            t.setPlaceholder(tr('Mot de passe')).setValue(g.motDePasseSauvegarde(d)).setDisabled(!d.utilisateur);
+            t.onChange((v) => g.enregistrerMotDePasseSauvegarde(d, v));
+          });
+      }
+    };
     this._editeurLignes(c, {
-      lire: () => (s.sauvegardeDestinations || []).map((d) => Object.assign({}, d)),
-      ecrire: async (l) => {
-        s.sauvegardeDestinations = l.map((d) => ({ nom: String(d.nom || '').trim(), genre: d.genre === 'webdav' ? 'webdav' : 'dossier', adresse: String(d.adresse || '').trim() }));
-        await maj();
-      },
-      nouvelle: () => ({ nom: '', genre: 'dossier', adresse: '' }),
+      lire: () => lignes,
+      ecrire: async () => { await ecrire(); dessinerAcces(); },
+      nouvelle: () => ({ nom: '', genre: 'dossier', adresse: '', utilisateur: '' }),
       ajout: tr('Ajouter une destination'),
       champs: [
         { cle: 'nom', place: tr('Nom'), largeur: '130px' },
@@ -39089,6 +39132,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         { cle: 'adresse', place: tr('Chemin ou adresse'), large: true },
       ],
     });
+    hoteAcces.el = c.createDiv();
+    dessinerAcces();
     new obsidian.Setting(c)
       .setName(tr('Copies gardées'))
       .setDesc(tr('Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.'))
@@ -39100,18 +39145,6 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setName(tr('Dossiers exclus'))
       .setDesc(tr('Un chemin par ligne, depuis la racine du coffre.'))
       .addTextArea((t) => t.setValue(s.sauvegardeExclus || '').onChange(async (v) => { s.sauvegardeExclus = v; await maj(); }));
-    new obsidian.Setting(c)
-      .setName(tr('Identifiant WebDAV'))
-      .setDesc(tr('Pour les destinations de genre WebDAV.') + (g.identifiantPartageSauvegarde()
-        ? ' ' + tr('Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.') : ''))
-      .addText((t) => t.setValue(s.sauvegardeUtilisateur || '').onChange(async (v) => { s.sauvegardeUtilisateur = v.trim(); await maj(); }));
-    new obsidian.Setting(c)
-      .setName(tr('Mot de passe'))
-      .setDesc(tr('Gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.'))
-      .addText((t) => {
-        t.inputEl.type = 'password';
-        t.setValue(g.motDePasseSauvegarde()).onChange((v) => g.enregistrerMotDePasseSauvegarde(v));
-      });
     const etat = new obsidian.Setting(c).setName(tr('Dernières sauvegardes'));
     const dire = async () => {
       const l = await g.etatSauvegardes();
