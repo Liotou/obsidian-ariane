@@ -30,7 +30,7 @@ test('IA : tout appel passe par une fonction du registre, et chaque fonction ser
   const servis = new Set();
   const inconnus = [];
   // genererPour('id', …), genererIA(…, 'id'), _genererActiviteIA(…, 'id'), iaPour('id').
-  const motifs = [/genererPour\('([\w-]+)'/g, /_genererActiviteIA\([\s\S]{0,160}?, '([\w-]+)'[,)]/g,
+  const motifs = [/genererPour\('([\w-]+)'/g, /_genererActiviteIA\([\s\S]{0,160}?, '([\w-]+)'\)/g,
     /genererIA\([\s\S]{0,160}?, (?:\d+|60), '([\w-]+)'\)/g, /'(taches-decouper)' : '(taches-structurer)'/g,
     /iaPour\('([\w-]+)'\)/g, /genererImagesPour\('([\w-]+)'/g];
   for (const { f, t } of sources) {

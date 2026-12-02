@@ -356,7 +356,7 @@ const avecIa = (Base) => class extends Base {
     f = this.fournisseurDisponible(f);
     if (f === 'mistral') return this.genererMistral(prompt, max, modele);
     if (f === 'claude') return this.genererClaude(prompt, max, opts);
-    if (f === 'apple') return this.genererApple(prompt, max, opts);
+    if (f === 'apple') return this.genererApple(prompt, max);
     return this.genererJsonAvec(prompt, max, f === 'lmstudio', modele);
   }
 

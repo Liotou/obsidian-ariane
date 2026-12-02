@@ -27,10 +27,6 @@ import FoundationModels
 //
 // Entree  : {"id":1,"cmd":"generer","instructions":"...","prompt":"...",
 //            "temperature":0.3,"max":800,"flux":true}
-//           avec "schema" (sous-ensemble de JSON Schema : object, array,
-//           string et son enum, integer, number, boolean ; "ordre" donne
-//           l'ordre des proprietes) : generation guidee, la reponse est
-//           alors du JSON conforme, jamais du texte libre.
 //           {"id":2,"cmd":"annuler","cible":1}
 //           {"id":3,"cmd":"etat"}
 // Sortie  : {"id":1,"partiel":"..."}   (au fil de l'eau, si flux)
@@ -54,27 +50,6 @@ func raisonIndisponible(_ r: SystemLanguageModel.Availability.UnavailableReason)
   case .appleIntelligenceNotEnabled: return "apple-intelligence-desactivee"
   case .modelNotReady: return "modele-pas-pret"
   @unknown default: return "inconnue"
-  }
-}
-
-// Le schema recu, en schema dynamique de Foundation Models.
-func schemaDynamique(_ s: [String: Any], _ nom: String) -> DynamicGenerationSchema {
-  switch (s["type"] as? String) ?? "string" {
-  case "object":
-    let props = (s["properties"] as? [String: Any]) ?? [:]
-    let ordre = (s["ordre"] as? [String]) ?? Array(props.keys)
-    return DynamicGenerationSchema(name: nom, properties: ordre.compactMap { k in
-      guard let v = props[k] as? [String: Any] else { return nil }
-      return DynamicGenerationSchema.Property(name: k, schema: schemaDynamique(v, nom + "_" + String(k.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })))
-    })
-  case "array":
-    return DynamicGenerationSchema(arrayOf: schemaDynamique((s["items"] as? [String: Any]) ?? [:], nom + "_el"))
-  case "integer": return DynamicGenerationSchema(type: Int.self)
-  case "number": return DynamicGenerationSchema(type: Double.self)
-  case "boolean": return DynamicGenerationSchema(type: Bool.self)
-  default:
-    if let e = s["enum"] as? [String], !e.isEmpty { return DynamicGenerationSchema(name: nom, anyOf: e) }
-    return DynamicGenerationSchema(type: String.self)
   }
 }
 
@@ -106,11 +81,7 @@ func generer(_ id: Int, _ m: [String: Any]) {
     }
     let session = LanguageModelSession(model: modele, instructions: instructions)
     do {
-      if let sj = m["schema"] as? [String: Any] {
-        let schema = try GenerationSchema(root: schemaDynamique(sj, "Reponse"), dependencies: [])
-        let r = try await session.respond(to: invite, schema: schema, options: opts)
-        ecrire(["id": id, "texte": r.content.jsonString])
-      } else if flux {
+      if flux {
         var dernier = ""
         for try await instant in session.streamResponse(to: invite, options: opts) {
           dernier = instant.content
@@ -300,7 +271,6 @@ class MoteurAppleIA {
       flux: !!o.surPartiel };
     if (typeof o.temperature === 'number') msg.temperature = o.temperature;
     if (o.max) msg.max = o.max;
-    if (o.schema) { msg.schema = o.schema; msg.flux = false; }
     const fin = this._envoyer(msg, o.delai || 120000, o.surPartiel)
       .then((r) => r || { erreur: tr('Apple Intelligence s’est arrêtée.'), code: 'demon' });
     const annuler = () => {

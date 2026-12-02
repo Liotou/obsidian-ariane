@@ -644,19 +644,6 @@ const avecActivite = (Base) => class extends Base {
     return l.join('\n');
   }
 
-  // La forme de la réponse, pour la génération guidée : la catégorie ne peut
-  // être prise qu'à la liste. Enveloppée dans un objet (« creneaux »), que
-  // lireResumesActivite sait lire.
-  static schemaResumesActivite(categories) {
-    return { type: 'object', ordre: ['creneaux'], properties: { creneaux: { type: 'array', items: {
-      type: 'object', ordre: ['id', 'categorie', 'resume', 'personnel'], properties: {
-        id: { type: 'integer' },
-        categorie: { type: 'string', enum: (categories || []).map((c) => c.nom) },
-        resume: { type: 'string' },
-        personnel: { type: 'boolean' },
-      } } } } };
-  }
-
   // La réponse de l'IA, vérifiée : une catégorie de la liste (casse et accents
   // près), un résumé nettoyé. Rend Map(id → { categorie, couleur, resume,
   // personnel }) ; une entrée invalide est ignorée.
@@ -1142,12 +1129,10 @@ const avecActivite = (Base) => class extends Base {
   // onglet IA) : résumés des créneaux et des journées, classement des
   // distractions, « Affiner avec l'IA » des rattachements (le premier jet de
   // ceux-ci est local, sans IA générative). Rend le JSON lu, ou lève.
-  // `schema` : la forme de la réponse, que le modèle d'Apple suit à la lettre
-  // (génération guidée) ; les autres fournisseurs n'ont que la consigne.
-  async _genererActiviteIA(prompt, max, fonction, schema) {
+  async _genererActiviteIA(prompt, max, fonction) {
     const f = this.iaPour(fonction).f;
     this._diagIA = '';
-    const brut = await this.genererPour(fonction, prompt, max, { delai: 240000, schema });
+    const brut = await this.genererPour(fonction, prompt, max, { delai: 240000 });
     if (!brut) {
       throw new Error((this._diagIA || tr('aucune réponse')) + ' (' + f + ')');
     }
@@ -1182,8 +1167,7 @@ const avecActivite = (Base) => class extends Base {
             new Date(b.fin).getTime() + 60000, 15) }));
         const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian,
           this.settings.activiteSafariProfilPrive, this.settings.activiteCategoriePrivee);
-        const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux',
-          Ariane.schemaResumesActivite(cats));
+        const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux');
         const lus = Ariane.lireResumesActivite(rep, cats, this.settings.activiteCategoriePrivee);
         const modele = this.iaPour('activite-creneaux').f;
         for (const b of lot) {
