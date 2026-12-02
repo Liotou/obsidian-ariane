@@ -162,7 +162,7 @@ installation : profil « Zotero et écriture » et note de présentation
 ## Déploiement dans le coffre
 
 ```bash
-cp main.js styles.css manifest.json "$HOME/Obsidian Vault/.obsidian/plugins/obsidian-ariane/"
+cp main.js styles.css manifest.json "$HOME/Obsidian Vault/.obsidian/plugins/ariane/"
 ```
 
 Et, quand `mcp/` ou `competence/` ont changé (serveurs MCP et compétence
@@ -170,14 +170,14 @@ Claude, que la commande « Claude : installer ou mettre à jour… » va cherche
 dans le dossier du greffon) :
 
 ```bash
-cp -R mcp competence "$HOME/Obsidian Vault/.obsidian/plugins/obsidian-ariane/"
+cp -R mcp competence "$HOME/Obsidian Vault/.obsidian/plugins/ariane/"
 ```
 
 Et, quand `pandoc/` a changé (finition du Word, filtre Zotero, que l'export va
 chercher dans le dossier du greffon) :
 
 ```bash
-cp -R pandoc "$HOME/Obsidian Vault/.obsidian/plugins/obsidian-ariane/"
+cp -R pandoc "$HOME/Obsidian Vault/.obsidian/plugins/ariane/"
 ```
 
 **Jamais `data.json`** : ce sont les réglages de l'utilisateur. Et ne pas
