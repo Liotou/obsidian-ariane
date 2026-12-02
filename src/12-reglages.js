@@ -1413,7 +1413,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => t.setValue(s.sauvegardeExclus || '').onChange(async (v) => { s.sauvegardeExclus = v; await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Identifiant WebDAV'))
-      .setDesc(tr('Vide : celui des notes manuscrites, si le serveur est le même.'))
+      .setDesc(tr('Pour les destinations de genre WebDAV.') + (g.identifiantPartageSauvegarde()
+        ? ' ' + tr('Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.') : ''))
       .addText((t) => t.setValue(s.sauvegardeUtilisateur || '').onChange(async (v) => { s.sauvegardeUtilisateur = v.trim(); await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Mot de passe'))

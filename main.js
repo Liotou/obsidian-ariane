@@ -1207,7 +1207,8 @@ const TEXTES = {
     "Dossiers exclus": "Excluded folders",
     "Un chemin par ligne, depuis la racine du coffre.": "One path per line, from the vault root.",
     "Identifiant WebDAV": "WebDAV user name",
-    "Vide : celui des notes manuscrites, si le serveur est le même.": "Empty: that of the handwritten notes, if the server is the same.",
+    "Pour les destinations de genre WebDAV.": "For destinations of the WebDAV kind.",
+    "Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.": "Empty: the user name already set in Ariane for this server.",
     "Dernières sauvegardes": "Latest backups",
     "Aucune pour l’instant.": "None yet.",
     "Sauvegarder maintenant": "Back up now",
@@ -35360,6 +35361,15 @@ const avecSauvegarde = (Base) => class extends Base {
     return { utilisateur: '', mdp: '' };
   }
 
+  // Une destination WebDAV peut-elle se passer d'identifiant propre, parce
+  // qu'Ariane en connaît déjà un pour son serveur ?
+  identifiantPartageSauvegarde() {
+    if (!this.module('manuscrites') || !this.settings.manuscritesUtilisateur) return false;
+    const origine = (a) => { try { return new URL(a).origin; } catch (e) { return ''; } };
+    const connu = origine(this._baseWebdav());
+    return !!connu && (this.settings.sauvegardeDestinations || []).some((d) => d.genre === 'webdav' && origine(d.adresse) === connu);
+  }
+
   // Une requête WebDAV par le module https de Node : elle envoie un fichier
   // au fil de l'eau, ce que requestUrl ne sait pas. https seulement, sans
   // suivre de redirection : le mot de passe ne part qu'au serveur réglé.
@@ -39092,7 +39102,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => t.setValue(s.sauvegardeExclus || '').onChange(async (v) => { s.sauvegardeExclus = v; await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Identifiant WebDAV'))
-      .setDesc(tr('Vide : celui des notes manuscrites, si le serveur est le même.'))
+      .setDesc(tr('Pour les destinations de genre WebDAV.') + (g.identifiantPartageSauvegarde()
+        ? ' ' + tr('Vide : l’identifiant déjà réglé dans Ariane pour ce serveur.') : ''))
       .addText((t) => t.setValue(s.sauvegardeUtilisateur || '').onChange(async (v) => { s.sauvegardeUtilisateur = v.trim(); await maj(); }));
     new obsidian.Setting(c)
       .setName(tr('Mot de passe'))

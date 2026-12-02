@@ -255,6 +255,15 @@ const avecSauvegarde = (Base) => class extends Base {
     return { utilisateur: '', mdp: '' };
   }
 
+  // Une destination WebDAV peut-elle se passer d'identifiant propre, parce
+  // qu'Ariane en connaît déjà un pour son serveur ?
+  identifiantPartageSauvegarde() {
+    if (!this.module('manuscrites') || !this.settings.manuscritesUtilisateur) return false;
+    const origine = (a) => { try { return new URL(a).origin; } catch (e) { return ''; } };
+    const connu = origine(this._baseWebdav());
+    return !!connu && (this.settings.sauvegardeDestinations || []).some((d) => d.genre === 'webdav' && origine(d.adresse) === connu);
+  }
+
   // Une requête WebDAV par le module https de Node : elle envoie un fichier
   // au fil de l'eau, ce que requestUrl ne sait pas. https seulement, sans
   // suivre de redirection : le mot de passe ne part qu'au serveur réglé.

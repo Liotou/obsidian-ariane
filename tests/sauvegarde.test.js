@@ -145,6 +145,19 @@ test('rien n’est effacé si le coffre a fondu ; le coffre renommé et la desti
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 });
 
+test('identifiant : la mention d’un identifiant déjà connu ne paraît que pour le même serveur', () => {
+  const g = greffon('/x', [{ nom: 'a', genre: 'webdav', adresse: 'https://s.example/dav/b/' }]);
+  g.module = () => true;
+  assert.equal(g.identifiantPartageSauvegarde(), false, 'aucun autre WebDAV réglé');
+  Object.assign(g.settings, { manuscritesUrl: 'https://s.example/dav/c/', manuscritesUtilisateur: 'moi' });
+  assert.equal(g.identifiantPartageSauvegarde(), true);
+  g.module = () => false;
+  assert.equal(g.identifiantPartageSauvegarde(), false, 'module coupé');
+  g.module = () => true;
+  g.settings.manuscritesUrl = 'https://autre.example/';
+  assert.equal(g.identifiantPartageSauvegarde(), false);
+});
+
 test('WebDAV : création, envoi, taille vérifiée, ménage ; un envoi tronqué n’efface rien', async () => {
   const { r, c } = coffre();
   const fichiers = new Map();
