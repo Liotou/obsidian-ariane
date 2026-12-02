@@ -61,6 +61,7 @@ La carte complète des sections est en tête de `src/00-entete.js`.
 | Assistant IA, outils d'écriture | `24`, `11u` |
 | Paragraphes numérotés et déplaçables | `25`, `11v` |
 | Notes manuscrites (Boox) | `11w` |
+| Sauvegarde quotidienne du coffre | `11wb` |
 | Publication du site | `11l` |
 | Présentation, tutoriel, premier lancement | `11s` |
 | Correcteur Apple | `18` |
@@ -87,7 +88,7 @@ Une méthode nouvelle va dans le mixin de son domaine, et dans la sous-région
 
 ## Ariane en modules (depuis 3.0.0)
 
-Le registre `MODULES_ARIANE` (01) liste dix-neuf modules ; le cœur
+Le registre `MODULES_ARIANE` (01) liste vingt modules ; le cœur
 (`annotations`, `citations`) est toujours actif, le reste se coupe dans
 l'onglet Modules, ce qui **recharge** Ariane (`appliquerModules`). Un module
 coupé ne charge rien. D'où deux règles, tenues par des tests :

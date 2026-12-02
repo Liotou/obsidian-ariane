@@ -978,6 +978,46 @@ const TEXTES = {
     "Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA.": "Categories, with their colour and what they cover, are set in the Time tab, section “Activity outside Obsidian”: a single list, for the rules as for the AI.",
     "Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Désignez ensuite celle de la vie privée et des distractions.": "The name, the colour, and what the category covers: this description guides the AI, be precise. The rules below and the AI summaries file time into these categories. Then choose the one for private life and distractions.",
     "Catégorie de la vie privée": "Private life category",
+    " fichiers, ": " files, ",
+    " Mo": " MB",
+    "Sauvegarde": "Backup",
+    "Sur téléphone, rien n’est archivé : l’ordinateur s’en charge.": "On a phone nothing is archived: the computer takes care of it.",
+    "Une archive du coffre par jour, envoyée à tour de rôle vers plusieurs destinations (dossier, iCloud Drive, OneDrive, WebDAV).": "One archive of the vault a day, sent in turn to several destinations (folder, iCloud Drive, OneDrive, WebDAV).",
+    "Une fois par jour, Obsidian ouvert, Ariane fait une archive zip du coffre, la relit en entier, puis l’envoie à la destination dont c’est le tour. Si elle ne répond pas, la suivante la remplace. Un jour manqué se rattrape à l’ouverture. L’archive contient aussi les réglages d’Obsidian et de ses greffons, donc d’éventuelles clés. Un dossier iCloud Drive ou OneDrive est rempli par Ariane, puis envoyé par son application.": "Once a day, while Obsidian is open, Ariane makes a zip archive of the vault, reads it back in full, then sends it to the destination whose turn it is. If it does not answer, the next one stands in. A missed day is made up on opening. The archive also holds the settings of Obsidian and its plugins, so possibly keys. An iCloud Drive or OneDrive folder is filled by Ariane, then sent by its own app.",
+    "Destinations": "Destinations",
+    "Dans l’ordre de la rotation. Dossier : son chemin complet (son dossier parent doit exister). WebDAV : son adresse en https.": "In rotation order. Folder: its full path (its parent folder must exist). WebDAV: its https address.",
+    "Ajouter une destination": "Add a destination",
+    "Chemin ou adresse": "Path or address",
+    "Copies gardées": "Copies kept",
+    "Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.": "Per destination. The oldest are deleted only once the new one has been checked.",
+    "Dossiers exclus": "Excluded folders",
+    "Un chemin par ligne, depuis la racine du coffre.": "One path per line, from the vault root.",
+    "Identifiant WebDAV": "WebDAV user name",
+    "Vide : celui des notes manuscrites, si le serveur est le même.": "Empty: that of the handwritten notes, if the server is the same.",
+    "Dernières sauvegardes": "Latest backups",
+    "Aucune pour l’instant.": "None yet.",
+    "Sauvegarder maintenant": "Back up now",
+    "Sauvegarde : lancer maintenant": "Backup: run now",
+    "Sauvegarde : indiquez d’abord une destination (réglages d’Ariane, onglet Sauvegarde).": "Backup: set a destination first (Ariane settings, Backup tab).",
+    "Sauvegarde du coffre en cours…": "Backing up the vault…",
+    "Sauvegarde faite : ": "Backup done: ",
+    " fichiers)": " files)",
+    "Sauvegarde faite, avec une alerte :": "Backup done, with a warning:",
+    "Sauvegarde impossible :": "Backup failed:",
+    " fichier(s) illisible(s), dont ": " unreadable file(s), including ",
+    "bien moins de fichiers que la dernière fois : aucune ancienne copie n’a été effacée": "far fewer files than last time: no old copy was deleted",
+    "l’adresse du WebDAV doit commencer par https://": "the WebDAV address must start with https://",
+    "le serveur ne répond plus": "the server stopped answering",
+    "dossier impossible à créer sur le serveur": "the folder cannot be created on the server",
+    "envoi refusé": "upload refused",
+    "envoi incomplet": "incomplete upload",
+    "envoi non terminé": "upload not completed",
+    "dossier introuvable": "folder not found",
+    "la destination est dans le coffre lui-même": "the destination is inside the vault itself",
+    "copie différente de l’original": "the copy differs from the original",
+    "le coffre n’est plus à son adresse : quittez Obsidian et rouvrez-le": "the vault is no longer at its address: quit Obsidian and reopen it",
+    "place insuffisante sur le disque": "not enough disk space",
+    "l’archive relue n’est pas complète": "the archive read back is not complete",
     "Celle où vont la vie privée et les distractions : ses créneaux sont rayés au calendrier, comptés à part dans le bilan, et ses sites relevés comme distractions. Son nom est libre. Aucune : les créneaux personnels s'affichent sous « Personnel ».": "Where private life and distractions go: its slots are struck through in the calendar, counted apart in the summary, and its sites recorded as distractions. Its name is free. None: personal slots show under \"Personal\".",
     "Aucune": "None",
     "Personnel": "Personal",
@@ -2579,6 +2619,9 @@ const MODULES_ARIANE = [
   { id: 'manuscrites', nom: 'Notes manuscrites', coeur: false, dependances: [], macSeul: false, bureauSeul: true,
     horsBureau: 'Sur téléphone, rien n’est relu : l’ordinateur importe les cahiers, une seule fois.',
     description: 'Les cahiers de la tablette Boox, relus sur un WebDAV : une note par cahier, le PDF, les séances d’écriture.' },
+  { id: 'sauvegarde', nom: 'Sauvegarde', coeur: false, dependances: [], macSeul: false, bureauSeul: true,
+    horsBureau: 'Sur téléphone, rien n’est archivé : l’ordinateur s’en charge.',
+    description: 'Une archive du coffre par jour, envoyée à tour de rôle vers plusieurs destinations (dossier, iCloud Drive, OneDrive, WebDAV).' },
 ];
 // Les modules de la 3.0.0 : un module venu depuis s'ajoute de lui-même chez
 // qui les avait tous (voir Ariane.modulesAvecNouveaux).
@@ -2943,6 +2986,11 @@ const DEFAULT_SETTINGS = {
   manuscritesFormatNom: 'NM-{{date}}{{heure}}', // nom des notes manuscrites (voir nomSelonFormat)
   manuscritesIntervalle: 1,       // minutes entre deux relèves (et une au retour dans Obsidian)
   manuscritesTranscrire: true,    // transcrire l'écriture des séances nouvelles (fonction IA « manuscrites-transcrire »)
+  // --- Sauvegarde (module « sauvegarde ») ---
+  sauvegardeDestinations: [],     // [{ nom, genre: 'dossier' | 'webdav', adresse }], dans l'ordre de la rotation
+  sauvegardeGarder: 3,            // copies gardées par destination
+  sauvegardeExclus: '',           // chemins exclus, un par ligne
+  sauvegardeUtilisateur: '',      // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   paragraphesMode: 'toujours',  // toujours : numéros visibles ; survol : au survol du paragraphe ; poignee : pas de numéro, une poignée au survol
 
   // --- Comportement ---

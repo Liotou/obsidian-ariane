@@ -101,6 +101,7 @@
  *            11u  avecAssistant  assistant IA : moteur Apple, halo, outils d’écriture (section 24)
  *            11v  avecParagraphes paragraphes numérotés et déplaçables (section 25)
  *            11w  avecNotesManuscrites cahiers de la Boox relus sur WebDAV, notes NM-…
+ *            11wb avecSauvegarde archive quotidienne du coffre, destinations en rotation
  *            11z  class Ariane   composition + cycle de vie (onload)
  *          Sous-régions « Ariane · … » à l'intérieur de chaque mixin.
  *   12 · ArianeSettingTab
@@ -1191,6 +1192,46 @@ const TEXTES = {
     "Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA.": "Categories, with their colour and what they cover, are set in the Time tab, section “Activity outside Obsidian”: a single list, for the rules as for the AI.",
     "Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Désignez ensuite celle de la vie privée et des distractions.": "The name, the colour, and what the category covers: this description guides the AI, be precise. The rules below and the AI summaries file time into these categories. Then choose the one for private life and distractions.",
     "Catégorie de la vie privée": "Private life category",
+    " fichiers, ": " files, ",
+    " Mo": " MB",
+    "Sauvegarde": "Backup",
+    "Sur téléphone, rien n’est archivé : l’ordinateur s’en charge.": "On a phone nothing is archived: the computer takes care of it.",
+    "Une archive du coffre par jour, envoyée à tour de rôle vers plusieurs destinations (dossier, iCloud Drive, OneDrive, WebDAV).": "One archive of the vault a day, sent in turn to several destinations (folder, iCloud Drive, OneDrive, WebDAV).",
+    "Une fois par jour, Obsidian ouvert, Ariane fait une archive zip du coffre, la relit en entier, puis l’envoie à la destination dont c’est le tour. Si elle ne répond pas, la suivante la remplace. Un jour manqué se rattrape à l’ouverture. L’archive contient aussi les réglages d’Obsidian et de ses greffons, donc d’éventuelles clés. Un dossier iCloud Drive ou OneDrive est rempli par Ariane, puis envoyé par son application.": "Once a day, while Obsidian is open, Ariane makes a zip archive of the vault, reads it back in full, then sends it to the destination whose turn it is. If it does not answer, the next one stands in. A missed day is made up on opening. The archive also holds the settings of Obsidian and its plugins, so possibly keys. An iCloud Drive or OneDrive folder is filled by Ariane, then sent by its own app.",
+    "Destinations": "Destinations",
+    "Dans l’ordre de la rotation. Dossier : son chemin complet (son dossier parent doit exister). WebDAV : son adresse en https.": "In rotation order. Folder: its full path (its parent folder must exist). WebDAV: its https address.",
+    "Ajouter une destination": "Add a destination",
+    "Chemin ou adresse": "Path or address",
+    "Copies gardées": "Copies kept",
+    "Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.": "Per destination. The oldest are deleted only once the new one has been checked.",
+    "Dossiers exclus": "Excluded folders",
+    "Un chemin par ligne, depuis la racine du coffre.": "One path per line, from the vault root.",
+    "Identifiant WebDAV": "WebDAV user name",
+    "Vide : celui des notes manuscrites, si le serveur est le même.": "Empty: that of the handwritten notes, if the server is the same.",
+    "Dernières sauvegardes": "Latest backups",
+    "Aucune pour l’instant.": "None yet.",
+    "Sauvegarder maintenant": "Back up now",
+    "Sauvegarde : lancer maintenant": "Backup: run now",
+    "Sauvegarde : indiquez d’abord une destination (réglages d’Ariane, onglet Sauvegarde).": "Backup: set a destination first (Ariane settings, Backup tab).",
+    "Sauvegarde du coffre en cours…": "Backing up the vault…",
+    "Sauvegarde faite : ": "Backup done: ",
+    " fichiers)": " files)",
+    "Sauvegarde faite, avec une alerte :": "Backup done, with a warning:",
+    "Sauvegarde impossible :": "Backup failed:",
+    " fichier(s) illisible(s), dont ": " unreadable file(s), including ",
+    "bien moins de fichiers que la dernière fois : aucune ancienne copie n’a été effacée": "far fewer files than last time: no old copy was deleted",
+    "l’adresse du WebDAV doit commencer par https://": "the WebDAV address must start with https://",
+    "le serveur ne répond plus": "the server stopped answering",
+    "dossier impossible à créer sur le serveur": "the folder cannot be created on the server",
+    "envoi refusé": "upload refused",
+    "envoi incomplet": "incomplete upload",
+    "envoi non terminé": "upload not completed",
+    "dossier introuvable": "folder not found",
+    "la destination est dans le coffre lui-même": "the destination is inside the vault itself",
+    "copie différente de l’original": "the copy differs from the original",
+    "le coffre n’est plus à son adresse : quittez Obsidian et rouvrez-le": "the vault is no longer at its address: quit Obsidian and reopen it",
+    "place insuffisante sur le disque": "not enough disk space",
+    "l’archive relue n’est pas complète": "the archive read back is not complete",
     "Celle où vont la vie privée et les distractions : ses créneaux sont rayés au calendrier, comptés à part dans le bilan, et ses sites relevés comme distractions. Son nom est libre. Aucune : les créneaux personnels s'affichent sous « Personnel ».": "Where private life and distractions go: its slots are struck through in the calendar, counted apart in the summary, and its sites recorded as distractions. Its name is free. None: personal slots show under \"Personal\".",
     "Aucune": "None",
     "Personnel": "Personal",
@@ -2792,6 +2833,9 @@ const MODULES_ARIANE = [
   { id: 'manuscrites', nom: 'Notes manuscrites', coeur: false, dependances: [], macSeul: false, bureauSeul: true,
     horsBureau: 'Sur téléphone, rien n’est relu : l’ordinateur importe les cahiers, une seule fois.',
     description: 'Les cahiers de la tablette Boox, relus sur un WebDAV : une note par cahier, le PDF, les séances d’écriture.' },
+  { id: 'sauvegarde', nom: 'Sauvegarde', coeur: false, dependances: [], macSeul: false, bureauSeul: true,
+    horsBureau: 'Sur téléphone, rien n’est archivé : l’ordinateur s’en charge.',
+    description: 'Une archive du coffre par jour, envoyée à tour de rôle vers plusieurs destinations (dossier, iCloud Drive, OneDrive, WebDAV).' },
 ];
 // Les modules de la 3.0.0 : un module venu depuis s'ajoute de lui-même chez
 // qui les avait tous (voir Ariane.modulesAvecNouveaux).
@@ -3156,6 +3200,11 @@ const DEFAULT_SETTINGS = {
   manuscritesFormatNom: 'NM-{{date}}{{heure}}', // nom des notes manuscrites (voir nomSelonFormat)
   manuscritesIntervalle: 1,       // minutes entre deux relèves (et une au retour dans Obsidian)
   manuscritesTranscrire: true,    // transcrire l'écriture des séances nouvelles (fonction IA « manuscrites-transcrire »)
+  // --- Sauvegarde (module « sauvegarde ») ---
+  sauvegardeDestinations: [],     // [{ nom, genre: 'dossier' | 'webdav', adresse }], dans l'ordre de la rotation
+  sauvegardeGarder: 3,            // copies gardées par destination
+  sauvegardeExclus: '',           // chemins exclus, un par ligne
+  sauvegardeUtilisateur: '',      // identifiant WebDAV ; le mot de passe va au trousseau d'Obsidian
   paragraphesMode: 'toujours',  // toujours : numéros visibles ; survol : au survol du paragraphe ; poignee : pas de numéro, une poignée au survol
 
   // --- Comportement ---
@@ -7984,7 +8033,7 @@ const avecSocle = (Base) => class extends Base {
   // Un profil partagé ne doit jamais imposer l'installation de qui l'a écrit.
   static get CLES_MACHINE() {
     return ['exportPandocBin', 'exportFiltreLua', 'exportModeleWord',
-            'suggOllamaUrl', 'suggLmStudioUrl', 'activiteUrl',
+            'suggOllamaUrl', 'suggLmStudioUrl', 'activiteUrl', 'sauvegardeDestinations', 'sauvegardeUtilisateur',
             // Secrets : ils ne voyagent jamais dans un profil exporté.
             'googleJeton', 'googleClientSecret', 'agendasIcs', 'microsoftJeton'];
   }
@@ -35054,6 +35103,461 @@ const avecNotesManuscrites = (Base) => class extends Base {
   }
   //#endregion Ariane · notes manuscrites
 };
+// ── avecSauvegarde ────────────────────────────────────────────────────────
+// Domaine : la sauvegarde du coffre (module « sauvegarde »). Une archive zip
+// par jour, Obsidian ouvert, envoyée à une destination différente à tour de
+// rôle : un dossier de l'ordinateur (donc iCloud Drive ou OneDrive, que leur
+// application envoie ensuite) ou un WebDAV. Trois règles : l'archive est
+// relue en entier avant tout envoi ; rien d'ancien n'est effacé avant qu'une
+// copie neuve ne soit vérifiée à destination ; seuls les fichiers que ce
+// module a nommés lui-même peuvent être effacés.
+
+// L'archive zip du coffre, écrite au fil de l'eau (celle de FinitionWord tient
+// tout en mémoire), avec zip64 quand il le faut.
+const ArchiveCoffre = (() => {
+  const U16 = 0xffff, U32 = 0xffffffff;
+  // Ce qui est déjà compressé : stocké tel quel.
+  const COMPRESSES = /\.(zip|docx|xlsx|pptx|odt|epub|jpe?g|png|gif|webp|heic|mp[34]|m4[av]|mov|avi|mkv|gz|7z)$/i;
+
+  let table = null;
+  function crc32(buf) {
+    const zlib = require('zlib');
+    if (typeof zlib.crc32 === 'function') return zlib.crc32(buf) >>> 0;
+    if (!table) {
+      table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        table[n] = c >>> 0;
+      }
+    }
+    let c = U32;
+    for (let i = 0; i < buf.length; i++) c = table[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ U32) >>> 0;
+  }
+
+  const asynchrone = (f, x) => new Promise((ok, non) => f(x, (e, r) => (e ? non(e) : ok(r))));
+
+  // Les fichiers sous `racine`, chemins relatifs à « / », triés. Un élément
+  // exclu l'est avec tout ce qu'il contient. Les liens symboliques ne sont
+  // pas suivis.
+  async function lister(racine, exclus) {
+    const fsp = require('fs').promises;
+    const path = require('path');
+    const hors = (exclus || []).map((x) => String(x).normalize('NFC').replace(/^\/+|\/+$/g, '').trim()).filter(Boolean);
+    const out = [];
+    const visiter = async (rel) => {
+      for (const e of await fsp.readdir(path.join(racine, rel), { withFileTypes: true })) {
+        const r = rel ? rel + '/' + e.name : e.name;
+        if (e.name === '.DS_Store' || hors.includes(r.normalize('NFC'))) continue;
+        if (e.isDirectory()) await visiter(r);
+        else if (e.isFile()) out.push({ rel: r, taille: (await fsp.stat(path.join(racine, r))).size });
+      }
+    };
+    await visiter('');
+    return out.sort((a, b) => (a.rel < b.rel ? -1 : 1));
+  }
+
+  // Écrit l'archive. Rend { fichiers, taille, manques } ; `manques` : ce qui
+  // n'a pas pu être lu (un fichier disparu entre-temps n'en est pas un).
+  async function ecrire(racine, fichiers, dest, o) {
+    const fsp = require('fs').promises;
+    const path = require('path');
+    const zlib = require('zlib');
+    const opts = o || {};
+    const sortie = await fsp.open(dest, 'wx', 0o600);
+    const centraux = [], manques = [];
+    let pos = 0;
+    const poser = async (b) => { await sortie.writeFile(b); pos += b.length; };
+    try {
+      for (const f of fichiers) {
+        if (opts.arret && opts.arret()) throw new Error('arrêt');
+        let donnees, date;
+        try {
+          const plein = path.join(racine, f.rel);
+          date = (await fsp.stat(plein)).mtime;
+          donnees = await fsp.readFile(plein);
+        } catch (e) {
+          if (e && e.code === 'ENOENT') continue;
+          manques.push(f.rel);
+          continue;
+        }
+        const nom = Buffer.from(f.rel.normalize('NFC'), 'utf8');
+        const crc = crc32(donnees);
+        let methode = 0, corps = donnees;
+        if (donnees.length && !COMPRESSES.test(f.rel)) {
+          const c = await asynchrone(zlib.deflateRaw, donnees);
+          if (c.length < donnees.length) { methode = 8; corps = c; }
+        }
+        const heure = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+        const jour = (Math.max(0, date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+        const l = Buffer.alloc(30);
+        l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(0x0800, 6); l.writeUInt16LE(methode, 8);
+        l.writeUInt16LE(heure, 10); l.writeUInt16LE(jour, 12); l.writeUInt32LE(crc, 14);
+        l.writeUInt32LE(corps.length, 18); l.writeUInt32LE(donnees.length, 22); l.writeUInt16LE(nom.length, 26);
+        const grand = pos >= U32;   // le décalage ne tient plus sur 32 bits
+        const extra = Buffer.alloc(grand ? 12 : 0);
+        if (grand) { extra.writeUInt16LE(1, 0); extra.writeUInt16LE(8, 2); extra.writeBigUInt64LE(BigInt(pos), 4); }
+        const c = Buffer.alloc(46);
+        c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(grand ? 45 : 20, 4); c.writeUInt16LE(grand ? 45 : 20, 6);
+        c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(methode, 10); c.writeUInt16LE(heure, 12); c.writeUInt16LE(jour, 14);
+        c.writeUInt32LE(crc, 16); c.writeUInt32LE(corps.length, 20); c.writeUInt32LE(donnees.length, 24);
+        c.writeUInt16LE(nom.length, 28); c.writeUInt16LE(extra.length, 30);
+        c.writeUInt32LE(grand ? U32 : pos, 42);
+        centraux.push(Buffer.concat([c, nom, extra]));
+        await poser(l); await poser(nom); await poser(corps);
+      }
+      const debut = pos, nb = centraux.length;
+      const rep = Buffer.concat(centraux);
+      await poser(rep);
+      if (debut >= U32 || nb >= U16 || rep.length >= U32) {
+        const z = Buffer.alloc(76);
+        z.writeUInt32LE(0x06064b50, 0); z.writeBigUInt64LE(44n, 4); z.writeUInt16LE(45, 12); z.writeUInt16LE(45, 14);
+        z.writeBigUInt64LE(BigInt(nb), 24); z.writeBigUInt64LE(BigInt(nb), 32);
+        z.writeBigUInt64LE(BigInt(rep.length), 40); z.writeBigUInt64LE(BigInt(debut), 48);
+        z.writeUInt32LE(0x07064b50, 56); z.writeBigUInt64LE(BigInt(pos), 64); z.writeUInt32LE(1, 72);
+        await poser(z);
+      }
+      const fin = Buffer.alloc(22);
+      fin.writeUInt32LE(0x06054b50, 0);
+      fin.writeUInt16LE(Math.min(nb, U16), 8); fin.writeUInt16LE(Math.min(nb, U16), 10);
+      fin.writeUInt32LE(Math.min(rep.length, U32), 12); fin.writeUInt32LE(Math.min(debut, U32), 16);
+      await poser(fin);
+      await sortie.sync();
+      return { fichiers: nb, taille: pos, manques };
+    } finally { await sortie.close(); }
+  }
+
+  // Relit l'archive depuis le disque : chaque fichier est décompressé et sa
+  // somme de contrôle comparée. Rend le nombre de fichiers, ou lève.
+  async function verifier(chemin, o) {
+    const fsp = require('fs').promises;
+    const zlib = require('zlib');
+    const arret = (o && o.arret) || (() => false);
+    const fd = await fsp.open(chemin, 'r');
+    try {
+      const taille = (await fd.stat()).size;
+      const lire = async (pos, n) => {
+        const b = Buffer.alloc(n);
+        let lu = 0;
+        while (lu < n) {
+          const { bytesRead } = await fd.read(b, lu, n - lu, pos + lu);
+          if (!bytesRead) throw new Error('archive tronquée');
+          lu += bytesRead;
+        }
+        return b;
+      };
+      if (taille < 22) throw new Error('archive tronquée');
+      const fin = await lire(taille - 22, 22);
+      if (fin.readUInt32LE(0) !== 0x06054b50) throw new Error('archive sans fin');
+      let nb = fin.readUInt16LE(10), lRep = fin.readUInt32LE(12), debut = fin.readUInt32LE(16);
+      if (nb === U16 || lRep === U32 || debut === U32) {
+        const z = await lire(taille - 98, 76);
+        if (z.readUInt32LE(0) !== 0x06064b50) throw new Error('archive zip64 sans fin');
+        nb = Number(z.readBigUInt64LE(32)); lRep = Number(z.readBigUInt64LE(40)); debut = Number(z.readBigUInt64LE(48));
+      }
+      const rep = await lire(debut, lRep);
+      let p = 0;
+      for (let k = 0; k < nb; k++) {
+        if (arret()) throw new Error('arrêt');
+        if (rep.readUInt32LE(p) !== 0x02014b50) throw new Error('répertoire endommagé');
+        const methode = rep.readUInt16LE(p + 10), crc = rep.readUInt32LE(p + 16);
+        const comp = rep.readUInt32LE(p + 20), brute = rep.readUInt32LE(p + 24);
+        const lNom = rep.readUInt16LE(p + 28), lExtra = rep.readUInt16LE(p + 30);
+        const nom = rep.toString('utf8', p + 46, p + 46 + lNom);
+        let local = rep.readUInt32LE(p + 42);
+        if (local === U32) local = Number(rep.readBigUInt64LE(p + 46 + lNom + 4));
+        const t = await lire(local, 30);
+        if (t.readUInt32LE(0) !== 0x04034b50) throw new Error('fichier illisible : ' + nom);
+        // Le nom écrit devant le fichier doit être celui du répertoire.
+        if ((await lire(local + 30, t.readUInt16LE(26))).toString('utf8') !== nom) throw new Error('nom abîmé : ' + nom);
+        const corps = await lire(local + 30 + t.readUInt16LE(26) + t.readUInt16LE(28), comp);
+        const d = methode === 8 ? await asynchrone(zlib.inflateRaw, corps) : corps;
+        if (d.length !== brute || crc32(d) !== crc) throw new Error('fichier abîmé : ' + nom);
+        p += 46 + lNom + lExtra;
+      }
+      return nb;
+    } finally { await fd.close(); }
+  }
+
+  // L'empreinte d'un fichier, lue au fil de l'eau.
+  function empreinte(chemin) {
+    return new Promise((ok, non) => {
+      const h = require('crypto').createHash('sha256');
+      require('fs').createReadStream(chemin).on('error', non).on('data', (d) => h.update(d)).on('end', () => ok(h.digest('hex')));
+    });
+  }
+
+  return { lister, ecrire, verifier, empreinte };
+})();
+
+const avecSauvegarde = (Base) => class extends Base {
+  //#region Ariane · sauvegarde
+  // ── fonctions pures (testées seules) ──
+
+  // Le nom des archives de ce coffre, sans la date.
+  static prefixeSauvegarde(coffre) {
+    return 'Ariane-' + (String(coffre || 'coffre').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'coffre');
+  }
+
+  // Les archives à effacer parmi `noms`, les `garder` plus récentes restant.
+  // Un nom qui n'est pas exactement de la forme du module n'y est jamais.
+  static sauvegardesEnTrop(noms, prefixe, garder) {
+    const n = Math.max(1, Math.floor(Number(garder)) || 3);
+    const miens = (noms || []).filter((x) => {
+      const t = String(x).normalize('NFC');
+      return t.startsWith(prefixe + '-') && /^\d{4}-\d{2}-\d{2}\.zip$/.test(t.slice(prefixe.length + 1));
+    }).sort();
+    return miens.slice(0, Math.max(0, miens.length - n));
+  }
+
+  static cleDestination(d) { return (d && d.genre) + '|' + String((d && d.adresse) || '').trim(); }
+
+  // Les destinations dans l'ordre d'essai : celle qui suit la dernière
+  // réussie d'abord, puis les autres (si elle ne répond pas).
+  static ordreDestinations(destinations, historique) {
+    const ds = (destinations || []).filter((d) => d && String(d.adresse || '').trim());
+    if (!ds.length) return [];
+    const derniere = (historique || []).slice().reverse().find((h) => h.ok);
+    const i = derniere ? ds.findIndex((d) => Ariane.cleDestination(d) === derniere.cle) : -1;
+    return ds.slice(i + 1).concat(ds.slice(0, i + 1));
+  }
+
+  // Une chute brutale du nombre de fichiers (coffre vidé, dossier déplacé) :
+  // on sauvegarde quand même, mais sans rien effacer d'ancien.
+  static sauvegardeSuspecte(fichiers, historique) {
+    const derniere = (historique || []).slice().reverse().find((h) => h.ok && h.fichiers);
+    return !!derniere && fichiers < derniere.fichiers * 0.7;
+  }
+
+  // ── réglages et accès ──
+
+  // Le mot de passe va au trousseau d'Obsidian, jamais dans data.json.
+  static get SECRET_SAUVEGARDE() { return 'ariane-webdav-sauvegarde'; }
+
+  motDePasseSauvegarde() {
+    const s = this.app && this.app.secretStorage;
+    if (s && typeof s.getSecret === 'function') return s.getSecret(Ariane.SECRET_SAUVEGARDE) || '';
+    return this._mdpSauvegarde || '';
+  }
+
+  enregistrerMotDePasseSauvegarde(v) {
+    const s = this.app && this.app.secretStorage;
+    if (s && typeof s.setSecret === 'function') s.setSecret(Ariane.SECRET_SAUVEGARDE, String(v || ''));
+    else this._mdpSauvegarde = String(v || '');
+  }
+
+  // Les identifiants pour une adresse : ceux de la sauvegarde, ou, s'ils sont
+  // vides, ceux des notes manuscrites quand c'est le même serveur.
+  _identifiantsSauvegarde(adresse) {
+    const u = String(this.settings.sauvegardeUtilisateur || '').trim();
+    if (u) return { utilisateur: u, mdp: this.motDePasseSauvegarde() };
+    try {
+      if (new URL(adresse).origin === new URL(this._baseWebdav()).origin) {
+        return { utilisateur: String(this.settings.manuscritesUtilisateur || ''), mdp: this.motDePasseWebdav() };
+      }
+    } catch (e) { /* adresse incomplète */ }
+    return { utilisateur: '', mdp: '' };
+  }
+
+  // Une requête WebDAV par le module https de Node : elle envoie un fichier
+  // au fil de l'eau, ce que requestUrl ne sait pas. https seulement, sans
+  // suivre de redirection : le mot de passe ne part qu'au serveur réglé.
+  _webdavSauvegarde(methode, adresse, o) {
+    const opts = o || {};
+    return new Promise((ok, non) => {
+      const u = new URL(adresse);
+      if (u.protocol !== 'https:' && !opts.httpPermis) { non(new Error(tr('l’adresse du WebDAV doit commencer par https://'))); return; }
+      const { utilisateur, mdp } = this._identifiantsSauvegarde(adresse);
+      const entetes = Object.assign({}, opts.entetes);
+      if (utilisateur) entetes.Authorization = 'Basic ' + Buffer.from(utilisateur + ':' + mdp, 'utf8').toString('base64');
+      const corps = opts.corps ? Buffer.from(opts.corps, 'utf8') : null;
+      if (corps) entetes['Content-Length'] = corps.length;
+      if (opts.fichier) entetes['Content-Length'] = opts.taille;
+      const req = require(u.protocol === 'https:' ? 'https' : 'http').request(u, { method: methode, headers: entetes }, (r) => {
+        const morceaux = [];
+        r.on('data', (d) => morceaux.push(d));
+        r.on('error', non);
+        r.on('end', () => ok({ status: r.statusCode, texte: Buffer.concat(morceaux).toString('utf8') }));
+      });
+      req.on('error', non);
+      req.setTimeout(180000, () => req.destroy(new Error(tr('le serveur ne répond plus'))));
+      if (opts.fichier) {
+        const flux = require('fs').createReadStream(opts.fichier);
+        flux.on('error', (e) => req.destroy(e));
+        req.on('close', () => flux.destroy());
+        flux.pipe(req);
+      } else req.end(corps || undefined);
+    });
+  }
+
+  async _listeWebdavSauvegarde(base) {
+    const r = await this._webdavSauvegarde('PROPFIND', base, { entetes: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+      corps: '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>' });
+    if (r.status === 404) return null;
+    if (r.status !== 207) throw new Error('WebDAV ' + r.status);
+    return Ariane.listeWebdav(r.texte, base).filter((e) => e.chemin && !e.dossier && !e.chemin.includes('/'));
+  }
+
+  // ── envoi ──
+
+  async _envoyerWebdav(adresse, zip, nom, taille, prefixe, menage) {
+    const base = adresse.trim().replace(/\/*$/, '/');
+    if (await this._listeWebdavSauvegarde(base) === null) {
+      const r = await this._webdavSauvegarde('MKCOL', base);
+      if (r.status !== 201) throw new Error(tr('dossier impossible à créer sur le serveur') + ' (' + r.status + ')');
+    }
+    const partiel = base + encodeURIComponent(nom + '.partiel');
+    const p = await this._webdavSauvegarde('PUT', partiel, { fichier: zip, taille, entetes: { 'Content-Type': 'application/zip' } });
+    if (p.status < 200 || p.status >= 300) throw new Error(tr('envoi refusé') + ' (' + p.status + ')');
+    // Le nom définitif n'est donné qu'à un envoi dont la taille est la bonne.
+    const recu = ((await this._listeWebdavSauvegarde(base)) || []).find((e) => e.chemin === nom + '.partiel');
+    if (!recu || recu.taille !== taille) throw new Error(tr('envoi incomplet'));
+    const m = await this._webdavSauvegarde('MOVE', partiel, { entetes: { Destination: base + encodeURIComponent(nom), Overwrite: 'T' } });
+    if (m.status !== 201 && m.status !== 204) throw new Error(tr('envoi non terminé') + ' (' + m.status + ')');
+    const liste = (await this._listeWebdavSauvegarde(base)) || [];
+    if (!liste.some((e) => e.chemin === nom && e.taille === taille)) throw new Error(tr('envoi incomplet'));
+    if (!menage) return;
+    for (const x of Ariane.sauvegardesEnTrop(liste.map((e) => e.chemin), prefixe, this.settings.sauvegardeGarder)) {
+      await this._webdavSauvegarde('DELETE', base + encodeURIComponent(x));
+    }
+  }
+
+  async _envoyerDossier(adresse, zip, nom, taille, prefixe, menage) {
+    const fs = require('fs');
+    const path = require('path');
+    const dossier = path.resolve(adresse.trim().replace(/^~(?=\/)/, require('os').homedir()));
+    // Le parent doit exister : un disque débranché ou un OneDrive renommé ne
+    // doit pas faire naître un dossier du même nom, où rien ne partirait.
+    const parent = path.dirname(dossier);
+    if (!fs.existsSync(parent)) throw new Error(tr('dossier introuvable') + ' : ' + parent);
+    const racine = fs.realpathSync(this.app.vault.adapter.getBasePath());
+    const reel = path.join(fs.realpathSync(parent), path.basename(dossier));
+    if ((reel + path.sep).startsWith(racine + path.sep)) throw new Error(tr('la destination est dans le coffre lui-même'));
+    if (!fs.existsSync(dossier)) fs.mkdirSync(dossier);
+    const dest = path.join(dossier, nom);
+    const partiel = dest + '.partiel';
+    try {
+      await fs.promises.copyFile(zip, partiel);
+      if (await ArchiveCoffre.empreinte(zip) !== await ArchiveCoffre.empreinte(partiel)) throw new Error(tr('copie différente de l’original'));
+      await fs.promises.rename(partiel, dest);
+    } finally { await fs.promises.rm(partiel, { force: true }); }
+    if (!menage) return;
+    for (const x of Ariane.sauvegardesEnTrop(await fs.promises.readdir(dossier), prefixe, this.settings.sauvegardeGarder)) {
+      await fs.promises.unlink(path.join(dossier, x));
+    }
+  }
+
+  // ── la sauvegarde ──
+
+  get cheminSauvegardes() { return '.ariane/sauvegardes.json'; }
+
+  // Sauvegarde du jour : rien à faire si elle est déjà partie (sauf `forcer`).
+  // Une destination qui échoue laisse la place à la suivante.
+  async sauvegarderCoffre(forcer) {
+    if (surMobile() || this._sauvegardeEnCours) return null;
+    const ds = this.settings.sauvegardeDestinations || [];
+    const etat = await this._lireJsonAriane(this.cheminSauvegardes, { historique: [] });
+    const historique = Array.isArray(etat.historique) ? etat.historique : [];
+    const ordre = Ariane.ordreDestinations(ds, historique);
+    if (!ordre.length) {
+      if (forcer) new obsidian.Notice(tr('Sauvegarde : indiquez d’abord une destination (réglages d’Ariane, onglet Sauvegarde).'));
+      return null;
+    }
+    const jour = jourIsoDe(new Date());
+    if (!forcer && historique.some((h) => h.ok && h.jour === jour)) return null;
+    this._sauvegardeEnCours = true;
+    const avis = forcer ? new obsidian.Notice(tr('Sauvegarde du coffre en cours…'), 0) : null;
+    const fs = require('fs');
+    const path = require('path');
+    let tmp = '';
+    let bilan = null;
+    const erreurs = [];
+    try {
+      const racine = this.app.vault.adapter.getBasePath();
+      // Un coffre renommé pendant qu'Obsidian est ouvert : l'ancien chemin
+      // ne contient plus Ariane.
+      if (!fs.existsSync(path.join(racine, this.manifest.dir, 'manifest.json'))) {
+        throw new Error(tr('le coffre n’est plus à son adresse : quittez Obsidian et rouvrez-le'));
+      }
+      const exclus = ['.trash'].concat(String(this.settings.sauvegardeExclus || '').split('\n'));
+      const fichiers = await ArchiveCoffre.lister(racine, exclus);
+      tmp = await fs.promises.mkdtemp(path.join(require('os').tmpdir(), 'ariane-sauvegarde-'));
+      const total = fichiers.reduce((n, f) => n + f.taille, 0);
+      if (typeof fs.promises.statfs === 'function') {
+        const s = await fs.promises.statfs(tmp);
+        if (s.bavail * s.bsize < total * 1.05 + 1e9) throw new Error(tr('place insuffisante sur le disque'));
+      }
+      const prefixe = Ariane.prefixeSauvegarde(this.app.vault.getName());
+      const nom = prefixe + '-' + jour + '.zip';
+      const zip = path.join(tmp, nom);
+      const arret = () => !!this._sauvegardeArret;
+      const a = await ArchiveCoffre.ecrire(racine, fichiers, zip, { arret });
+      if (await ArchiveCoffre.verifier(zip, { arret }) !== a.fichiers || !a.fichiers) throw new Error(tr('l’archive relue n’est pas complète'));
+      const suspecte = Ariane.sauvegardeSuspecte(a.fichiers, historique);
+      const menage = !suspecte && !a.manques.length;
+      for (const d of ordre) {
+        if (arret()) throw new Error('arrêt');
+        const h = { jour, le: new Date().toISOString(), cle: Ariane.cleDestination(d), nom: d.nom || d.adresse, fichiers: a.fichiers, taille: a.taille };
+        try {
+          if (d.genre === 'webdav') await this._envoyerWebdav(d.adresse, zip, nom, a.taille, prefixe, menage);
+          else await this._envoyerDossier(d.adresse, zip, nom, a.taille, prefixe, menage);
+          historique.push(Object.assign(h, { ok: true, manques: a.manques.slice(0, 20) }));
+          bilan = Object.assign({ suspecte }, h);
+          break;
+        } catch (e) {
+          const m = (e && e.message) || String(e);
+          historique.push(Object.assign(h, { ok: false, erreur: m }));
+          erreurs.push((d.nom || d.adresse) + ' : ' + m);
+        }
+      }
+      if (bilan && a.manques.length) erreurs.push(a.manques.length + tr(' fichier(s) illisible(s), dont ') + a.manques[0]);
+      if (suspecte) erreurs.push(tr('bien moins de fichiers que la dernière fois : aucune ancienne copie n’a été effacée'));
+    } catch (e) {
+      if (!this._sauvegardeArret) erreurs.push((e && e.message) || String(e));
+    } finally {
+      if (tmp) await fs.promises.rm(tmp, { recursive: true, force: true });
+      this._sauvegardeEnCours = false;
+      if (avis) avis.hide();
+    }
+    if (this._sauvegardeArret) return null;
+    await this._ecrireJsonAriane(this.cheminSauvegardes, { historique: historique.slice(-60) });
+    if (bilan && forcer) new obsidian.Notice(tr('Sauvegarde faite : ') + bilan.nom + ' (' + bilan.fichiers + tr(' fichiers)'));
+    // Un même échec ne se répète pas à l'écran : une fois par jour, ou à la demande.
+    const texte = erreurs.join('\n');
+    if (texte && (forcer || this._avisSauvegarde !== jour + texte)) {
+      this._avisSauvegarde = jour + texte;
+      new obsidian.Notice((bilan ? tr('Sauvegarde faite, avec une alerte :') : tr('Sauvegarde impossible :')) + '\n' + texte, 0);
+    }
+    return bilan;
+  }
+
+  // Les dernières sauvegardes, en clair, pour les réglages.
+  async etatSauvegardes() {
+    const e = await this._lireJsonAriane(this.cheminSauvegardes, { historique: [] });
+    return (Array.isArray(e.historique) ? e.historique : []).slice(-6).reverse();
+  }
+
+  // ── branchement ──
+  // Au démarrage (après trois minutes, le temps qu'Obsidian s'installe), puis
+  // chaque demi-heure : un jour manqué se rattrape, un échec se retente.
+  brancherSauvegarde() {
+    this.addCommand({
+      id: 'sauvegarde-lancer', module: 'sauvegarde', bureau: true, icon: 'archive',
+      name: tr('Sauvegarde : lancer maintenant'),
+      callback: () => { this.sauvegarderCoffre(true); },
+    });
+    this._sauvegardeArret = false;
+    this.register(() => { this._sauvegardeArret = true; clearTimeout(this._departSauvegarde); });
+    this.app.workspace.onLayoutReady(() => {
+      if (surMobile()) return;
+      const passer = () => this.sauvegarderCoffre(false).catch((e) => console.warn('[Ariane] sauvegarde :', e));
+      this._departSauvegarde = window.setTimeout(passer, 180000);
+      this.registerInterval(window.setInterval(passer, 1800000));
+    });
+  }
+  //#endregion Ariane · sauvegarde
+};
 
 // ── class Ariane ──────────────────────────────────────────────────────────
 // Le point d'assemblage. Ne porte que le cycle de vie : onload, et les
@@ -35082,7 +35586,8 @@ class Ariane extends composer(obsidian.Plugin,
   avecCommentaires,
   avecAssistant,
   avecParagraphes,
-  avecNotesManuscrites) {
+  avecNotesManuscrites,
+  avecSauvegarde) {
   //#region Ariane · cycle de vie
   // ── cycle de vie ─────────────────────────────────────────────────────────
 
@@ -35990,6 +36495,8 @@ class Ariane extends composer(obsidian.Plugin,
     if (this.module('paragraphes')) this.brancherParagraphes();
     // Les cahiers de la Boox, relus sur le WebDAV.
     if (this.module('manuscrites')) this.brancherNotesManuscrites();
+    // La sauvegarde quotidienne du coffre.
+    if (this.module('sauvegarde')) this.brancherSauvegarde();
     this.addRibbonIcon('quote', 'Citations : replier ou déplier (Ariane)',
       () => this.basculerCitations(!this.settings.citationsRepliees));
     if (this.module('suggestions')) this.addRibbonIcon('sparkles', "Suggestions d'annotations (Ariane)", () => this.ouvrirVueSuggestions());
@@ -37219,6 +37726,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         rubriques: [['ongletParagraphes', 'Paragraphes']] },
       { id: 'manuscrites', module: 'manuscrites', icone: 'notebook-pen',
         rubriques: [['ongletManuscrites', 'Notes manuscrites']] },
+      { id: 'sauvegarde', module: 'sauvegarde', icone: 'archive',
+        rubriques: [['ongletSauvegarde', 'Sauvegarde']] },
       { id: 'taches', module: 'taches', icone: 'list-checks',
         rubriques: [['ongletTaches', 'Tâches'], ['ongletTaches', 'Familles de tâches'], ['ongletTaches', 'Tableau de bord'],
           ['ongletVues', 'Calendrier'], ['ongletVues', 'Vue Frise']],
@@ -38546,6 +39055,63 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           if (g.redessinerParagraphes) g.redessinerParagraphes();
         });
       });
+  }
+
+  // ── Sauvegarde (11wb) ──
+  ongletSauvegarde(c, s, maj) {
+    const g = this.plugin;
+    this._section(c, tr('Sauvegarde'));
+    this._aide(c, tr('Une fois par jour, Obsidian ouvert, Ariane fait une archive zip du coffre, la relit en entier, puis l’envoie à la destination dont c’est le tour. Si elle ne répond pas, la suivante la remplace. Un jour manqué se rattrape à l’ouverture. L’archive contient aussi les réglages d’Obsidian et de ses greffons, donc d’éventuelles clés. Un dossier iCloud Drive ou OneDrive est rempli par Ariane, puis envoyé par son application.'));
+    new obsidian.Setting(c)
+      .setName(tr('Destinations'))
+      .setDesc(tr('Dans l’ordre de la rotation. Dossier : son chemin complet (son dossier parent doit exister). WebDAV : son adresse en https.'));
+    this._editeurLignes(c, {
+      lire: () => (s.sauvegardeDestinations || []).map((d) => Object.assign({}, d)),
+      ecrire: async (l) => {
+        s.sauvegardeDestinations = l.map((d) => ({ nom: String(d.nom || '').trim(), genre: d.genre === 'webdav' ? 'webdav' : 'dossier', adresse: String(d.adresse || '').trim() }));
+        await maj();
+      },
+      nouvelle: () => ({ nom: '', genre: 'dossier', adresse: '' }),
+      ajout: tr('Ajouter une destination'),
+      champs: [
+        { cle: 'nom', place: tr('Nom'), largeur: '130px' },
+        { cle: 'genre', type: 'choix', largeur: '110px', options: () => [['dossier', tr('Dossier')], ['webdav', 'WebDAV']] },
+        { cle: 'adresse', place: tr('Chemin ou adresse'), large: true },
+      ],
+    });
+    new obsidian.Setting(c)
+      .setName(tr('Copies gardées'))
+      .setDesc(tr('Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.'))
+      .addText((t) => t.setValue(String(s.sauvegardeGarder || 3)).onChange(async (v) => {
+        s.sauvegardeGarder = Math.max(1, parseInt(v, 10) || 3);
+        await maj();
+      }));
+    new obsidian.Setting(c)
+      .setName(tr('Dossiers exclus'))
+      .setDesc(tr('Un chemin par ligne, depuis la racine du coffre.'))
+      .addTextArea((t) => t.setValue(s.sauvegardeExclus || '').onChange(async (v) => { s.sauvegardeExclus = v; await maj(); }));
+    new obsidian.Setting(c)
+      .setName(tr('Identifiant WebDAV'))
+      .setDesc(tr('Vide : celui des notes manuscrites, si le serveur est le même.'))
+      .addText((t) => t.setValue(s.sauvegardeUtilisateur || '').onChange(async (v) => { s.sauvegardeUtilisateur = v.trim(); await maj(); }));
+    new obsidian.Setting(c)
+      .setName(tr('Mot de passe'))
+      .setDesc(tr('Gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.'))
+      .addText((t) => {
+        t.inputEl.type = 'password';
+        t.setValue(g.motDePasseSauvegarde()).onChange((v) => g.enregistrerMotDePasseSauvegarde(v));
+      });
+    const etat = new obsidian.Setting(c).setName(tr('Dernières sauvegardes'));
+    const dire = async () => {
+      const l = await g.etatSauvegardes();
+      etat.setDesc(l.length ? l.map((h) => h.jour + ', ' + h.nom + ' : ' + (h.ok
+        ? h.fichiers + tr(' fichiers, ') + Math.round(h.taille / 1e6) + tr(' Mo') : h.erreur)).join(' ; ') : tr('Aucune pour l’instant.'));
+    };
+    dire().catch(() => {});
+    etat.addButton((b) => b.setButtonText(tr('Sauvegarder maintenant')).setCta().onClick(async () => {
+      await g.sauvegarderCoffre(true);
+      await dire();
+    }));
   }
 
   // ── Notes manuscrites (11w) ──────────────────────────────────────────
@@ -63451,6 +64017,7 @@ module.exports._test = {
   titreTableauLisible,
   abriterFormules,
   FinitionWord,
+  ArchiveCoffre,
   nomSelonFormat,
   definirAppellationIA,
   rendreFormules,

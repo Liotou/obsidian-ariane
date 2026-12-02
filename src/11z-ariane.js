@@ -26,7 +26,8 @@ class Ariane extends composer(obsidian.Plugin,
   avecCommentaires,
   avecAssistant,
   avecParagraphes,
-  avecNotesManuscrites) {
+  avecNotesManuscrites,
+  avecSauvegarde) {
   //#region Ariane · cycle de vie
   // ── cycle de vie ─────────────────────────────────────────────────────────
 
@@ -934,6 +935,8 @@ class Ariane extends composer(obsidian.Plugin,
     if (this.module('paragraphes')) this.brancherParagraphes();
     // Les cahiers de la Boox, relus sur le WebDAV.
     if (this.module('manuscrites')) this.brancherNotesManuscrites();
+    // La sauvegarde quotidienne du coffre.
+    if (this.module('sauvegarde')) this.brancherSauvegarde();
     this.addRibbonIcon('quote', 'Citations : replier ou déplier (Ariane)',
       () => this.basculerCitations(!this.settings.citationsRepliees));
     if (this.module('suggestions')) this.addRibbonIcon('sparkles', "Suggestions d'annotations (Ariane)", () => this.ouvrirVueSuggestions());

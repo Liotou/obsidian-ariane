@@ -180,6 +180,7 @@ module.exports._test = {
   titreTableauLisible,
   abriterFormules,
   FinitionWord,
+  ArchiveCoffre,
   nomSelonFormat,
   definirAppellationIA,
   rendreFormules,

@@ -109,6 +109,7 @@ une seconde pour l'appliquer.
 | Pont avec Claude | serveurs MCP et compétences | | |
 | Publication de site | miroir du coffre vers un site | | |
 | Notes manuscrites | cahiers de la tablette Boox relus sur un WebDAV, une note et le PDF par cahier | | |
+| Sauvegarde | une archive vérifiée du coffre par jour, envoyée à tour de rôle vers plusieurs destinations | | |
 
 Les deux colonnes sont des profils de départ ; le profil « Tout » active
 l'ensemble. Les sections qui suivent décrivent chaque fonction ; celle d'un

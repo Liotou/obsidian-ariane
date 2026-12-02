@@ -47,6 +47,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         rubriques: [['ongletParagraphes', 'Paragraphes']] },
       { id: 'manuscrites', module: 'manuscrites', icone: 'notebook-pen',
         rubriques: [['ongletManuscrites', 'Notes manuscrites']] },
+      { id: 'sauvegarde', module: 'sauvegarde', icone: 'archive',
+        rubriques: [['ongletSauvegarde', 'Sauvegarde']] },
       { id: 'taches', module: 'taches', icone: 'list-checks',
         rubriques: [['ongletTaches', 'Tâches'], ['ongletTaches', 'Familles de tâches'], ['ongletTaches', 'Tableau de bord'],
           ['ongletVues', 'Calendrier'], ['ongletVues', 'Vue Frise']],
@@ -1374,6 +1376,63 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           if (g.redessinerParagraphes) g.redessinerParagraphes();
         });
       });
+  }
+
+  // ── Sauvegarde (11wb) ──
+  ongletSauvegarde(c, s, maj) {
+    const g = this.plugin;
+    this._section(c, tr('Sauvegarde'));
+    this._aide(c, tr('Une fois par jour, Obsidian ouvert, Ariane fait une archive zip du coffre, la relit en entier, puis l’envoie à la destination dont c’est le tour. Si elle ne répond pas, la suivante la remplace. Un jour manqué se rattrape à l’ouverture. L’archive contient aussi les réglages d’Obsidian et de ses greffons, donc d’éventuelles clés. Un dossier iCloud Drive ou OneDrive est rempli par Ariane, puis envoyé par son application.'));
+    new obsidian.Setting(c)
+      .setName(tr('Destinations'))
+      .setDesc(tr('Dans l’ordre de la rotation. Dossier : son chemin complet (son dossier parent doit exister). WebDAV : son adresse en https.'));
+    this._editeurLignes(c, {
+      lire: () => (s.sauvegardeDestinations || []).map((d) => Object.assign({}, d)),
+      ecrire: async (l) => {
+        s.sauvegardeDestinations = l.map((d) => ({ nom: String(d.nom || '').trim(), genre: d.genre === 'webdav' ? 'webdav' : 'dossier', adresse: String(d.adresse || '').trim() }));
+        await maj();
+      },
+      nouvelle: () => ({ nom: '', genre: 'dossier', adresse: '' }),
+      ajout: tr('Ajouter une destination'),
+      champs: [
+        { cle: 'nom', place: tr('Nom'), largeur: '130px' },
+        { cle: 'genre', type: 'choix', largeur: '110px', options: () => [['dossier', tr('Dossier')], ['webdav', 'WebDAV']] },
+        { cle: 'adresse', place: tr('Chemin ou adresse'), large: true },
+      ],
+    });
+    new obsidian.Setting(c)
+      .setName(tr('Copies gardées'))
+      .setDesc(tr('Par destination. Les plus anciennes ne sont effacées qu’une fois la nouvelle vérifiée.'))
+      .addText((t) => t.setValue(String(s.sauvegardeGarder || 3)).onChange(async (v) => {
+        s.sauvegardeGarder = Math.max(1, parseInt(v, 10) || 3);
+        await maj();
+      }));
+    new obsidian.Setting(c)
+      .setName(tr('Dossiers exclus'))
+      .setDesc(tr('Un chemin par ligne, depuis la racine du coffre.'))
+      .addTextArea((t) => t.setValue(s.sauvegardeExclus || '').onChange(async (v) => { s.sauvegardeExclus = v; await maj(); }));
+    new obsidian.Setting(c)
+      .setName(tr('Identifiant WebDAV'))
+      .setDesc(tr('Vide : celui des notes manuscrites, si le serveur est le même.'))
+      .addText((t) => t.setValue(s.sauvegardeUtilisateur || '').onChange(async (v) => { s.sauvegardeUtilisateur = v.trim(); await maj(); }));
+    new obsidian.Setting(c)
+      .setName(tr('Mot de passe'))
+      .setDesc(tr('Gardé dans le trousseau d’Obsidian, jamais dans les réglages du greffon.'))
+      .addText((t) => {
+        t.inputEl.type = 'password';
+        t.setValue(g.motDePasseSauvegarde()).onChange((v) => g.enregistrerMotDePasseSauvegarde(v));
+      });
+    const etat = new obsidian.Setting(c).setName(tr('Dernières sauvegardes'));
+    const dire = async () => {
+      const l = await g.etatSauvegardes();
+      etat.setDesc(l.length ? l.map((h) => h.jour + ', ' + h.nom + ' : ' + (h.ok
+        ? h.fichiers + tr(' fichiers, ') + Math.round(h.taille / 1e6) + tr(' Mo') : h.erreur)).join(' ; ') : tr('Aucune pour l’instant.'));
+    };
+    dire().catch(() => {});
+    etat.addButton((b) => b.setButtonText(tr('Sauvegarder maintenant')).setCta().onClick(async () => {
+      await g.sauvegarderCoffre(true);
+      await dire();
+    }));
   }
 
   // ── Notes manuscrites (11w) ──────────────────────────────────────────

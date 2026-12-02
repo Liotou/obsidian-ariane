@@ -101,6 +101,7 @@
  *            11u  avecAssistant  assistant IA : moteur Apple, halo, outils d’écriture (section 24)
  *            11v  avecParagraphes paragraphes numérotés et déplaçables (section 25)
  *            11w  avecNotesManuscrites cahiers de la Boox relus sur WebDAV, notes NM-…
+ *            11wb avecSauvegarde archive quotidienne du coffre, destinations en rotation
  *            11z  class Ariane   composition + cycle de vie (onload)
  *          Sous-régions « Ariane · … » à l'intérieur de chaque mixin.
  *   12 · ArianeSettingTab
