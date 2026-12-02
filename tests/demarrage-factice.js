@@ -60,7 +60,7 @@ async function demarrer(modules) {
       plugins: {},
     };
     const g = Object.create(Ariane.prototype);
-    Object.assign(g, { app, manifest: { id: 'obsidian-ariane', dir: '.obsidian/plugins/obsidian-ariane' },
+    Object.assign(g, { app, manifest: { id: 'ariane', dir: '.obsidian/plugins/ariane' },
       loadData: async () => ({ modules, modulesConnus: MODULES_ARIANE.map((m) => m.id) }), saveData: async () => {},
       // Ce qui touche au DOM d'Obsidian avant les enregistrements.
       appliquerStyleAparte() {}, installerVerrouLecture() {}, installerAffichageTaches() {}, appliquerCssPersonnalise() {} });

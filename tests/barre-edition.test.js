@@ -241,20 +241,20 @@ test('catalogue : des identifiants uniques, un nom et une icône chacun', () => 
 });
 
 test('disposition par défaut : des entrées bien formées, et nos commandes existent', () => {
-  const connues = new Set(T.BARRE_COMMANDES.map((c) => 'obsidian-ariane:' + c.id));
+  const connues = new Set(T.BARRE_COMMANDES.map((c) => 'ariane:' + c.id));
   // Les autres commandes d'Ariane sont enregistrées une à une dans
   // _enregistrerCommandes : on relit leur identifiant à la source, pour
   // qu'une faute de frappe dans la disposition ne passe pas.
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', '11z-ariane.js'), 'utf8');
   const arianeHorsBarre = new Set([...src.matchAll(/^ {6}id: '([a-z0-9-]+)',$/gm)]
-    .map((m) => 'obsidian-ariane:' + m[1]));
+    .map((m) => 'ariane:' + m[1]));
   // Et celles des mixins qui les écrivent « id: '…', module: » (11t, 11u…).
   const dossier = require('path').join(__dirname, '..', 'src');
   for (const f of require('fs').readdirSync(dossier).filter((x) => /^11[t-y]-.*\.js$/.test(x))) {
     const t = require('fs').readFileSync(require('path').join(dossier, f), 'utf8');
-    for (const m of t.matchAll(/\bid: '([a-z0-9-]+)', module: '[a-z]+'/g)) arianeHorsBarre.add('obsidian-ariane:' + m[1]);
+    for (const m of t.matchAll(/\bid: '([a-z0-9-]+)', module: '[a-z]+'/g)) arianeHorsBarre.add('ariane:' + m[1]);
   }
-  assert.ok(arianeHorsBarre.has('obsidian-ariane:citations-basculer'), 'relecture de la source ratée');
+  assert.ok(arianeHorsBarre.has('ariane:citations-basculer'), 'relecture de la source ratée');
   let boutons = 0;
   const verifier = (liste, profondeur) => {
     for (const e of liste) {
@@ -267,7 +267,7 @@ test('disposition par défaut : des entrées bien formées, et nos commandes exi
       }
       assert.ok(e.cmd, 'une entrée sans commande ni séparateur ni groupe');
       boutons += 1;
-      if (!e.cmd.startsWith('obsidian-ariane:')) {
+      if (!e.cmd.startsWith('ariane:')) {
         assert.ok(e.cmd.startsWith('editor:'),
           'commande étrangère inattendue dans la disposition : ' + e.cmd);
         continue;

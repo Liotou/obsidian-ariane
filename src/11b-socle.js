@@ -554,6 +554,12 @@ const avecSocle = (Base) => class extends Base {
       this.settings.activiteAutre = u.autre;
       this.settings._categoriesUniques = true;
     }
+    // Migration : l'identifiant du greffon est passé de « obsidian-ariane » à
+    // « ariane » (règle de l'annuaire) : les commandes d'Ariane rangées dans
+    // la barre d'édition changent de préfixe avec lui.
+    if (Array.isArray(this.settings.barreBoutons) && JSON.stringify(this.settings.barreBoutons).includes('"obsidian-ariane:')) {
+      this.settings.barreBoutons = JSON.parse(JSON.stringify(this.settings.barreBoutons).split('"obsidian-ariane:').join('"ariane:'));
+    }
     // Migration : la catégorie de la vie privée, désormais désignée par un
     // réglage ; reprise une fois d'après les noms des catégories.
     if (this.settings.activiteCategoriePrivee == null) {
@@ -763,6 +769,14 @@ const avecSocle = (Base) => class extends Base {
 
   //#region Ariane · dossiers & garde-fous d'écriture
   // ── dossiers & garde-fous d'écriture ─────────────────────────────────────
+
+  // Le dossier du greffon, relatif au coffre : celui qu'Obsidian donne, ou à
+  // défaut celui de son identifiant dans le dossier de configuration (qui
+  // n'est pas forcément « .obsidian »).
+  get dossierGreffon() {
+    if (this.manifest && this.manifest.dir) return this.manifest.dir;
+    return obsidian.normalizePath(this.app.vault.configDir + '/plugins/' + ((this.manifest && this.manifest.id) || 'ariane'));
+  }
 
   get dossierA() {
     return this.settings.dossierAnnotations;

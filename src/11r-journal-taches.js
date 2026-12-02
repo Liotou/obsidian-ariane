@@ -16,7 +16,7 @@ const avecJournalTaches = (Base) => class extends Base {
   //  pas.
 
   get cheminJournalTaches() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/journal-taches.jsonl';
   }
 

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const Ariane = require('./obsidian-factice.js');
 
-const DIR = '.obsidian/plugins/obsidian-ariane';
+const DIR = '.obsidian/plugins/ariane';
 const DONNEES = '.ariane/jours';
 
 function greffon(disque, settings) {

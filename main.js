@@ -8579,6 +8579,12 @@ const avecSocle = (Base) => class extends Base {
       this.settings.activiteAutre = u.autre;
       this.settings._categoriesUniques = true;
     }
+    // Migration : l'identifiant du greffon est passé de « obsidian-ariane » à
+    // « ariane » (règle de l'annuaire) : les commandes d'Ariane rangées dans
+    // la barre d'édition changent de préfixe avec lui.
+    if (Array.isArray(this.settings.barreBoutons) && JSON.stringify(this.settings.barreBoutons).includes('"obsidian-ariane:')) {
+      this.settings.barreBoutons = JSON.parse(JSON.stringify(this.settings.barreBoutons).split('"obsidian-ariane:').join('"ariane:'));
+    }
     // Migration : la catégorie de la vie privée, désormais désignée par un
     // réglage ; reprise une fois d'après les noms des catégories.
     if (this.settings.activiteCategoriePrivee == null) {
@@ -8788,6 +8794,14 @@ const avecSocle = (Base) => class extends Base {
 
   //#region Ariane · dossiers & garde-fous d'écriture
   // ── dossiers & garde-fous d'écriture ─────────────────────────────────────
+
+  // Le dossier du greffon, relatif au coffre : celui qu'Obsidian donne, ou à
+  // défaut celui de son identifiant dans le dossier de configuration (qui
+  // n'est pas forcément « .obsidian »).
+  get dossierGreffon() {
+    if (this.manifest && this.manifest.dir) return this.manifest.dir;
+    return obsidian.normalizePath(this.app.vault.configDir + '/plugins/' + ((this.manifest && this.manifest.id) || 'ariane'));
+  }
 
   get dossierA() {
     return this.settings.dossierAnnotations;
@@ -25378,7 +25392,7 @@ const avecTaches = (Base) => class extends Base {
   //  renommage s'y note aussi, et se rejoue à la lecture.
 
   get cheminSessionsTravail() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/sessions-travail.jsonl';
   }
 
@@ -25809,7 +25823,7 @@ const avecJournalTaches = (Base) => class extends Base {
   //  pas.
 
   get cheminJournalTaches() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/journal-taches.jsonl';
   }
 
@@ -29851,7 +29865,7 @@ const avecActivite = (Base) => class extends Base {
   //  (Mistral, Claude), titres de fenêtres et sites lui sont envoyés.
 
   get cheminResumesActivite() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/activite-ia.json';
   }
 
@@ -30003,7 +30017,7 @@ const avecActivite = (Base) => class extends Base {
   //  connu, et demande le reste : `apres` est rappelé quand il arrive.
 
   get dossierIconesApps() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/icones-apps';
   }
 
@@ -30405,7 +30419,7 @@ const avecActivite = (Base) => class extends Base {
   }
 
   get cheminRattachementsAppris() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/rattachements-appris.json';
   }
 
@@ -30593,7 +30607,7 @@ const avecActivite = (Base) => class extends Base {
   //  dans onglets-safari.jsonl du dossier du greffon.
 
   get cheminOngletsSafari() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/onglets-safari.jsonl';
   }
 
@@ -31688,7 +31702,7 @@ const avecDonneesJour = (Base) => class extends Base {
 
   async _migrerDonneesV1() {
     const a = this.app.vault.adapter;
-    const dir = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dir = this.dossierGreffon;
     const lire = async (c) => { try { return (await a.exists(c)) ? await a.read(c) : ''; } catch (e) { return ''; } };
     const lignes = (t) => String(t || '').split('\n').filter((l) => l.trim()).map((l) => {
       try { return JSON.parse(l); } catch (e) { return null; }
@@ -59867,7 +59881,7 @@ const BARRE_COMMANDES = [
 //  Les identifiants d'Ariane portent leur préfixe : la barre ne fait aucune
 //  différence entre une commande à nous, une d'Obsidian et une d'un tiers.
 
-const BARRE_PREFIXE = 'obsidian-ariane:';
+const BARRE_PREFIXE = 'ariane:';
 
 function barreDefaut() {
   const a = (suite) => BARRE_PREFIXE + suite;
@@ -61042,7 +61056,7 @@ class PontClaude extends obsidian.Component {
     const os = require('os');
     const coffre = this.coffre;
     if (!coffre) throw new Error('Coffre introuvable sur le disque.');
-    const greffon = path.join(coffre, (this.greffon.manifest && this.greffon.manifest.dir) || '.obsidian/plugins/obsidian-ariane');
+    const greffon = path.join(coffre, this.greffon.dossierGreffon);
     const faits = [];
 
     const skillSrc = path.join(greffon, 'competence', 'ariane-taches', 'SKILL.md');

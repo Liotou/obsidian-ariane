@@ -1,9 +1,9 @@
 {
-  "id": "obsidian-ariane",
+  "id": "ariane",
   "name": "Ariane",
   "version": "3.3.0",
-  "minAppVersion": "1.0.0",
-  "description": "For researchers who read in Zotero and write in Obsidian: turns your Zotero annotations (via ZotFlow) into linked notes, cites them by drag and drop, keeps the bibliography and exports to Word with live Zotero citations. Optional modules for tasks, time and more.",
+  "minAppVersion": "1.10.0",
+  "description": "Turn your Zotero annotations (via ZotFlow) into linked notes, cite them by drag and drop, keep the bibliography and export to Word with live Zotero citations. Optional modules for tasks, time and more.",
   "author": "Liotou",
   "fundingUrl": "https://buymeacoffee.com/liotou",
   "isDesktopOnly": false,

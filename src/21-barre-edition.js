@@ -766,7 +766,7 @@ const BARRE_COMMANDES = [
 //  Les identifiants d'Ariane portent leur préfixe : la barre ne fait aucune
 //  différence entre une commande à nous, une d'Obsidian et une d'un tiers.
 
-const BARRE_PREFIXE = 'obsidian-ariane:';
+const BARRE_PREFIXE = 'ariane:';
 
 function barreDefaut() {
   const a = (suite) => BARRE_PREFIXE + suite;

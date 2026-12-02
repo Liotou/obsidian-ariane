@@ -300,7 +300,7 @@ class PontClaude extends obsidian.Component {
     const os = require('os');
     const coffre = this.coffre;
     if (!coffre) throw new Error('Coffre introuvable sur le disque.');
-    const greffon = path.join(coffre, (this.greffon.manifest && this.greffon.manifest.dir) || '.obsidian/plugins/obsidian-ariane');
+    const greffon = path.join(coffre, this.greffon.dossierGreffon);
     const faits = [];
 
     const skillSrc = path.join(greffon, 'competence', 'ariane-taches', 'SKILL.md');

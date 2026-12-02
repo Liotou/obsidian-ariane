@@ -8,6 +8,14 @@
     "build": "node scripts/build.mjs",
     "verifier": "node scripts/build.mjs --verifier",
     "check": "for f in src/*.js; do node --check \"$f\" || exit 1; done",
-    "test": "npm run build && node --test tests/*.test.js"
+    "test": "npm run build && node --test tests/*.test.js",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "obsidian": "latest",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.47.0"
   }
 }

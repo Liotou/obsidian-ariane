@@ -130,7 +130,7 @@ test('journal : un changement est noté avec son origine, puis écrit', async ()
   let taches = [Object.assign(tache(), { fichier: fichierT1 })];
   const disque = {};
   g.settings = {};
-  g.manifest = { dir: '.obsidian/plugins/obsidian-ariane' };
+  g.manifest = { dir: '.obsidian/plugins/ariane' };
   g.antirebonds = new Map();
   g.antirebond = (cle, fn) => { g._aVider = fn; };
   g.ecritePlugin = () => false;

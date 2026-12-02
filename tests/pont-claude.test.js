@@ -214,7 +214,7 @@ test('installation pour Claude : compétence, serveurs et configuration, sans ri
   const racine = fs.mkdtempSync(path.join(os.tmpdir(), 'ariane-install-'));
   const coffre = path.join(racine, 'coffre');
   const maison = path.join(racine, 'maison');
-  const greffonDir = path.join(coffre, '.obsidian/plugins/obsidian-ariane');
+  const greffonDir = path.join(coffre, '.obsidian/plugins/ariane');
   fs.mkdirSync(path.join(greffonDir, 'competence/ariane-taches'), { recursive: true });
   fs.mkdirSync(path.join(greffonDir, 'mcp'), { recursive: true });
   fs.writeFileSync(path.join(greffonDir, 'competence/ariane-taches/SKILL.md'), '---\nname: ariane-taches\n---\n');
@@ -225,7 +225,7 @@ test('installation pour Claude : compétence, serveurs et configuration, sans ri
     mcpServers: { autre: { command: 'x' }, 'ariane-annotations': { command: '/bin/sh', args: ['vieux'], env: { OLLAMA_URL: 'http://ailleurs:1' } } },
     _claudian: { servers: { autre: { contextSaving: true } } },
   }));
-  const pont = new PontClaude({ manifest: { dir: '.obsidian/plugins/obsidian-ariane' },
+  const pont = new PontClaude({ manifest: { dir: '.obsidian/plugins/ariane' }, dossierGreffon: '.obsidian/plugins/ariane',
     app: { vault: { adapter: { getBasePath: () => coffre } } } });
   const home = process.env.HOME;
   process.env.HOME = maison;

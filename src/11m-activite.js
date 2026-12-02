@@ -1057,7 +1057,7 @@ const avecActivite = (Base) => class extends Base {
   //  (Mistral, Claude), titres de fenêtres et sites lui sont envoyés.
 
   get cheminResumesActivite() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/activite-ia.json';
   }
 
@@ -1209,7 +1209,7 @@ const avecActivite = (Base) => class extends Base {
   //  connu, et demande le reste : `apres` est rappelé quand il arrive.
 
   get dossierIconesApps() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/icones-apps';
   }
 
@@ -1611,7 +1611,7 @@ const avecActivite = (Base) => class extends Base {
   }
 
   get cheminRattachementsAppris() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/rattachements-appris.json';
   }
 
@@ -1799,7 +1799,7 @@ const avecActivite = (Base) => class extends Base {
   //  dans onglets-safari.jsonl du dossier du greffon.
 
   get cheminOngletsSafari() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/onglets-safari.jsonl';
   }
 

@@ -2166,7 +2166,7 @@ const avecTaches = (Base) => class extends Base {
   //  renommage s'y note aussi, et se rejoue à la lecture.
 
   get cheminSessionsTravail() {
-    const dossier = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dossier = this.dossierGreffon;
     return dossier + '/sessions-travail.jsonl';
   }
 

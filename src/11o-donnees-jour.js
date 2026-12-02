@@ -132,7 +132,7 @@ const avecDonneesJour = (Base) => class extends Base {
 
   async _migrerDonneesV1() {
     const a = this.app.vault.adapter;
-    const dir = (this.manifest && this.manifest.dir) || '.obsidian/plugins/obsidian-ariane';
+    const dir = this.dossierGreffon;
     const lire = async (c) => { try { return (await a.exists(c)) ? await a.read(c) : ''; } catch (e) { return ''; } };
     const lignes = (t) => String(t || '').split('\n').filter((l) => l.trim()).map((l) => {
       try { return JSON.parse(l); } catch (e) { return null; }
