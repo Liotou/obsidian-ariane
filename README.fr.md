@@ -1171,4 +1171,4 @@ mois passés à rédiger ma propre thèse, à tester, à trouver ce qui n'allait
 
 ## ⚖️ Licence
 
-MIT, voir [LICENSE](LICENSE).
+MIT, voir [LICENSE](LICENSE). Ce qui vient d’autres projets : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

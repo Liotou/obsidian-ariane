@@ -2565,7 +2565,6 @@ input[type="checkbox"].zfa-cal-carte-coche {
   -webkit-mask: none;
   mask: none;
   cursor: pointer;
-  position: relative;
 }
 /* Neutralise la coche que le thème d'Obsidian dessine (pseudo-élément / masque
    au gabarit --checkbox-size) : c'est elle qui laissait un résidu au coin. */

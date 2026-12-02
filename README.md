@@ -1133,4 +1133,4 @@ and over. The code is not mine. The plugin is. ☕
 
 ## ⚖️ Licence
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Code and designs taken from others: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

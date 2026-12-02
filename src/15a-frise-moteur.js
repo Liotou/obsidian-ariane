@@ -25,7 +25,30 @@
  * hauteurs de ligne et d'en-tête, largeurs par cran de zoom, bandes de mois
  * alternées, week-ends teintés, barres à deux couches dont le remplissage dit
  * l'avancement, et tracé en SVG plutôt qu'en éléments HTML. La mention de
- * droit d'auteur figure dans le fichier LICENSE.
+ * droit d'auteur, ci-dessous, figure aussi dans THIRD-PARTY-NOTICES.md.
+ *
+ * MIT License
+ *
+ * Copyright (c) Stepan Kropachev
+ * https://github.com/stepankropachev/obsidian-pm
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  * ========================================================================= */
 
 // La hauteur de ligne n'est pas une constante : elle suit le réglage rowHeight
