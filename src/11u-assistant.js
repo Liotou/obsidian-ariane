@@ -52,14 +52,17 @@ const avecAssistant = (Base) => class extends Base {
 
   // Apple Intelligence comme fournisseur des fonctions d'IA d'Ariane (celles
   // qui attendent du JSON : tâches, activité, découpage des références).
-  async genererApple(prompt, max) {
+  // `opts.schema` : la forme attendue de la réponse (voir le démon) ; le
+  // modèle d'Apple, petit, rend sinon parfois un JSON mal formé.
+  async genererApple(prompt, max, opts) {
+    const o = opts || {};
     if (!MoteurAppleIA.disponible()) {
       this._diagIA = tr('Apple Intelligence est réservée au Mac.');
       return null;
     }
     const { fin } = this.moteurAppleIA().lancer({
       instructions: 'Tu réponds en français. Quand on te demande du JSON, tu rends uniquement du JSON valide, sans texte autour.',
-      prompt, max: max || 800, temperature: 0,
+      prompt, max: max || 800, temperature: 0, schema: o.schema || null, delai: o.delai,
     });
     const r = await fin;
     if (!r || r.erreur) {

@@ -9386,7 +9386,7 @@ const avecIa = (Base) => class extends Base {
     f = this.fournisseurDisponible(f);
     if (f === 'mistral') return this.genererMistral(prompt, max, modele);
     if (f === 'claude') return this.genererClaude(prompt, max, opts);
-    if (f === 'apple') return this.genererApple(prompt, max);
+    if (f === 'apple') return this.genererApple(prompt, max, opts);
     return this.genererJsonAvec(prompt, max, f === 'lmstudio', modele);
   }
 
@@ -29386,6 +29386,19 @@ const avecActivite = (Base) => class extends Base {
     return l.join('\n');
   }
 
+  // La forme de la réponse, pour la génération guidée : la catégorie ne peut
+  // être prise qu'à la liste. Enveloppée dans un objet (« creneaux »), que
+  // lireResumesActivite sait lire.
+  static schemaResumesActivite(categories) {
+    return { type: 'object', ordre: ['creneaux'], properties: { creneaux: { type: 'array', items: {
+      type: 'object', ordre: ['id', 'categorie', 'resume', 'personnel'], properties: {
+        id: { type: 'integer' },
+        categorie: { type: 'string', enum: (categories || []).map((c) => c.nom) },
+        resume: { type: 'string' },
+        personnel: { type: 'boolean' },
+      } } } } };
+  }
+
   // La réponse de l'IA, vérifiée : une catégorie de la liste (casse et accents
   // près), un résumé nettoyé. Rend Map(id → { categorie, couleur, resume,
   // personnel }) ; une entrée invalide est ignorée.
@@ -29871,10 +29884,12 @@ const avecActivite = (Base) => class extends Base {
   // onglet IA) : résumés des créneaux et des journées, classement des
   // distractions, « Affiner avec l'IA » des rattachements (le premier jet de
   // ceux-ci est local, sans IA générative). Rend le JSON lu, ou lève.
-  async _genererActiviteIA(prompt, max, fonction) {
+  // `schema` : la forme de la réponse, que le modèle d'Apple suit à la lettre
+  // (génération guidée) ; les autres fournisseurs n'ont que la consigne.
+  async _genererActiviteIA(prompt, max, fonction, schema) {
     const f = this.iaPour(fonction).f;
     this._diagIA = '';
-    const brut = await this.genererPour(fonction, prompt, max, { delai: 240000 });
+    const brut = await this.genererPour(fonction, prompt, max, { delai: 240000, schema });
     if (!brut) {
       throw new Error((this._diagIA || tr('aucune réponse')) + ' (' + f + ')');
     }
@@ -29909,7 +29924,8 @@ const avecActivite = (Base) => class extends Base {
             new Date(b.fin).getTime() + 60000, 15) }));
         const prompt = Ariane.promptResumeActivite(lot, cats, this.settings.activiteIAContexte, this.settings.activiteObsidian,
           this.settings.activiteSafariProfilPrive, this.settings.activiteCategoriePrivee);
-        const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux');
+        const rep = await this._genererActiviteIA(prompt, 300 + 120 * lot.length, 'activite-creneaux',
+          Ariane.schemaResumesActivite(cats));
         const lus = Ariane.lireResumesActivite(rep, cats, this.settings.activiteCategoriePrivee);
         const modele = this.iaPour('activite-creneaux').f;
         for (const b of lot) {
@@ -31967,7 +31983,7 @@ const avecDonneesJour = (Base) => class extends Base {
     let texte = '';
     try {
       const prompt = Ariane.promptResumeJournee(j, matiere, this.settings.activiteIAContexte);
-      const rep = await this._genererActiviteIA(prompt, 1000, 'activite-journee');
+      const rep = await this._genererActiviteIA(prompt, 1000, 'activite-journee', { type: 'object', properties: { resume: { type: 'string' } } });
       texte = String((rep && (rep.resume || rep.texte)) || '').replace(/\s*[\u2014\u2013]\s*/g, ', ').replace(/\s+/g, ' ').trim();
     } catch (e) {
       if (avis) avis.hide();
@@ -32582,7 +32598,8 @@ const avecConcentration = (Base) => class extends Base {
     if (!cles.length) { if (!silencieux) new obsidian.Notice(tr('Distractions : rien de nouveau à classer.')); return 0; }
     const avis = silencieux ? null : new obsidian.Notice(tr('Distractions : classement de ') + cles.length + tr(' sites et applications…'), 0);
     try {
-      const rep = await this._genererActiviteIA(Ariane.promptDistractions(cles, s.activiteIAContexte), 1200, 'activite-distractions');
+      const rep = await this._genererActiviteIA(Ariane.promptDistractions(cles, s.activiteIAContexte), 1200, 'activite-distractions',
+        { type: 'object', ordre: cles, properties: Object.fromEntries(cles.map((c) => [c, { type: 'boolean' }])) });
       const le = jourIsoDe(new Date());
       let n = 0;
       for (const c of cles) {
@@ -33748,14 +33765,17 @@ const avecAssistant = (Base) => class extends Base {
 
   // Apple Intelligence comme fournisseur des fonctions d'IA d'Ariane (celles
   // qui attendent du JSON : tâches, activité, découpage des références).
-  async genererApple(prompt, max) {
+  // `opts.schema` : la forme attendue de la réponse (voir le démon) ; le
+  // modèle d'Apple, petit, rend sinon parfois un JSON mal formé.
+  async genererApple(prompt, max, opts) {
+    const o = opts || {};
     if (!MoteurAppleIA.disponible()) {
       this._diagIA = tr('Apple Intelligence est réservée au Mac.');
       return null;
     }
     const { fin } = this.moteurAppleIA().lancer({
       instructions: 'Tu réponds en français. Quand on te demande du JSON, tu rends uniquement du JSON valide, sans texte autour.',
-      prompt, max: max || 800, temperature: 0,
+      prompt, max: max || 800, temperature: 0, schema: o.schema || null, delai: o.delai,
     });
     const r = await fin;
     if (!r || r.erreur) {
@@ -62141,6 +62161,10 @@ import FoundationModels
 //
 // Entree  : {"id":1,"cmd":"generer","instructions":"...","prompt":"...",
 //            "temperature":0.3,"max":800,"flux":true}
+//           avec "schema" (sous-ensemble de JSON Schema : object, array,
+//           string et son enum, integer, number, boolean ; "ordre" donne
+//           l'ordre des proprietes) : generation guidee, la reponse est
+//           alors du JSON conforme, jamais du texte libre.
 //           {"id":2,"cmd":"annuler","cible":1}
 //           {"id":3,"cmd":"etat"}
 // Sortie  : {"id":1,"partiel":"..."}   (au fil de l'eau, si flux)
@@ -62164,6 +62188,27 @@ func raisonIndisponible(_ r: SystemLanguageModel.Availability.UnavailableReason)
   case .appleIntelligenceNotEnabled: return "apple-intelligence-desactivee"
   case .modelNotReady: return "modele-pas-pret"
   @unknown default: return "inconnue"
+  }
+}
+
+// Le schema recu, en schema dynamique de Foundation Models.
+func schemaDynamique(_ s: [String: Any], _ nom: String) -> DynamicGenerationSchema {
+  switch (s["type"] as? String) ?? "string" {
+  case "object":
+    let props = (s["properties"] as? [String: Any]) ?? [:]
+    let ordre = (s["ordre"] as? [String]) ?? Array(props.keys)
+    return DynamicGenerationSchema(name: nom, properties: ordre.compactMap { k in
+      guard let v = props[k] as? [String: Any] else { return nil }
+      return DynamicGenerationSchema.Property(name: k, schema: schemaDynamique(v, nom + "_" + String(k.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })))
+    })
+  case "array":
+    return DynamicGenerationSchema(arrayOf: schemaDynamique((s["items"] as? [String: Any]) ?? [:], nom + "_el"))
+  case "integer": return DynamicGenerationSchema(type: Int.self)
+  case "number": return DynamicGenerationSchema(type: Double.self)
+  case "boolean": return DynamicGenerationSchema(type: Bool.self)
+  default:
+    if let e = s["enum"] as? [String], !e.isEmpty { return DynamicGenerationSchema(name: nom, anyOf: e) }
+    return DynamicGenerationSchema(type: String.self)
   }
 }
 
@@ -62195,7 +62240,11 @@ func generer(_ id: Int, _ m: [String: Any]) {
     }
     let session = LanguageModelSession(model: modele, instructions: instructions)
     do {
-      if flux {
+      if let sj = m["schema"] as? [String: Any] {
+        let schema = try GenerationSchema(root: schemaDynamique(sj, "Reponse"), dependencies: [])
+        let r = try await session.respond(to: invite, schema: schema, options: opts)
+        ecrire(["id": id, "texte": r.content.jsonString])
+      } else if flux {
         var dernier = ""
         for try await instant in session.streamResponse(to: invite, options: opts) {
           dernier = instant.content
@@ -62385,6 +62434,7 @@ class MoteurAppleIA {
       flux: !!o.surPartiel };
     if (typeof o.temperature === 'number') msg.temperature = o.temperature;
     if (o.max) msg.max = o.max;
+    if (o.schema) { msg.schema = o.schema; msg.flux = false; }
     const fin = this._envoyer(msg, o.delai || 120000, o.surPartiel)
       .then((r) => r || { erreur: tr('Apple Intelligence s’est arrêtée.'), code: 'demon' });
     const annuler = () => {

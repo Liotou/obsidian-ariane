@@ -294,6 +294,16 @@ test('réponse de l’IA : un créneau personnel va dans la catégorie personnel
     /Si true, la catégorie est « Personnel et distraction », jamais une catégorie de travail/);
 });
 
+test('génération guidée : la forme de la réponse, catégories en liste fermée, lue telle quelle', () => {
+  const cats = Ariane.compilerCategoriesIA('Lecture #4f9d69 : lire\nPersonnel et distraction #b5527a : loisirs');
+  const sch = Ariane.schemaResumesActivite(cats);
+  assert.deepEqual(sch.properties.creneaux.items.properties.categorie.enum, ['Lecture', 'Personnel et distraction']);
+  assert.deepEqual(sch.properties.creneaux.items.ordre, ['id', 'categorie', 'resume', 'personnel']);
+  // Ce que rend le démon d'Apple : l'objet enveloppe, propriétés dans le désordre.
+  const r = Ariane.lireResumesActivite(Ariane.extraireJson('{"creneaux": [{"personnel": false, "resume": "Article", "categorie": "Lecture", "id": 1}]}'), cats, 'Personnel et distraction');
+  assert.equal(r.get(1).categorie, 'Lecture');
+});
+
 /* ------------------ temps réel rattaché aux tâches ------------------ */
 
 test('temps réel : empreinte, écriture et relecture d’une ligne', () => {
