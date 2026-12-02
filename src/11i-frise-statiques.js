@@ -338,7 +338,7 @@ const avecFriseStatiques = (Base) => class extends Base {
     const out = {};
     for (const ligne of s.slice(d + ZFA_CRENEAUX_DEBUT.length, f).split('\n')) {
       // Découpe en ignorant les barres échappées (\|) d'un commentaire.
-      const cel = ligne.split(/(?<!\\)\|/);
+      const cel = ligne.replace(/\\\|/g, '\u0001').split('|').map((x) => x.split('\u0001').join('\\|'));
       // 5 colonnes rendues → 7 cellules éclatées (bords vides compris).
       if (cel.length < 7) continue;
       const dm = (cel[2] || '').trim()

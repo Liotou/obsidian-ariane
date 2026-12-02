@@ -1105,13 +1105,14 @@ const avecNoteAtomes = (Base) => class extends Base {
       return;
     }
     let modifs = 0;
-    const re = /(?<!!)\[\[([^\]|#^\n]+)\|[^\]\n]*\]\]/g;
+    // Les liens à alias, hors images (« ![[…]] »).
+    const re = /!\[(?=\[\[)|!?\[\[([^\]|#^\n]+)\|[^\]\n]*\]\]/g;
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (f.path.startsWith(this.dossierA + '/')) continue;
       const contenu = await this.app.vault.read(f);
       const nouveau = contenu.replace(re, (m, cible) => {
         const t = cible.trim();
-        if (cles.has(t)) {
+        if (m[0] !== '!' && cles.has(t)) {
           modifs++;
           return '[[' + t + ']]';
         }

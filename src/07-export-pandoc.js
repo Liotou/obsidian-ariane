@@ -237,12 +237,16 @@ async function deplierIntegrations(texte, lire, lireImage, profondeur, vus) {
 // les citations et les liens touchaient aussi à leur contenu. Le code
 // (« ``` », « ` ») est laissé tel quel. En ligne, la règle de pandoc :
 // rien d'espacé contre les « $ », pas de chiffre après le second (« 5 $ »).
-const ZFA_RE_FORMULE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?=[^\s$])((?:\\\$|[^$\n])*?[^\s\\])\$(?![\d$])/g;
+//  Sans « lookbehind » (absent des iPhone d'avant iOS 16.4) : un « \$ »
+//  échappé, puis une suite de « $ » restée sans formule, sont consommés tels
+//  quels avant les formules, ce qui revient à interdire qu'une formule
+//  commence après eux.
+const ZFA_RE_FORMULE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\\\$(?:\$(?!\$))?)|\$\$([\s\S]+?)\$\$(\$(?!\$))?|(\${2,})|\$(?=[^\s$])((?:\\\$|[^$\n])*?[^\s\\])\$(?![\d$])/g;
 
 function abriterFormules(texte) {
   const formules = [];
-  const t = String(texte).replace(ZFA_RE_FORMULE, (m, code, bloc, ligne) => {
-    if (code) return m;
+  const t = String(texte).replace(ZFA_RE_FORMULE, (m, code, bloc, suite, seuls, ligne) => {
+    if (code || seuls) return m;
     // Dans un encadré, les lignes de la formule portent « > » : on l'ôte,
     // le repère restant sur la ligne de l'encadré. Pas de ligne vide dans
     // une formule, que pandoc couperait.
@@ -250,7 +254,7 @@ function abriterFormules(texte) {
       ? '$$' + bloc.split('\n').map((x) => x.replace(/^[ \t]*>[ \t]?/, '')).filter((x) => x.trim()).join('\n') + '$$'
       : '$' + ligne + '$';
     formules.push(f);
-    return 'ZFAFORMULE' + (formules.length - 1) + 'Z';
+    return 'ZFAFORMULE' + (formules.length - 1) + 'Z' + (suite || '');
   });
   return { texte: t, formules };
 }

@@ -3089,7 +3089,7 @@ const DEFAULT_SETTINGS = {
     {
       nom: 'ZotFlow standard (gras / texte / *(référence)*)',
       titreRegex: '^\\*\\*(.+?)\\*\\*\\.?$',
-      referenceRegex: '^\\*(?!\\*)(.+?)(?<!\\*)\\*$',
+      referenceRegex: '^\\*(?!\\*)(.*?[^*])\\*$',
     },
   ],
 

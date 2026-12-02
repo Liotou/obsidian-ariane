@@ -243,7 +243,10 @@ function correcteurMasquer(ligne) {
   t = t.replace(/\s\^[\w-]+\s*$/, correcteurBlanc);
   t = t.replace(/\|/g, correcteurBlanc);
   t = t.replace(/\*+|~~|==/g, correcteurBlanc);
-  t = t.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, correcteurBlanc);
+  // Les soulignés de mise en forme ; celui, seul, qui lie deux mots
+  // (« mot_clé ») reste.
+  t = t.replace(/_+/g, (m, i, s) => (m.length === 1 && /[\p{L}\p{N}]/u.test(s[i - 1] || '')
+    && /[\p{L}\p{N}]/u.test(s[i + 1] || '') ? m : correcteurBlanc(m)));
   return t;
 }
 

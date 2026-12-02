@@ -37,7 +37,7 @@ function pagesDeReference(reste) {
   const plage = num + '(?:\\s*[-–—]\\s*' + num + ')?';
   const suite = plage + '(?:\\s*(?:,|\\bet\\b|\\band\\b|&)\\s*' + plage + ')*';
   const suivantes = '(?:\\s*(?:sqq?\\.?|et\\s+suiv(?:\\.|antes)?|ff?\\.))?';
-  const m = new RegExp('(?:(?<![\\p{L}])pp?(?:\\.\\s*|\\s*(?=\\d))|^\\s*:\\s*)(' + suite + suivantes + ')', 'iu').exec(s);
+  const m = new RegExp('(?:(?:^|[^\\p{L}])pp?(?:\\.\\s*|\\s*(?=\\d))|^\\s*:\\s*)(' + suite + suivantes + ')', 'iu').exec(s);
   if (!m) return '';
   return m[1].trim()
     .replace(/\s*[-–—]\s*/g, '-')

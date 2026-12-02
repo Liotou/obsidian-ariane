@@ -215,7 +215,7 @@ function plagesInsecables(ligne) {
 function souderPonctuation(texte) {
   return String(texte == null ? '' : texte)
     .replace(/([(«“])[ \t]+(?=\S)/g, '$1\u00a0')
-    .replace(/(?<=\S)[ \t]+(?=[)»”;:!?…])/g, '\u00a0');
+    .replace(/(\S)[ \t]+(?=[)»”;:!?…])/g, '$1\u00a0');
 }
 
 // ── Numérotation des titres ──
