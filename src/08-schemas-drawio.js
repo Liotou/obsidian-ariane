@@ -63,7 +63,7 @@ function texteBrutMx(v) {
   // deux passes de décodage sont nécessaires.
   return deshtmlMx(deshtmlMx(v))
     .replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ')
-    .replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function attrsMx(bal) {

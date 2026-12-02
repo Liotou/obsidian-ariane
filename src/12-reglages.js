@@ -84,7 +84,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     const tranches = (meth) => {
       if (!rendus.has(meth)) {
         const tmp = this.containerEl.createDiv();
-        tmp.style.display = 'none';
+        tmp.classList.add('zfa-cache');
         try { this[meth](tmp, s, maj); } catch (e) { console.warn('[Ariane] réglages, ' + meth + ' :', e); }
         rendus.set(meth, this._decouper(tmp));
         tmp.remove();
@@ -155,7 +155,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
 
     const mieux = [['ongletGeneral', 'Langue'], ['ongletGeneral', 'Affichage des notes']];
     const tmp = c.createDiv();
-    tmp.style.display = 'none';
+    tmp.classList.add('zfa-cache');
     this.ongletGeneral(tmp, s, maj);
     for (const ch of this._decouper(tmp)) if (mieux.some(([, titre]) => ch.titre === tr(titre))) for (const el of ch.els) c.appendChild(el);
     tmp.remove();
@@ -287,11 +287,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       sousBarre.empty();
       corps.empty();
       if (chunks.length <= 1) {
-        sousBarre.style.display = 'none';
+        sousBarre.classList.add('zfa-cache');
         for (const ch of chunks) for (const el of ch.els) corps.appendChild(el);
         return;
       }
-      sousBarre.style.display = '';
+      sousBarre.classList.remove('zfa-cache');
       let sel = this._sousOngletActif[prim] || 0;
       if (sel >= chunks.length) sel = 0;
       chunks.forEach((ch, k) => {
@@ -305,10 +305,10 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
 
     const rendre = (i) => {
       this._ongletActif = i;
-      barre.style.display = '';
+      barre.classList.remove('zfa-cache');
       Array.from(barre.children).forEach((b, k) => b.toggleClass('is-active', k === i));
       const tmp = containerEl.createDiv();
-      tmp.style.display = 'none';
+      tmp.classList.add('zfa-cache');
       onglets[i][2](tmp);
       const chunks = decouper(tmp);
       rendreSous(chunks, i);
@@ -319,13 +319,13 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     // dont le nom ou la description contient le texte cherché restent, sous
     // le nom de leur onglet et de leur section.
     const chercher = (q) => {
-      barre.style.display = 'none';
-      sousBarre.style.display = 'none';
+      barre.classList.add('zfa-cache');
+      sousBarre.classList.add('zfa-cache');
       corps.empty();
       let n = 0;
       onglets.forEach(([nom], i) => {
         const tmp = containerEl.createDiv();
-        tmp.style.display = 'none';
+        tmp.classList.add('zfa-cache');
         try { onglets[i][2](tmp); } catch (e) { tmp.remove(); return; }
         let section = '';
         let posee = '';
@@ -597,7 +597,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         t.setPlaceholder(choix.f === 'claude' ? tr('par défaut') : (four ? four.modele : ''))
           .setValue(choix.m || '')
           .onChange(async (v) => { await ecrire(choix.f, v.trim()); });
-        t.inputEl.style.width = '11em';
+        t.inputEl.classList.add('zfa-champ-modele');
         t.inputEl.setAttr('aria-label', tr('Modèle'));
       });
     }
@@ -623,12 +623,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
   _reserveMac(parent) {
     if (obsidian.Platform && obsidian.Platform.isMacOS) return false;
     const p = this._aide(parent, tr('Réservé au Mac : ces réglages restent sans effet sur ce système.'));
-    p.style.color = 'var(--text-warning)';
+    p.classList.add('zfa-aide-alerte');
     return true;
   }
   _aide(parent, txt) {
-    const p = parent.createEl('div', { text: txt, cls: 'setting-item-description' });
-    p.style.margin = '2px 0 10px';
+    const p = parent.createEl('div', { text: txt, cls: 'setting-item-description zfa-aide' });
     return p;
   }
   // Un intertitre à l'intérieur d'un sous-onglet (pas un nouveau sous-onglet).
@@ -877,8 +876,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.modeleNote).onChange(async (v) => { s.modeleNote = v; await maj(); });
         t.inputEl.rows = 6;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'monospace';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
     new obsidian.Setting(c)
       .setName(tr('Inclure le texte surligné (citation)'))
@@ -2013,22 +2012,6 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setDesc(tr('Dans une note de tâche : propriétés en grille ordonnée avec icônes. Le texte de la note garde son apparence native.'))
       .addToggle((t) => t.setValue(s.styleNoteTache === true)
         .onChange(async (v) => { s.styleNoteTache = v; await maj(); this.plugin.habillerNotesTache(); }));
-    new obsidian.Setting(c)
-      .setName(tr('CSS personnalisé'))
-      .setDesc(tr("Injecté globalement dans Obsidian. Vise entre autres « .zfa-note-tache » (note de tâche), « .zfa-cnv-* » (canevas), « .zfa-gantt-* » (frise). Laisser vide pour ne rien injecter."))
-      .setClass('zfa-css-perso-reglage')
-      .addTextArea((t) => {
-        t.setPlaceholder('.zfa-note-tache .metadata-container { ... }')
-          .setValue(s.cssPersonnalise || '')
-          .onChange(async (v) => {
-            s.cssPersonnalise = v;
-            await maj();
-            this.plugin.appliquerCssPersonnalise();
-          });
-        t.inputEl.rows = 10;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'var(--font-monospace)';
-      });
     this._section(c, tr('Tableau de bord'));
     this._aide(c, tr("La note « Gestion de l’organisation » compte le temps libre qui reste dans la semaine : la plage de travail de chaque jour, moins vos créneaux et vos rendez-vous."));
     const heure = (v, defaut) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '').trim()) ? String(v).trim() : defaut);
@@ -2523,7 +2506,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           .setValue(s.tempsDossiersExclus || '')
           .onChange(async (v) => { s.tempsDossiersExclus = v; await maj(); });
         t.inputEl.rows = 3;
-        t.inputEl.style.width = '100%';
+        t.inputEl.classList.add('zfa-champ-large');
       });
     new obsidian.Setting(c)
       .setName(tr("Barre d'état"))
@@ -2695,7 +2678,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .addTextArea((t) => {
           t.setPlaceholder(exemple).setValue(s[cle] || '').onChange(async (v) => { s[cle] = v; await maj(); this.plugin._rafraichirActiviteDiffere(); });
           t.inputEl.rows = 4;
-          t.inputEl.style.width = '100%';
+          t.inputEl.classList.add('zfa-champ-large');
         });
       liste('distractionsListe', tr('Distractions'), tr("Un site (domaine) ou une application par ligne ; un domaine vaut pour ses sous-domaines."), 'reddit.com\nyoutube.com\nWhatsApp');
       liste('distractionsExceptions', tr('Jamais des distractions'), tr("Ceux-ci ne distraient jamais, quoi qu'en disent les règles ou l'IA."), 'scholar.google.com\nTeams');
@@ -2720,8 +2703,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.chronoCaptures || '').onChange(async (v) => { s.chronoCaptures = v; await maj(); });
         t.inputEl.rows = 3;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'var(--font-monospace)';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
     new obsidian.Setting(c)
       .setName(tr('Dossiers des extraits'))
@@ -2729,7 +2712,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.chronoExtraits || '').onChange(async (v) => { s.chronoExtraits = v; await maj(); });
         t.inputEl.rows = 2;
-        t.inputEl.style.width = '100%';
+        t.inputEl.classList.add('zfa-champ-large');
       });
     new obsidian.Setting(c)
       .setName(tr('Dossiers ignorés par la chronologie'))
@@ -2737,7 +2720,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.chronoDossiersExclus || '').onChange(async (v) => { s.chronoDossiersExclus = v; await maj(); });
         t.inputEl.rows = 2;
-        t.inputEl.style.width = '100%';
+        t.inputEl.classList.add('zfa-champ-large');
       });
   }
 
@@ -2827,7 +2810,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .addTextArea((t) => {
           t.setValue(s.activiteIAContexte || '').onChange(async (v) => { s.activiteIAContexte = v; await maj(); });
           t.inputEl.rows = 3;
-          t.inputEl.style.width = '100%';
+          t.inputEl.classList.add('zfa-champ-large');
         });
       new obsidian.Setting(c)
         .setName(tr('Couleur de la catégorie IA'))
@@ -3020,8 +3003,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.modeleReference).onChange(async (v) => { s.modeleReference = v; await maj(); });
         t.inputEl.rows = 4;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'monospace';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
   }
 
@@ -3132,11 +3115,10 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           }
         });
         t.inputEl.rows = 8;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'monospace';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
-    profilsErreur = c.createEl('div', { text: tr(''), cls: 'setting-item-description' });
-    profilsErreur.style.color = 'var(--text-error)';
+    profilsErreur = c.createEl('div', { text: tr(''), cls: 'setting-item-description zfa-aide-erreur' });
 
     this._section(c, 'Claudian');
     this._etatGreffon(c, 'realclaudian');

@@ -5359,3 +5359,31 @@ body {
 .zfa-verif-modele-etat { font-size: var(--font-smaller); color: var(--text-muted); }
 .zfa-verif-modele-l.est-modele .zfa-verif-modele-etat { color: var(--color-green); }
 .zfa-verif-modele-l.est-ariane .zfa-verif-modele-etat { color: var(--color-orange); }
+
+/* ── États et formes posés par le code (classes plutôt que styles écrits) ── */
+.zfa-cache { display: none !important; }
+.zfa-sans-transition { transition: none !important; }
+.zfa-argfen { top: 90px; right: 40px; }
+.zfa-panier { top: 80px; right: 30px; }
+.zfa-argfen.est-deplace, .zfa-panier.est-deplace { right: auto; }
+.setting-item .setting-item-control input.zfa-champ-modele { width: 11em; }
+.setting-item .setting-item-control textarea.zfa-champ-large { width: 100%; }
+.setting-item .setting-item-control textarea.zfa-champ-code { font-family: var(--font-monospace); }
+.setting-item-description.zfa-aide { margin: 2px 0 10px; }
+.setting-item-description.zfa-aide-alerte { color: var(--text-warning); }
+.setting-item-description.zfa-aide-erreur { color: var(--text-error); }
+.zfa-modale-boutons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.modal-content button.zfa-modale-choix { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+.zfa-modale-pied { text-align: right; margin-top: 10px; }
+.zfa-modale-defile { max-height: 52vh; overflow: auto; }
+.zfa-fantome-glisse { position: absolute !important; top: -1000px !important; left: 0 !important; }
+.zfa-gantt-en-tete { align-self: flex-start !important; }
+.zfa-gantt-sans-colonnes { width: 0 !important; }
+.zfa-gantt-entete-centre { align-items: center !important; }
+.zfa-gantt-rempli.est-dense { opacity: 0.9; }
+.zfa-cal-ruban.est-centre { transform: translateX(calc(-100% / 3)); }
+.zfa-cal-ruban.est-tire { transition: none; }
+.zfa-cal-ruban.est-calage { transition: transform 180ms ease-out; }
+.zfa-cal-bloc.est-efface { transition: opacity 120ms ease !important; opacity: 0 !important; }
+.zfa-cal-bloc.est-depose { transition: transform 120ms ease, box-shadow 150ms ease, opacity 150ms ease !important; z-index: 25 !important; pointer-events: none !important; }
+.zfa-cal-fantome.est-a-l-origine { left: 0 !important; top: 0 !important; }

@@ -186,7 +186,7 @@ function barreNumeroterLignes(texte, gabarit, depart) {
 // d'espaces, ou tous les espaces sans exception.
 function barreEspaces(texte, mode) {
   const t = String(texte === undefined || texte === null ? '' : texte);
-  if (mode === 'tout') return t.split('\n').map((l) => l.replace(/[ \t  ]/g, '')).join('\n');
+  if (mode === 'tout') return t.split('\n').map((l) => l.replace(/[ \t\u00a0 ]/g, '')).join('\n');
   if (mode === 'compresser') {
     return t.split('\n').map((l) => {
       const indent = (/^[ \t]*/.exec(l) || [''])[0];
@@ -287,9 +287,9 @@ function barreTypographieFr(texte) {
     s = s.replace(/(\p{L})'(\p{L})/gu, '$1’$2');
     // Ponctuation double : insécable devant. Fine devant ; ! ? et », normale
     // devant : , qui est la règle de l'Imprimerie nationale.
-    s = s.replace(/[   ]*([;!?»])/g, ' $1');
-    s = s.replace(/[   ]*:/g, ' :');
-    s = s.replace(/«[   ]*/g, '« ');
+    s = s.replace(/[ \u00a0 ]*([;!?»])/g, ' $1');
+    s = s.replace(/[ \u00a0 ]*:/g, ' :');
+    s = s.replace(/«[ \u00a0 ]*/g, '« ');
     return s;
   }).join('');
 }
@@ -300,7 +300,7 @@ function barreTypographieNeutre(texte) {
   return barreTranchesTypo(texte).map((tr_) => {
     if (tr_.garde) return tr_.texte;
     return tr_.texte
-      .replace(/[  ]/g, ' ')
+      .replace(/[\u00a0 ]/g, ' ')
       .replace(/[’‘]/g, "'")
       .replace(/«\s*/g, '"').replace(/\s*»/g, '"')
       .replace(/[“”]/g, '"')
@@ -453,7 +453,7 @@ const BARRE_FERMETURES = { '<u>': '</u>', '<sup>': '</sup>', '<sub>': '</sub>' }
 function barreMarquesAutour(ligne, debut, fin) {
   const l = String(ligne === undefined || ligne === null ? '' : ligne);
   let a = Math.max(0, Math.min(l.length, Number(debut) || 0));
-  let b = Math.max(a, Math.min(l.length, Number(fin) === undefined ? a : Number(fin)));
+  let b = Math.max(a, Math.min(l.length, Number(fin)));
   const avant = [];
   const apres = [];
   let encore = true;

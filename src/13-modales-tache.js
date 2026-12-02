@@ -16,11 +16,7 @@ class ConfirmationRattachement extends obsidian.Modal {
     const { contentEl } = this;
     contentEl.createEl('h3', { text: tr('Ariane — rattachement') });
     contentEl.createEl('p', { text: this.texte });
-    const row = contentEl.createDiv();
-    row.style.display = 'flex';
-    row.style.gap = '8px';
-    row.style.justifyContent = 'flex-end';
-    row.style.marginTop = '14px';
+    const row = contentEl.createDiv({ cls: 'zfa-modale-boutons' });
     const non = row.createEl('button', { text: tr('Ignorer') });
     non.addEventListener('click', () => this.repondre(false));
     const oui = row.createEl('button', { text: tr('Confirmer') });
@@ -59,16 +55,10 @@ class ChoixSourceModal extends obsidian.Modal {
       const etiquette = c.basename +
         (c.creatorsFull && c.creatorsFull.length ? '  —  ' + c.creatorsFull.join(', ') : '') +
         (c.titre ? '  —  ' + c.titre : '');
-      const b = contentEl.createEl('button', { text: etiquette });
-      b.style.display = 'block';
-      b.style.width = '100%';
-      b.style.textAlign = 'left';
-      b.style.marginBottom = '6px';
+      const b = contentEl.createEl('button', { text: etiquette, cls: 'zfa-modale-choix' });
       b.addEventListener('click', () => this.choisir(c.basename));
     }
-    const row = contentEl.createDiv();
-    row.style.textAlign = 'right';
-    row.style.marginTop = '10px';
+    const row = contentEl.createDiv({ cls: 'zfa-modale-pied' });
     const annuler = row.createEl('button', { text: tr('Annuler') });
     annuler.addEventListener('click', () => this.choisir(null));
   }
@@ -1809,9 +1799,7 @@ class ModaleStructurerTaches extends obsidian.Modal {
         // Fantôme à la taille de la rangée : l'image par défaut serait la
         // seule poignée, trop discrète.
         const fantome = cible.cloneNode(true);
-        fantome.style.position = 'absolute';
-        fantome.style.top = '-1000px';
-        fantome.style.left = '0';
+        fantome.classList.add('zfa-fantome-glisse');
         fantome.style.width = cible.offsetWidth + 'px';
         document.body.appendChild(fantome);
         try { ev.dataTransfer.setDragImage(fantome, 16, 14); } catch (e) { /* rien */ }

@@ -565,7 +565,7 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
     this.filtres = c.createDiv({ cls: 'zfa-sugg-filtres' });
     this.construireFiltres();
     this.info = c.createDiv({ cls: 'zfa-sugg-info' });
-    this.ancre = c.createDiv({ cls: 'zfa-sugg-ancre' }); this.ancre.style.display = 'none';
+    this.ancre = c.createDiv({ cls: 'zfa-sugg-ancre zfa-cache' });
     this.barre = null;
     this.barreJauge = null;
     this.liste = c.createDiv({ cls: 'zfa-sugg-liste' });
@@ -608,8 +608,8 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
     this.filtres.empty();
     const s = this.plugin.settings;
     const dossiers = this.plugin.dossiersSuggeres();
-    if (dossiers.length < 2) { this.filtres.style.display = 'none'; return; }
-    this.filtres.style.display = '';
+    if (dossiers.length < 2) { this.filtres.classList.add('zfa-cache'); return; }
+    this.filtres.classList.remove('zfa-cache');
 
     for (const dossier of dossiers) {
       const masque = (s.suggDossiersMasques || []).includes(dossier);
@@ -634,8 +634,8 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
   montrerAncrage(texte) {
     if (!this.ancre) return;
     this.ancre.empty();
-    if (!texte) { this.ancre.style.display = 'none'; return; }
-    this.ancre.style.display = '';
+    if (!texte) { this.ancre.classList.add('zfa-cache'); return; }
+    this.ancre.classList.remove('zfa-cache');
     const snip = String(texte).replace(/\s+/g, ' ').trim();
     this.ancre.createSpan({ cls: 'zfa-sugg-ancre-txt', text: '📌 ' + snip.slice(0, 120) + (snip.length > 120 ? '…' : '') });
     const x = this.ancre.createSpan({ cls: 'zfa-sugg-ancre-x', text: tr('✕') });

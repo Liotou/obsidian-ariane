@@ -648,6 +648,7 @@ test('Glisser une tâche sur la semaine : aperçu d\'une heure calé au quart d\
   const inner = {
     createDiv() {
       const el = { style: {}, dataset: {}, isConnected: true, parentElement: inner, texte: '',
+        classList: { add() {}, remove() {} },
         setText(t) { this.texte = t; }, remove() { this.isConnected = false; } };
       crees.push(el);
       return el;

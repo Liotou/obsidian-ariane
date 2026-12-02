@@ -239,7 +239,7 @@ function correcteurMasquer(ligne) {
   t = t.replace(/\]\([^)\n]*\)/g, correcteurBlanc);
   t = t.replace(/(?:https?:\/\/|www\.)[^\s)>\]]+/g, correcteurBlanc);
   t = t.replace(/<\/?[A-Za-z][^>\n]*>/g, correcteurBlanc);
-  t = t.replace(/(^|[\s(])(#[\p{L}\p{N}_\/-]+)/gu, (m, a, b) => a + correcteurBlanc(b));
+  t = t.replace(/(^|[\s(])(#[\p{L}\p{N}_/-]+)/gu, (m, a, b) => a + correcteurBlanc(b));
   t = t.replace(/\s\^[\w-]+\s*$/, correcteurBlanc);
   t = t.replace(/\|/g, correcteurBlanc);
   t = t.replace(/\*+|~~|==/g, correcteurBlanc);

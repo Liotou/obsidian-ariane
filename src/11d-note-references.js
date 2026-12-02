@@ -678,7 +678,7 @@ const avecNoteReferences = (Base) => class extends Base {
       + (page ? '?page=' + page : '');
     try {
       window.open(uri);
-      console.log('[Ariane] Zotero —', uri);
+      console.debug('[Ariane] Zotero —', uri);
     } catch (e) {
       new obsidian.Notice(tr('Ouverture dans Zotero impossible : ') + (e && e.message ? e.message : e));
     }
@@ -767,7 +767,7 @@ const avecNoteReferences = (Base) => class extends Base {
     }
     try {
       window.open(uri);
-      console.log('[Ariane] Zotero —', uri);
+      console.debug('[Ariane] Zotero —', uri);
     } catch (e) {
       new obsidian.Notice(tr('Ouverture dans Zotero impossible : ') + (e && e.message ? e.message : e));
     }
@@ -1659,7 +1659,7 @@ const avecNoteReferences = (Base) => class extends Base {
     }
     if (!fichiers) new obsidian.Notice(tr('Aucun lien d’auteur à réparer.'));
     else new obsidian.Notice(tr('Liens d’auteurs réparés : ') + liens + tr(' dans ') + fichiers + tr(' note(s).'));
-    console.log('[Ariane] liens d’auteurs réparés dans :', touches);
+    console.debug('[Ariane] liens d’auteurs réparés dans :', touches);
     return liens;
   }
 
@@ -1862,7 +1862,7 @@ const avecNoteReferences = (Base) => class extends Base {
       }
     }
     if (!silencieux && !n) new obsidian.Notice(tr('Aucun libellé à fusionner.'));
-    console.log('[Ariane] fusions automatiques :', n, 'libellés,', liens, 'liens');
+    console.debug('[Ariane] fusions automatiques :', n, 'libellés,', liens, 'liens');
     return n;
   }
 
@@ -1895,7 +1895,7 @@ const avecNoteReferences = (Base) => class extends Base {
     if (!silencieux) {
       new obsidian.Notice(n ? tr('Identifications écrites : ') + n : tr('Rien de nouveau à identifier.'));
     }
-    console.log('[Ariane] identifications écrites :', n);
+    console.debug('[Ariane] identifications écrites :', n);
     return n;
   }
 
@@ -1933,7 +1933,7 @@ const avecNoteReferences = (Base) => class extends Base {
       new obsidian.Notice(tr('Détachements : ') + notes + ' ' + tr('note(s)')
         + ', ' + liens + ' ' + tr('lien(s)') + '.', 9000);
     }
-    console.log('[Ariane] détachements automatiques :', notes, 'notes,', liens, 'liens');
+    console.debug('[Ariane] détachements automatiques :', notes, 'notes,', liens, 'liens');
     return notes;
   }
 

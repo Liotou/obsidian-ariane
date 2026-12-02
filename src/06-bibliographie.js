@@ -267,7 +267,7 @@ function insertionNarrative(ligne, off, entrees, sep) {
   const avant = o > 0 ? t[o - 1] : '';
   const apres = o < t.length ? t[o] : '';
   const corps = (entrees || []).join(sep || ' ; ');
-  const insert = (avant && !/[\s(\[«\u00a0\u202f]/.test(avant) ? ' ' : '')
+  const insert = (avant && !/[\s([«\u00a0\u202f]/.test(avant) ? ' ' : '')
     + corps + (!apres || !/[\s.,;:!?)\]»\u00a0\u202f]/.test(apres) ? ' ' : '');
   return { off: o, insert };
 }
@@ -345,7 +345,7 @@ function debutDePhrase(avant) {
 
 // Le libellé d'un concept : `majuscule` vrai en tête de phrase.
 function libelleConcept(alias, majuscule) {
-  const t = String(alias || '').replace(/[\[\]|]/g, '').trim();
+  const t = String(alias || '').replace(/[[\]|]/g, '').trim();
   if (!t) return t;
   if (majuscule) return t.charAt(0).toLocaleUpperCase('fr') + t.slice(1);
   if (/^\p{Lu}[\p{Lu}\p{N}]/u.test(t)) return t;

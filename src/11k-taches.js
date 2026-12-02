@@ -1974,15 +1974,16 @@ const avecTaches = (Base) => class extends Base {
     const presents = new Set();
     let aFamille = false;
     let aTechnique = false;
+    const ranger = (el, rangEl) => { el.style.order = String(rangEl); };
     const pre = this.settings.prefixeTaches || '';
     for (const row of cont.querySelectorAll('.metadata-property')) {
       const cpt = row.dataset.zfaConcept || '';
       const cleBrute = String(row.dataset.propertyKey || '').toLowerCase();
       row.classList.toggle('zfa-note-tache-cle', cpt === 'famille');
-      if (cpt === 'famille') { row.style.order = '0'; continue; }
+      if (cpt === 'famille') { ranger(row, 0); continue; }
       const technique = Ariane.proprieteTechnique(cpt, Ariane.cleFamilleNue(cleBrute, pre));
       row.classList.toggle('zfa-prop-technique', technique);
-      if (technique) { row.style.order = '901'; aTechnique = true; continue; }
+      if (technique) { ranger(row, 901); aTechnique = true; continue; }
       if (rang.has(cpt)) {
         row.style.order = String(rang.get(cpt));
         // L'heure est l'heure de l'échéance : on la rattache visuellement
@@ -1994,8 +1995,8 @@ const avecTaches = (Base) => class extends Base {
       }
       const estFamille = ['source', 'livrable', 'fichier'].includes(cpt)
         || (clesFamille && clesFamille.has(cleBrute));
-      if (estFamille) { row.style.order = '700'; row.dataset.zfaGroupe = 'famille'; if (!row.classList.contains('zfa-champ-famille-masque')) aFamille = true; continue; }
-      row.style.order = '950';
+      if (estFamille) { ranger(row, 700); row.dataset.zfaGroupe = 'famille'; if (!row.classList.contains('zfa-champ-famille-masque')) aFamille = true; continue; }
+      ranger(row, 950);
     }
     const attendus = [...groupes.filter((g) => presents.has(g.id)).map((g) => g.id), 'details'];
     if (aFamille) attendus.push('famille');
@@ -2013,7 +2014,7 @@ const avecTaches = (Base) => class extends Base {
     if (aFamille && !vus.has('famille')) {
       const h = cont.createDiv({ cls: 'zfa-note-tache-groupe', text: tr(NOM_FAMILLE) });
       h.dataset.zfaGroupe = 'famille';
-      h.style.order = '699';
+      ranger(h, 699);
     }
     // Les propriétés techniques, repliées derrière un seul titre.
     cont.classList.toggle('zfa-details-ouverts', !!this._detailsTacheOuverts);
@@ -2022,7 +2023,7 @@ const avecTaches = (Base) => class extends Base {
     if (!d) {
       d = cont.createDiv({ cls: 'zfa-note-tache-groupe zfa-note-tache-details', text: tr('Détails techniques') });
       d.dataset.zfaGroupe = 'details';
-      d.style.order = '900';
+      ranger(d, 900);
       d.addEventListener('click', () => {
         this._detailsTacheOuverts = !this._detailsTacheOuverts;
         this.habillerNotesTache();
@@ -2030,18 +2031,21 @@ const avecTaches = (Base) => class extends Base {
     }
   }
 
-  // Feuille de style personnelle (réglage). Injectée / mise à jour dans <head>.
-  appliquerCssPersonnalise() {
-    let el = document.getElementById('zfa-css-perso');
-    const css = this.settings.cssPersonnalise || '';
-    if (!css.trim()) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('style');
-      el.id = 'zfa-css-perso';
-      document.head.appendChild(el);
-      this.register(() => el && el.remove());
-    }
-    el.textContent = css;
+  // L'ancien réglage « CSS personnalisé », injecté par Ariane : son contenu
+  // devient un extrait CSS d'Obsidian (Réglages, Apparence), une fois.
+  async migrerCssPersonnalise() {
+    const css = String(this.settings.cssPersonnalise || '');
+    if (!css.trim() || surMobile()) return;
+    try {
+      const a = this.app.vault.adapter;
+      const dossier = obsidian.normalizePath(this.app.vault.configDir + '/snippets');
+      if (!(await a.exists(dossier))) await a.mkdir(dossier);
+      const chemin = dossier + '/ariane-css-personnalise.css';
+      if (!(await a.exists(chemin))) await a.write(chemin, css);
+      this.settings.cssPersonnalise = '';
+      await this.saveSettings();
+      new obsidian.Notice(tr('Votre CSS personnalisé est devenu l’extrait « ariane-css-personnalise » : activez-le dans les réglages d’Obsidian, Apparence.'), 0);
+    } catch (e) { console.warn('[Ariane] CSS personnalisé :', e); }
   }
 
   // Les notes que Monsieur peut désigner comme livrable. On écarte ce qui est

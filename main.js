@@ -384,7 +384,6 @@ const TEXTES = {
     "Note de tâche": "Task note",
     "Habillage de la note de tâche": "Task note styling",
     "Dans une note de tâche : propriétés en grille ordonnée avec icônes. Le texte de la note garde son apparence native.": "In a task note: properties in an ordered grid with icons. The note text keeps its native look.",
-    "CSS personnalisé": "Custom CSS",
     "Plage de travail": "Working hours",
     "Début et fin de journée, HH:MM.": "Start and end of the day, HH:MM.",
     "Pause déjeuner": "Lunch break",
@@ -397,7 +396,6 @@ const TEXTES = {
     "Chaque propriété est écrite « préfixe + nom lisible » (« Tâche - Échéance »). Le préfixe évite les collisions avec d'autres notes. Le nom lisible se remplace ci-dessous ; le préfixe reste devant. « Renommer dans les notes » reporte ensuite l'ancien nom sur le nouveau.": "Each property is written \"prefix + readable name\" (\"Tâche - Échéance\"). The prefix avoids clashes with other notes. The readable name can be replaced below; the prefix stays in front. \"Rename in notes\" then carries the old name over to the new one.",
     "Colonnes de frise, cartes du canevas et colonnes des bases affichent le nom sans le préfixe.": "Timeline columns, canvas cards and Bases columns show the name without the prefix.",
     "Supprime des notes de tâches les propriétés en double laissées par un ancien nommage (ex. « Statut » quand « Tâche - statut » existe déjà). Ne touche qu'une clé reconnue comme variante d'un concept, et seulement si la clé actuelle est déjà là.": "Removes from task notes the duplicate properties left by an old naming (e.g. \"Statut\" when \"Tâche - statut\" already exists). Only touches a key recognised as a variant of a concept, and only if the current key is already there.",
-    "Injecté globalement dans Obsidian. Vise entre autres « .zfa-note-tache » (note de tâche), « .zfa-cnv-* » (canevas), « .zfa-gantt-* » (frise). Laisser vide pour ne rien injecter.": "Injected globally into Obsidian. Targets among others \".zfa-note-tache\" (task note), \".zfa-cnv-*\" (canvas), \".zfa-gantt-*\" (timeline). Leave empty to inject nothing.",
     "La note « Gestion de l’organisation » compte le temps libre qui reste dans la semaine : la plage de travail de chaque jour, moins vos créneaux et vos rendez-vous.": "The \"Organisation\" note counts the free time left in the week: each day's working hours, minus your slots and appointments.",
     "« Répartir sur la semaine » : Claude estime la taille de vos tâches (titre, famille, échéance, durée de vie, ce qui est déjà fait), puis Ariane place leurs créneaux dans vos plages libres. Rien n’est appliqué sans votre accord.": "\"Spread over the week\": Claude estimates the size of your tasks (title, family, due date, age, what is already done), then Ariane places their slots in your free time. Nothing is applied without your consent.",
     "Modèle de la répartition": "Planning model",
@@ -942,7 +940,6 @@ const TEXTES = {
     "Livrable : ": "Deliverable: ",
     "Ne pas associer cette note": "Do not link this note",
     "Une note ordinaire posée sur un canevas montre seulement son alias et sa référence, aux couleurs de sa famille ; le chevron l’agrandit sur son contenu, puis la referme. Coupé : l’affichage natif du canevas.": "A regular note on a canvas shows only its alias and reference, in its family's colours; the chevron expands it over its content, then folds it. Off: the canvas's native display.",
-    "Ouvrir la note": "Open the note",
     "Afficher le contenu": "Show the content",
     "Replier la carte": "Fold the card",
     "Chaque tâche datée devient un rappel dans la liste de sa famille. Synchronisation bidirectionnelle : cocher un rappel termine la tâche, un rappel ajouté à la main dans une liste surveillée devient une tâche. Trois destinations, l'une ou l'autre : Apple Rappels (Mac), Google Tasks ou Microsoft To Do (tout système).": "Each dated task becomes a reminder in its family's list. Two-way sync: ticking a reminder completes the task, and a reminder added by hand to a watched list becomes a task. Three destinations, one or the other: Apple Reminders (Mac), Google Tasks or Microsoft To Do (any system).",
@@ -1033,7 +1030,6 @@ const TEXTES = {
     "Auteur (année)": "Author (year)",
     "Maj": "Shift",
     "Contrôle": "Control",
-    "Commande": "Command",
     " : changer": ": switch",
     "Activé, un travail rapporté mais absent de Zotero est cité sous la forme « Auteur A et al., 2020, cité dans Auteur B, 2015, p. 12 ». Désactivé, seule la source réellement consultée est citée. Sans effet sur les travaux présents dans Zotero, toujours cités directement.": "When enabled, a work reported but absent from Zotero is cited as “Author A et al., 2020, as cited in Author B, 2015, p. 12”. When disabled, only the source you actually read is cited. This has no effect on works present in Zotero, which are always cited directly.",
     "Adresse": "Address",
@@ -1100,8 +1096,6 @@ const TEXTES = {
     "Bibliographie : régénérer dans toutes les notes": "Bibliography: rebuild in every note",
     "Bibliographie de fin de note": "Bibliography at the end of the note",
     "Bibliographie mise à jour dans ": "Bibliography updated in ",
-    "Bibliographies : ": "Bibliographies: ",
-    "Bibliographies citées": "Cited bibliographies",
     "Bibliographies terminées : ": "Bibliographies finished: ",
     "Bibliographies…": "Bibliographies…",
     "Blocs sans type": "Shapes without a type",
@@ -1192,6 +1186,7 @@ const TEXTES = {
     "Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA.": "Categories, with their colour and what they cover, are set in the Time tab, section “Activity outside Obsidian”: a single list, for the rules as for the AI.",
     "Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Désignez ensuite celle de la vie privée et des distractions.": "The name, the colour, and what the category covers: this description guides the AI, be precise. The rules below and the AI summaries file time into these categories. Then choose the one for private life and distractions.",
     "Catégorie de la vie privée": "Private life category",
+    "Votre CSS personnalisé est devenu l’extrait « ariane-css-personnalise » : activez-le dans les réglages d’Obsidian, Apparence.": "Your custom CSS is now the snippet \"ariane-css-personnalise\": turn it on in Obsidian settings, Appearance.",
     " fichiers, ": " files, ",
     " Mo": " MB",
     "Sauvegarde": "Backup",
@@ -1276,17 +1271,12 @@ const TEXTES = {
     "Cible automatique : en survolant le texte, l’appel de note se place en fin de la phrase visée ; en survolant la marge gauche du paragraphe, il se place en fin de paragraphe. La zone visée est surlignée pendant le glisser.": "Automatic target: hovering the text places the citation at the end of the sentence under the cursor, hovering the left margin places it at the end of the paragraph. The target area is highlighted while you drag.",
     "Citation  (>)": "Quote  (>)",
     "Citations": "Citations",
-    "Citations : rafraîchir les libellés…": "Citations: refresh labels…",
-    "Citations : replier ou déplier": "Citations: fold or unfold",
-    "Citations : tout déplier": "Citations: unfold all",
-    "Citations : tout replier": "Citations: fold all",
     "Citations indirectes": "Secondary citations",
     "Collez ici le contenu d'un fichier de profil. Les réglages inconnus sont ignorés.": "Paste the contents of a profile file here. Unknown settings are ignored.",
     "Compter": "Count",
     "Confirmer": "Confirm",
     "Conserver le relevé quotidien": "Keep the daily record",
     "Contenu des notes": "Note contents",
-    "Copier": "Copy",
     "Copiez le nom exact du style voulu dans les champs de mapping des réglages.": "Copy the exact style name you want into the mapping fields in the settings.",
     "Copié : ": "Copied: ",
     "Corps (pt)": "Body size (pt)",
@@ -1336,7 +1326,6 @@ const TEXTES = {
     "Exporte la note active en .docx où chaque note de bas de page devient une citation Zotero vivante (via Pandoc + filtre BetterBibTeX). Zotero doit tourner ; pandoc doit être installé (macOS : brew install pandoc ; Windows : installeur de pandoc.org). La mise en forme se fait dans Ariane, sans autre programme. Commande : « Exporter en Word avec citations Zotero (Pandoc) ».": "Exports the active note to .docx, where each citation becomes a live Zotero field, through pandoc and the BetterBibTeX filter. Zotero must be running and pandoc must be installed.",
     "Exporter": "Export",
     "Exporter en Word avec citations Zotero (Pandoc)": "Export to Word with live Zotero citations (pandoc)",
-    "Familles de notes": "Note families",
     "Fenêtre flottante": "Floating window",
     "Fiches auteurs": "Author notes",
     "Filtre Lua (BetterBibTeX)": "Lua filter (BetterBibTeX)",
@@ -1405,14 +1394,12 @@ const TEXTES = {
     "Lignes suivantes.": "Following rows.",
     "Liste JSON. Pour chaque bloc, le premier profil dont « titreRegex » correspond est retenu.": "A JSON list. For each block, the first profile whose “titreRegex” matches is used.",
     "Longueur maximale de la réponse": "Maximum answer length",
-    "Maintenance": "Maintenance",
     "Maintient une note par auteur pointant vers ses sources.": "Keeps one note per author, pointing to their sources.",
     "Marqueur de source": "Source marker",
     "Me demander pour les ambiguës": "Ask me about ambiguous ones",
     "Mise en forme du document": "Document formatting",
     "Mise en page (modèle Word)": "Layout (Word template)",
     "Mise à jour automatique": "Automatic update",
-    "Modèle": "Template",
     "Modèle Word (styles)": "Word template (styles)",
     "Modèle Word introuvable : ": "Word template not found: ",
     "Modèle Word — ": "Word template: ",
@@ -1563,10 +1550,6 @@ const TEXTES = {
     "Word : exporter avec citations Zotero": "Word: export with Zotero citations",
     "Word : vérifier le modèle": "Word: check the template",
     "Schémas : synchroniser dans les notes": "Diagrams: synchronise into the notes",
-    "Schémas : valider le schéma actif": "Diagrams: validate the active diagram",
-    "Schémas : interroger le graphe": "Diagrams: query the graph",
-    "Temps : écrire le journal du jour": "Time: write today’s journal",
-    "Temps : reporter maintenant dans les notes": "Time: report now into the notes",
     "Mes citations : régénérer la bibliographie de la note active": "My citations: rebuild the bibliography of the active note",
     "Mes citations : régénérer la bibliographie de toutes mes notes": "My citations: rebuild the bibliography of all my notes",
     "Ce que citent mes sources : générer la note de la source active (via API)": "What my sources cite: build the note for the active source (via API)",
@@ -1592,7 +1575,6 @@ const TEXTES = {
     "Désélectionner": "Clear selection",
     "Un traitement est déjà en cours.": "A batch is already running.",
     "Arbitrage": "Arbitration",
-    "Écriture": "Writing",
     "Marquage": "Marking",
     "aboutis": "succeeded",
     "Arrêter le lot": "Stop the batch",
@@ -1629,11 +1611,6 @@ const TEXTES = {
     "Passage :": "Passage:",
     "Œuvres possibles :": "Possible works:",
     "Une entrée de bibliographie sur six n'existe qu'en texte brut, qu'aucune expression régulière ne découpe. Un modèle s'en charge. Il propose, il ne décide pas : chaque extraction est recoupée avec le texte d'origine, l'année, le nom et le titre devant s'y retrouver, sinon elle est jetée.": "One bibliography entry in six exists only as raw text, which no regular expression can split. A model handles it. It proposes, it does not decide: every extraction is checked against the original text, the year, the name and the title having to appear in it, otherwise it is discarded.",
-    "Claude en ligne de commande": "Claude command line",
-    "Modèle": "Model",
-    "Clé Mistral": "Mistral key",
-    "Commande": "Command",
-    "Chemin du binaire, si « claude » ne suffit pas.": "Path to the binary, if “claude” is not enough.",
     "Lancer le découpage": "Run the splitting",
     "Une passe sur les entrées en texte brut, mise en cache. Interruptible, et reprise là où elle s'était arrêtée.": "One pass over the raw entries, cached. Interruptible, and resumed where it stopped.",
     "Découper": "Split",
@@ -1675,7 +1652,6 @@ const TEXTES = {
     "auteur et année": "author and year",
     "candidat": "candidate",
     "Aucun candidat.": "No candidate.",
-    "Rattacher": "Attach",
     "Ne plus marquer": "Unmark",
     "Réintégrer": "Bring back",
     "Écarter": "Set aside",
@@ -1781,7 +1757,6 @@ const TEXTES = {
     "Si une annotation ne cite aucune référence, utilise sa source Zotero.": "If an annotation cites no reference, use its Zotero source.",
     "Signale en erreur toute étiquette hors des listes ci-dessus. Sans cela, elles sont seulement signalées comme inconnues.": "Reports as an error any label outside the lists above. Otherwise they are merely flagged as unknown.",
     "Signaler les dépôts non reconnus": "Report unrecognised drops",
-    "Sortie": "Output",
     "Sortie de l'export Word.": "Output of the Word export.",
     "Source des données": "Data source",
     "Sources à ne jamais atomiser": "Sources never to atomise",
@@ -1814,7 +1789,6 @@ const TEXTES = {
     "Temps reporté dans les propriétés.": "Time written into the properties.",
     "Test du modèle…": "Testing the model…",
     "Test en cours…": "Testing…",
-    "Tester": "Test",
     "Titre 1  (#)": "Heading 1  (#)",
     "Titre 2  (##)": "Heading 2  (##)",
     "Titre 3  (###)": "Heading 3  (###)",
@@ -1896,8 +1870,6 @@ const TEXTES = {
     "basse": "low",
     "Jalon": "Milestone",
     "Repère de calendrier : seule l'échéance est retenue.": "Calendar marker: only the due date is kept.",
-    "Liste Apple Rappels": "Apple Reminders list",
-    "Créer": "Create",
     "Nouvelle zone": "New zone",
     "Nom de la zone": "Zone name",
     "Renommer la zone": "Rename zone",
@@ -1960,7 +1932,6 @@ const TEXTES = {
     "sans date": "no date",
     "cliquez pour dater": "click to set dates",
     "Dater la tâche": "Set task dates",
-    "Enregistrer": "Save",
     "Indiquez au moins une date.": "Enter at least one date.",
     "Aujourd'hui": "Today",
     "Ramener sur aujourd'hui": "Back to today",
@@ -2213,7 +2184,6 @@ const TEXTES = {
     "Entrées en texte brut": "Raw-text entries",
     "Aparté et noms codés": "Aside and coded names",
     "Tableau de bord": "Dashboard",
-    "Calendrier": "Calendar",
     "Export SVG des schémas": "Diagram SVG export",
     "Compteur": "Counter",
     "Fournisseur principal": "Main provider",
@@ -2366,14 +2336,11 @@ const TEXTES = {
     "Tâche fille créée : ": "Child task created: ",
     "Tâche mère créée : ": "Parent task created: ",
     "Échéance : ": "Due: ",
-    "Créer": "Create",
     "Cette tâche n’a pas d’échéance : le jalon n’aurait pas de date.": "This task has no due date: the milestone would have no date.",
     "Retirer les dates": "Remove the dates",
     "Ce lien fermerait un cycle : les deux tâches se bloqueraient.": "This link would close a cycle: the two tasks would block each other.",
     "Ce lien fermerait un cycle (rattachements + blocages) : refusé.": "This link would close a cycle (links + blockers): refused.",
     "Ce rattachement fermerait un cycle (rattachements + blocages) : refusé.": "This parent link would close a cycle (links + blockers): refused.",
-    "Ce rattachement fermerait un cycle : il n’a pas été appliqué.": "This parent link would close a cycle: it was not applied.",
-    "Modification annulée : ce lien fermait un cycle (rattachements + blocages).": "Change reverted: that link closed a cycle (links + blockers).",
     "Blocage dérivé : cette tâche est déjà bloquée par ": "Derived link: this task is already blocked by ",
     " — les filles d’une mère bloquante bloquent avec elle.": " — a mother’s daughters block with it.",
     "Retirer le blocage par ": "Remove the blocking link from ",
@@ -2972,7 +2939,7 @@ const DEFAULT_SETTINGS = {
   prefixeTachesApplique: '',
   masquerPrefixeAffichage: true, // cacher le préfixe dans les en-têtes de colonnes / cartes
   styleNoteTache: false,         // habillage CSS des notes de tâche ouvertes
-  cssPersonnalise: '',           // feuille de style de l'utilisateur, injectée globalement
+  cssPersonnalise: '',           // ancien réglage, devenu un extrait CSS d'Obsidian (migrerCssPersonnalise)
   clesTaches: {},
   libellesTaches: {}, // ancien réglage, plus utilisé
   _clesTachesNettoye: 0,
@@ -3303,7 +3270,7 @@ const DEFAULT_SETTINGS = {
     {
       nom: 'ZotFlow standard (gras / texte / *(référence)*)',
       titreRegex: '^\\*\\*(.+?)\\*\\*\\.?$',
-      referenceRegex: '^\\*(?!\\*)(.+?)(?<!\\*)\\*$',
+      referenceRegex: '^\\*(?!\\*)(.*?[^*])\\*$',
     },
   ],
 
@@ -3607,7 +3574,7 @@ function plagesInsecables(ligne) {
 function souderPonctuation(texte) {
   return String(texte == null ? '' : texte)
     .replace(/([(«“])[ \t]+(?=\S)/g, '$1\u00a0')
-    .replace(/(?<=\S)[ \t]+(?=[)»”;:!?…])/g, '\u00a0');
+    .replace(/(\S)[ \t]+(?=[)»”;:!?…])/g, '$1\u00a0');
 }
 
 // ── Numérotation des titres ──
@@ -4177,7 +4144,7 @@ function pagesDeReference(reste) {
   const plage = num + '(?:\\s*[-–—]\\s*' + num + ')?';
   const suite = plage + '(?:\\s*(?:,|\\bet\\b|\\band\\b|&)\\s*' + plage + ')*';
   const suivantes = '(?:\\s*(?:sqq?\\.?|et\\s+suiv(?:\\.|antes)?|ff?\\.))?';
-  const m = new RegExp('(?:(?<![\\p{L}])pp?(?:\\.\\s*|\\s*(?=\\d))|^\\s*:\\s*)(' + suite + suivantes + ')', 'iu').exec(s);
+  const m = new RegExp('(?:(?:^|[^\\p{L}])pp?(?:\\.\\s*|\\s*(?=\\d))|^\\s*:\\s*)(' + suite + suivantes + ')', 'iu').exec(s);
   if (!m) return '';
   return m[1].trim()
     .replace(/\s*[-–—]\s*/g, '-')
@@ -4401,7 +4368,7 @@ function nomOeuvreDetachee(libelle, titre) {
   let court = t.split(/\s*[:;–—]\s*|\.\s+/)[0].trim();
   if (court.length < 10) court = t;
   if (court.length > 48) court = court.slice(0, 48).replace(/\s+\S*$/, '');
-  court = court.replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  court = court.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim();
   return court ? libelle + ' (' + court + ')' : libelle;
 }
 
@@ -5513,7 +5480,7 @@ function insertionNarrative(ligne, off, entrees, sep) {
   const avant = o > 0 ? t[o - 1] : '';
   const apres = o < t.length ? t[o] : '';
   const corps = (entrees || []).join(sep || ' ; ');
-  const insert = (avant && !/[\s(\[«\u00a0\u202f]/.test(avant) ? ' ' : '')
+  const insert = (avant && !/[\s([«\u00a0\u202f]/.test(avant) ? ' ' : '')
     + corps + (!apres || !/[\s.,;:!?)\]»\u00a0\u202f]/.test(apres) ? ' ' : '');
   return { off: o, insert };
 }
@@ -5591,7 +5558,7 @@ function debutDePhrase(avant) {
 
 // Le libellé d'un concept : `majuscule` vrai en tête de phrase.
 function libelleConcept(alias, majuscule) {
-  const t = String(alias || '').replace(/[\[\]|]/g, '').trim();
+  const t = String(alias || '').replace(/[[\]|]/g, '').trim();
   if (!t) return t;
   if (majuscule) return t.charAt(0).toLocaleUpperCase('fr') + t.slice(1);
   if (/^\p{Lu}[\p{Lu}\p{N}]/u.test(t)) return t;
@@ -6037,12 +6004,16 @@ async function deplierIntegrations(texte, lire, lireImage, profondeur, vus) {
 // les citations et les liens touchaient aussi à leur contenu. Le code
 // (« ``` », « ` ») est laissé tel quel. En ligne, la règle de pandoc :
 // rien d'espacé contre les « $ », pas de chiffre après le second (« 5 $ »).
-const ZFA_RE_FORMULE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?=[^\s$])((?:\\\$|[^$\n])*?[^\s\\])\$(?![\d$])/g;
+//  Sans « lookbehind » (absent des iPhone d'avant iOS 16.4) : un « \$ »
+//  échappé, puis une suite de « $ » restée sans formule, sont consommés tels
+//  quels avant les formules, ce qui revient à interdire qu'une formule
+//  commence après eux.
+const ZFA_RE_FORMULE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\\\$(?:\$(?!\$))?)|\$\$([\s\S]+?)\$\$(\$(?!\$))?|(\${2,})|\$(?=[^\s$])((?:\\\$|[^$\n])*?[^\s\\])\$(?![\d$])/g;
 
 function abriterFormules(texte) {
   const formules = [];
-  const t = String(texte).replace(ZFA_RE_FORMULE, (m, code, bloc, ligne) => {
-    if (code) return m;
+  const t = String(texte).replace(ZFA_RE_FORMULE, (m, code, bloc, suite, seuls, ligne) => {
+    if (code || seuls) return m;
     // Dans un encadré, les lignes de la formule portent « > » : on l'ôte,
     // le repère restant sur la ligne de l'encadré. Pas de ligne vide dans
     // une formule, que pandoc couperait.
@@ -6050,7 +6021,7 @@ function abriterFormules(texte) {
       ? '$$' + bloc.split('\n').map((x) => x.replace(/^[ \t]*>[ \t]?/, '')).filter((x) => x.trim()).join('\n') + '$$'
       : '$' + ligne + '$';
     formules.push(f);
-    return 'ZFAFORMULE' + (formules.length - 1) + 'Z';
+    return 'ZFAFORMULE' + (formules.length - 1) + 'Z' + (suite || '');
   });
   return { texte: t, formules };
 }
@@ -7662,7 +7633,7 @@ function texteBrutMx(v) {
   // deux passes de décodage sont nécessaires.
   return deshtmlMx(deshtmlMx(v))
     .replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ')
-    .replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function attrsMx(bal) {
@@ -8523,7 +8494,7 @@ const avecSocle = (Base) => class extends Base {
 
     // Reprise des anciens réglages de dossiers vers la table des familles.
     const migrees = this.migrerFamilles();
-    if (migrees) console.log('[Ariane] familles de notes reprises des anciens réglages :', migrees);
+    if (migrees) console.debug('[Ariane] familles de notes reprises des anciens réglages :', migrees);
 
     // Migration : titre cliquable (ancien modèle par défaut -> nouveau).
     const ancienModele = '**{{title}}**\n\n{{image}}\n\n{{paraphrase}}\n\n{{citation}}\n\nSource : {{source}}\n\n{{references}}';
@@ -9150,7 +9121,7 @@ const avecIa = (Base) => class extends Base {
     const sansFm = contenu.replace(/^---\n[\s\S]*?\n---\n?/, '');
     const propre = sansFm
       .replace(/`{1,3}[^`]*`{1,3}/g, ' ')
-      .replace(/[#>*_\[\]\(\)!|^-]+/g, ' ')
+      .replace(/[#>*_[\]()!|^-]+/g, ' ')
       .replace(/\s+/g, ' ');
     const titre = this.titreLisibleFichier(file);
     return titre + ' . ' + titre + ' . ' + propre; // titre compté deux fois
@@ -9767,7 +9738,7 @@ const avecIa = (Base) => class extends Base {
       // Analyse tolérante : JSON direct, sinon premier bloc { } ou [ ] trouvé.
       let obj = null;
       try { obj = JSON.parse(brut); } catch (e) {
-        const m = brut.match(/[\[{][\s\S]*[\]}]/);
+        const m = brut.match(/[[{][\s\S]*[\]}]/);
         if (m) { try { obj = JSON.parse(m[0]); } catch (e2) { obj = null; } }
       }
       if (!obj) return null;
@@ -10014,7 +9985,6 @@ const avecIa = (Base) => class extends Base {
     this.fermerFenetreArgument();
     const el = document.createElement('div');
     el.className = 'zfa-argfen';
-    el.style.top = '90px'; el.style.right = '40px';
     const header = el.createDiv({ cls: 'zfa-argfen-header' });
     header.createSpan({ cls: 'zfa-argfen-titre', text: tr("Suggestions pour l'argument") });
     const x = header.createSpan({ cls: 'zfa-argfen-x', text: tr('✕') });
@@ -10725,7 +10695,7 @@ const avecNoteReferences = (Base) => class extends Base {
       + (page ? '?page=' + page : '');
     try {
       window.open(uri);
-      console.log('[Ariane] Zotero —', uri);
+      console.debug('[Ariane] Zotero —', uri);
     } catch (e) {
       new obsidian.Notice(tr('Ouverture dans Zotero impossible : ') + (e && e.message ? e.message : e));
     }
@@ -10814,7 +10784,7 @@ const avecNoteReferences = (Base) => class extends Base {
     }
     try {
       window.open(uri);
-      console.log('[Ariane] Zotero —', uri);
+      console.debug('[Ariane] Zotero —', uri);
     } catch (e) {
       new obsidian.Notice(tr('Ouverture dans Zotero impossible : ') + (e && e.message ? e.message : e));
     }
@@ -11706,7 +11676,7 @@ const avecNoteReferences = (Base) => class extends Base {
     }
     if (!fichiers) new obsidian.Notice(tr('Aucun lien d’auteur à réparer.'));
     else new obsidian.Notice(tr('Liens d’auteurs réparés : ') + liens + tr(' dans ') + fichiers + tr(' note(s).'));
-    console.log('[Ariane] liens d’auteurs réparés dans :', touches);
+    console.debug('[Ariane] liens d’auteurs réparés dans :', touches);
     return liens;
   }
 
@@ -11909,7 +11879,7 @@ const avecNoteReferences = (Base) => class extends Base {
       }
     }
     if (!silencieux && !n) new obsidian.Notice(tr('Aucun libellé à fusionner.'));
-    console.log('[Ariane] fusions automatiques :', n, 'libellés,', liens, 'liens');
+    console.debug('[Ariane] fusions automatiques :', n, 'libellés,', liens, 'liens');
     return n;
   }
 
@@ -11942,7 +11912,7 @@ const avecNoteReferences = (Base) => class extends Base {
     if (!silencieux) {
       new obsidian.Notice(n ? tr('Identifications écrites : ') + n : tr('Rien de nouveau à identifier.'));
     }
-    console.log('[Ariane] identifications écrites :', n);
+    console.debug('[Ariane] identifications écrites :', n);
     return n;
   }
 
@@ -11980,7 +11950,7 @@ const avecNoteReferences = (Base) => class extends Base {
       new obsidian.Notice(tr('Détachements : ') + notes + ' ' + tr('note(s)')
         + ', ' + liens + ' ' + tr('lien(s)') + '.', 9000);
     }
-    console.log('[Ariane] détachements automatiques :', notes, 'notes,', liens, 'liens');
+    console.debug('[Ariane] détachements automatiques :', notes, 'notes,', liens, 'liens');
     return notes;
   }
 
@@ -12414,7 +12384,7 @@ const avecNoteAtomes = (Base) => class extends Base {
     let n = el.firstChild;
     while (n && n.nodeType === 1 && n.classList && n.classList.contains('heading-collapse-indicator')) n = n.nextSibling;
     if (!n || n.nodeType !== 3) return;
-    const m = n.nodeValue.match(/^(\d+(?:\.\d+)*\.)[ \t ]+/);
+    const m = n.nodeValue.match(/^(\d+(?:\.\d+)*\.)[ \t\u00a0]+/);
     if (!m) return;
     const reste = n.splitText(m[0].length);
     const s = (el.ownerDocument || document).createElement('span');
@@ -13134,11 +13104,13 @@ const avecNoteAtomes = (Base) => class extends Base {
       return;
     }
     let modifs = 0;
-    const re = /(?<!!)\[\[([^\]|#^\n]+)\|[^\]\n]*\]\]/g;
+    // Les liens à alias, hors images (« ![[…]] »).
+    const re = /!\[(?=\[\[)|!?\[\[([^\]|#^\n]+)\|[^\]\n]*\]\]/g;
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (f.path.startsWith(this.dossierA + '/')) continue;
       const contenu = await this.app.vault.read(f);
       const nouveau = contenu.replace(re, (m, cible) => {
+        if (m[0] === '!') return m;   // une image
         const t = cible.trim();
         if (cles.has(t)) {
           modifs++;
@@ -13669,7 +13641,7 @@ const avecNoteAtomes = (Base) => class extends Base {
   static positionCitationAuCurseur(texte, col, debut) {
     if (!String(texte || '').trim()) return undefined;
     let k = Math.max(0, Math.min(col, texte.length));
-    while (k > 0 && /[ \t  ]/.test(texte[k - 1])) k--;
+    while (k > 0 && /[ \t\u00a0 ]/.test(texte[k - 1])) k--;
     const depart = k > 0 && /[.?!…]/.test(texte[k - 1]) ? k - 1 : col;
     return (debut || 0) + finDePhraseAvantPonct(texte, depart);
   }
@@ -13880,12 +13852,12 @@ const avecNoteAtomes = (Base) => class extends Base {
     let c = null;
     try { c = cm.coordsAtPos(off); } catch (err) { c = null; }
     let el = this._curseurNarratif;
-    if (!c) { if (el) el.style.display = 'none'; return; }
+    if (!c) { if (el) el.classList.add('zfa-cache'); return; }
     if (!el || el.ownerDocument !== doc) {
       if (el) el.remove();
       el = this._curseurNarratif = doc.body.createDiv({ cls: 'zfa-drop-curseur' });
     }
-    el.style.display = '';
+    el.classList.remove('zfa-cache');
     el.style.left = (c.left - 1) + 'px';
     el.style.top = c.top + 'px';
     el.style.height = Math.max(12, c.bottom - c.top) + 'px';
@@ -13910,7 +13882,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       this.effacerSurlignagePhrase();
       if (this.zoneDrop) { this.zoneDrop.classList.remove('zfa-drop-cible'); this.zoneDrop = null; }
-      if (this._curseurNarratif) this._curseurNarratif.style.display = 'none';
+      if (this._curseurNarratif) this._curseurNarratif.classList.add('zfa-cache');
       if (this._celluleCible !== cel.td) {
         if (this._celluleCible) this._celluleCible.classList.remove('zfa-drop-cible-cellule');
         cel.td.classList.add('zfa-drop-cible-cellule');
@@ -13948,7 +13920,7 @@ const avecNoteAtomes = (Base) => class extends Base {
         this.montrerCurseurNarratif(doc, cm, pos);
         return;
       }
-      if (this._curseurNarratif) this._curseurNarratif.style.display = 'none';
+      if (this._curseurNarratif) this._curseurNarratif.classList.add('zfa-cache');
     }
     // Sur le texte -> mode phrase ; dans la marge gauche du paragraphe -> mode paragraphe.
     if (this.modeDrop(e, doc) === 'phrase' && this.effetPhrase) {
@@ -14327,7 +14299,7 @@ const avecNoteAtomes = (Base) => class extends Base {
     this.effacerSurlignagePhrase();
     if (this.zoneDrop) { this.zoneDrop.classList.remove('zfa-drop-cible'); this.zoneDrop = null; }
     if (c.cel) {
-      if (this._curseurNarratif) this._curseurNarratif.style.display = 'none';
+      if (this._curseurNarratif) this._curseurNarratif.classList.add('zfa-cache');
       if (this._celluleCible !== c.cel.td) {
         if (this._celluleCible) this._celluleCible.classList.remove('zfa-drop-cible-cellule');
         c.cel.td.classList.add('zfa-drop-cible-cellule');
@@ -14422,7 +14394,7 @@ const avecNoteAtomes = (Base) => class extends Base {
         .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
     }
     const reAnno = /zotero:\/\/open-pdf\/(?:library|groups\/\d+)\/items\/[A-Z0-9]{8}\?[^)\s"'<>]*?\bannotation=([A-Z0-9]{8})/g;
-    const reCitation = /\[([^\[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g;
+    const reCitation = /\[([^[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g;
     const annotations = [];
     const vues = new Set();
     let key = '';
@@ -14469,7 +14441,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       }
     }
     if (!annotations.length && !sansCle.length) {
-      for (const m of s.matchAll(/\[([^\[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g)) {
+      for (const m of s.matchAll(/\[([^[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g)) {
         const p = m[1].match(/\bpp?\.\s*([^\s,;)]+)\s*$/);
         key = key || m[2];
         sansCle.push({ key: m[2], page: p ? p[1] : '' });
@@ -14622,8 +14594,6 @@ const avecNoteAtomes = (Base) => class extends Base {
   creerPanier() {
     const el = document.createElement('div');
     el.className = 'zfa-panier';
-    el.style.top = '80px';
-    el.style.right = '30px';
 
     const header = el.createDiv({ cls: 'zfa-panier-header' });
     this.panierTitre = header.createSpan({ cls: 'zfa-panier-titre', text: tr("Panier de notes") });
@@ -14681,7 +14651,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       if (!actif) return;
       el.style.left = (ox + e.clientX - sx) + 'px';
       el.style.top = (oy + e.clientY - sy) + 'px';
-      el.style.right = 'auto';
+      el.classList.add('est-deplace');
     };
     const surRelache = () => {
       actif = false;
@@ -14694,7 +14664,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       ox = rect.left; oy = rect.top; sx = e.clientX; sy = e.clientY;
       el.style.left = rect.left + 'px';
       el.style.top = rect.top + 'px';
-      el.style.right = 'auto';
+      el.classList.add('est-deplace');
       actif = true;
       document.addEventListener('mousemove', surMouvement);
       document.addEventListener('mouseup', surRelache);
@@ -16597,7 +16567,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Modèle Word introuvable : ') + modele); return; }
     try {
       const [constats, alertes] = FinitionWord.controlerModele(modele);
-      console.log('[Ariane] modèle :\n' + constats.concat(alertes.map((a) => 'ATTENTION : ' + a)).join('\n'));
+      console.debug('[Ariane] modèle :\n' + constats.concat(alertes.map((a) => 'ATTENTION : ' + a)).join('\n'));
       new obsidian.Notice(alertes.length
         ? tr('Modèle Word : ') + alertes.length + tr(' anomalie(s) :') + '\n' + alertes.join('\n')
         : tr('Modèle Word : aucune anomalie.') + '\n' + constats.join('\n'), alertes.length ? 0 : 12000);
@@ -16936,7 +16906,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     // fois tout réussi : un échec le laisse tel que pandoc l'a produit.
     try {
       const { resume, alertes } = FinitionWord.finir(chemin, ordres);
-      console.log('[Ariane] finition :', resume);
+      console.debug('[Ariane] finition :', resume);
       // Rien ne doit se dérégler en silence : ce que la finition signale est
       // remonté à l'utilisateur, l'export ayant tout de même abouti.
       if (alertes.length && !o.silencieux) {
@@ -20606,7 +20576,7 @@ const avecFriseStatiques = (Base) => class extends Base {
     const out = {};
     for (const ligne of s.slice(d + ZFA_CRENEAUX_DEBUT.length, f).split('\n')) {
       // Découpe en ignorant les barres échappées (\|) d'un commentaire.
-      const cel = ligne.split(/(?<!\\)\|/);
+      const cel = ligne.replace(/\\\|/g, '\u0001').split('|').map((x) => x.split('\u0001').join('\\|'));
       // 5 colonnes rendues → 7 cellules éclatées (bords vides compris).
       if (cel.length < 7) continue;
       const dm = (cel[2] || '').trim()
@@ -25200,15 +25170,16 @@ const avecTaches = (Base) => class extends Base {
     const presents = new Set();
     let aFamille = false;
     let aTechnique = false;
+    const ranger = (el, rangEl) => { el.style.order = String(rangEl); };
     const pre = this.settings.prefixeTaches || '';
     for (const row of cont.querySelectorAll('.metadata-property')) {
       const cpt = row.dataset.zfaConcept || '';
       const cleBrute = String(row.dataset.propertyKey || '').toLowerCase();
       row.classList.toggle('zfa-note-tache-cle', cpt === 'famille');
-      if (cpt === 'famille') { row.style.order = '0'; continue; }
+      if (cpt === 'famille') { ranger(row, 0); continue; }
       const technique = Ariane.proprieteTechnique(cpt, Ariane.cleFamilleNue(cleBrute, pre));
       row.classList.toggle('zfa-prop-technique', technique);
-      if (technique) { row.style.order = '901'; aTechnique = true; continue; }
+      if (technique) { ranger(row, 901); aTechnique = true; continue; }
       if (rang.has(cpt)) {
         row.style.order = String(rang.get(cpt));
         // L'heure est l'heure de l'échéance : on la rattache visuellement
@@ -25220,8 +25191,8 @@ const avecTaches = (Base) => class extends Base {
       }
       const estFamille = ['source', 'livrable', 'fichier'].includes(cpt)
         || (clesFamille && clesFamille.has(cleBrute));
-      if (estFamille) { row.style.order = '700'; row.dataset.zfaGroupe = 'famille'; if (!row.classList.contains('zfa-champ-famille-masque')) aFamille = true; continue; }
-      row.style.order = '950';
+      if (estFamille) { ranger(row, 700); row.dataset.zfaGroupe = 'famille'; if (!row.classList.contains('zfa-champ-famille-masque')) aFamille = true; continue; }
+      ranger(row, 950);
     }
     const attendus = [...groupes.filter((g) => presents.has(g.id)).map((g) => g.id), 'details'];
     if (aFamille) attendus.push('famille');
@@ -25239,7 +25210,7 @@ const avecTaches = (Base) => class extends Base {
     if (aFamille && !vus.has('famille')) {
       const h = cont.createDiv({ cls: 'zfa-note-tache-groupe', text: tr(NOM_FAMILLE) });
       h.dataset.zfaGroupe = 'famille';
-      h.style.order = '699';
+      ranger(h, 699);
     }
     // Les propriétés techniques, repliées derrière un seul titre.
     cont.classList.toggle('zfa-details-ouverts', !!this._detailsTacheOuverts);
@@ -25248,7 +25219,7 @@ const avecTaches = (Base) => class extends Base {
     if (!d) {
       d = cont.createDiv({ cls: 'zfa-note-tache-groupe zfa-note-tache-details', text: tr('Détails techniques') });
       d.dataset.zfaGroupe = 'details';
-      d.style.order = '900';
+      ranger(d, 900);
       d.addEventListener('click', () => {
         this._detailsTacheOuverts = !this._detailsTacheOuverts;
         this.habillerNotesTache();
@@ -25256,18 +25227,21 @@ const avecTaches = (Base) => class extends Base {
     }
   }
 
-  // Feuille de style personnelle (réglage). Injectée / mise à jour dans <head>.
-  appliquerCssPersonnalise() {
-    let el = document.getElementById('zfa-css-perso');
-    const css = this.settings.cssPersonnalise || '';
-    if (!css.trim()) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('style');
-      el.id = 'zfa-css-perso';
-      document.head.appendChild(el);
-      this.register(() => el && el.remove());
-    }
-    el.textContent = css;
+  // L'ancien réglage « CSS personnalisé », injecté par Ariane : son contenu
+  // devient un extrait CSS d'Obsidian (Réglages, Apparence), une fois.
+  async migrerCssPersonnalise() {
+    const css = String(this.settings.cssPersonnalise || '');
+    if (!css.trim() || surMobile()) return;
+    try {
+      const a = this.app.vault.adapter;
+      const dossier = obsidian.normalizePath(this.app.vault.configDir + '/snippets');
+      if (!(await a.exists(dossier))) await a.mkdir(dossier);
+      const chemin = dossier + '/ariane-css-personnalise.css';
+      if (!(await a.exists(chemin))) await a.write(chemin, css);
+      this.settings.cssPersonnalise = '';
+      await this.saveSettings();
+      new obsidian.Notice(tr('Votre CSS personnalisé est devenu l’extrait « ariane-css-personnalise » : activez-le dans les réglages d’Obsidian, Apparence.'), 0);
+    } catch (e) { console.warn('[Ariane] CSS personnalisé :', e); }
   }
 
   // Les notes que Monsieur peut désigner comme livrable. On écarte ce qui est
@@ -26980,7 +26954,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
   }
 
   async _pousserAgendaImpl(silencieux) {
-    if (!silencieux) console.info('[Ariane] Apple Agenda — push manuel demandé.');
+    if (!silencieux) console.debug('[Ariane] Apple Agenda — push manuel demandé.');
     if (!obsidian.Platform.isMacOS) {
       if (!silencieux) new obsidian.Notice(tr('Apple Agenda : disponible sur macOS uniquement.'));
       return 0;
@@ -27104,7 +27078,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
       n += 1;
     }
     this._rafraichirFond();
-    console.info('[Ariane] Apple Agenda — push ' + (silencieux ? 'auto' : 'manuel')
+    console.debug('[Ariane] Apple Agenda — push ' + (silencieux ? 'auto' : 'manuel')
       + ' : ' + liens + ' lien(s), ' + erreurs.length + ' échec(s).');
     if (!silencieux) {
       new obsidian.Notice(liens + tr(' événement(s) liés dans Apple Agenda')
@@ -27148,7 +27122,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
       tr('Tâches éligibles au push : ') + elig,
       tr('Intégration activée : ') + (this.settings.agendaActif ? tr('oui') : tr('non')),
     ];
-    console.info('[Ariane] diagnostic Apple Agenda\n' + lignes.join('\n'));
+    console.debug('[Ariane] diagnostic Apple Agenda\n' + lignes.join('\n'));
     new obsidian.Notice(lignes.join('\n'), 15000);
   }
 
@@ -27182,7 +27156,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
       return 0;
     }
     const n = sortie.split('\n').filter((l) => l.startsWith('SUPPRIME')).length;
-    if (n) { console.info('[Ariane] Apple Agenda — doublons supprimés :\n' + sortie); this._rafraichirFond(); }
+    if (n) { console.debug('[Ariane] Apple Agenda — doublons supprimés :\n' + sortie); this._rafraichirFond(); }
     if (!silencieux) new obsidian.Notice(n + tr(' doublon(s) supprimé(s) d\'Apple Agenda.'), 6000);
     return n;
   }
@@ -28734,7 +28708,7 @@ const avecPublicationSite = (Base) => class extends Base {
     fs.mkdirSync(cible, { recursive: true });
     const nomsSource = new Set();
     for (const entree of fs.readdirSync(source, { withFileTypes: true })) {
-      if (entree.name === '.obsidian' || entree.name === '.DS_Store') continue;
+      if (entree.name === this.app.vault.configDir || entree.name === '.DS_Store') continue;
       nomsSource.add(entree.name);
       const src = path.join(source, entree.name);
       const dst = path.join(cible, entree.name);
@@ -30021,7 +29995,7 @@ const avecActivite = (Base) => class extends Base {
     return dossier + '/icones-apps';
   }
 
-  static nomFichierIcone(nom) { return String(nom || '').replace(/[\/:\\]/g, '_') + '.png'; }
+  static nomFichierIcone(nom) { return String(nom || '').replace(/[/:\\]/g, '_') + '.png'; }
 
   iconeApplication(nom0, apres) {
     // Une application de l'iPhone prend l'icône de sa sœur du Mac, si elle
@@ -35638,7 +35612,7 @@ class Ariane extends composer(obsidian.Plugin,
     this.appliquerStyleAparte();
     this.installerVerrouLecture();
     this.installerAffichageTaches();
-    this.appliquerCssPersonnalise();
+    this.migrerCssPersonnalise();
     this.ecrituresRecentes = new Map();
     this.antirebonds = new Map();
     this.rattachementsIgnores = new Set();
@@ -37805,7 +37779,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     const tranches = (meth) => {
       if (!rendus.has(meth)) {
         const tmp = this.containerEl.createDiv();
-        tmp.style.display = 'none';
+        tmp.classList.add('zfa-cache');
         try { this[meth](tmp, s, maj); } catch (e) { console.warn('[Ariane] réglages, ' + meth + ' :', e); }
         rendus.set(meth, this._decouper(tmp));
         tmp.remove();
@@ -37876,7 +37850,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
 
     const mieux = [['ongletGeneral', 'Langue'], ['ongletGeneral', 'Affichage des notes']];
     const tmp = c.createDiv();
-    tmp.style.display = 'none';
+    tmp.classList.add('zfa-cache');
     this.ongletGeneral(tmp, s, maj);
     for (const ch of this._decouper(tmp)) if (mieux.some(([, titre]) => ch.titre === tr(titre))) for (const el of ch.els) c.appendChild(el);
     tmp.remove();
@@ -38008,11 +37982,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       sousBarre.empty();
       corps.empty();
       if (chunks.length <= 1) {
-        sousBarre.style.display = 'none';
+        sousBarre.classList.add('zfa-cache');
         for (const ch of chunks) for (const el of ch.els) corps.appendChild(el);
         return;
       }
-      sousBarre.style.display = '';
+      sousBarre.classList.remove('zfa-cache');
       let sel = this._sousOngletActif[prim] || 0;
       if (sel >= chunks.length) sel = 0;
       chunks.forEach((ch, k) => {
@@ -38026,10 +38000,10 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
 
     const rendre = (i) => {
       this._ongletActif = i;
-      barre.style.display = '';
+      barre.classList.remove('zfa-cache');
       Array.from(barre.children).forEach((b, k) => b.toggleClass('is-active', k === i));
       const tmp = containerEl.createDiv();
-      tmp.style.display = 'none';
+      tmp.classList.add('zfa-cache');
       onglets[i][2](tmp);
       const chunks = decouper(tmp);
       rendreSous(chunks, i);
@@ -38040,13 +38014,13 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
     // dont le nom ou la description contient le texte cherché restent, sous
     // le nom de leur onglet et de leur section.
     const chercher = (q) => {
-      barre.style.display = 'none';
-      sousBarre.style.display = 'none';
+      barre.classList.add('zfa-cache');
+      sousBarre.classList.add('zfa-cache');
       corps.empty();
       let n = 0;
       onglets.forEach(([nom], i) => {
         const tmp = containerEl.createDiv();
-        tmp.style.display = 'none';
+        tmp.classList.add('zfa-cache');
         try { onglets[i][2](tmp); } catch (e) { tmp.remove(); return; }
         let section = '';
         let posee = '';
@@ -38318,7 +38292,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         t.setPlaceholder(choix.f === 'claude' ? tr('par défaut') : (four ? four.modele : ''))
           .setValue(choix.m || '')
           .onChange(async (v) => { await ecrire(choix.f, v.trim()); });
-        t.inputEl.style.width = '11em';
+        t.inputEl.classList.add('zfa-champ-modele');
         t.inputEl.setAttr('aria-label', tr('Modèle'));
       });
     }
@@ -38344,12 +38318,11 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
   _reserveMac(parent) {
     if (obsidian.Platform && obsidian.Platform.isMacOS) return false;
     const p = this._aide(parent, tr('Réservé au Mac : ces réglages restent sans effet sur ce système.'));
-    p.style.color = 'var(--text-warning)';
+    p.classList.add('zfa-aide-alerte');
     return true;
   }
   _aide(parent, txt) {
-    const p = parent.createEl('div', { text: txt, cls: 'setting-item-description' });
-    p.style.margin = '2px 0 10px';
+    const p = parent.createEl('div', { text: txt, cls: 'setting-item-description zfa-aide' });
     return p;
   }
   // Un intertitre à l'intérieur d'un sous-onglet (pas un nouveau sous-onglet).
@@ -38598,8 +38571,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.modeleNote).onChange(async (v) => { s.modeleNote = v; await maj(); });
         t.inputEl.rows = 6;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'monospace';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
     new obsidian.Setting(c)
       .setName(tr('Inclure le texte surligné (citation)'))
@@ -39734,22 +39707,6 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .setDesc(tr('Dans une note de tâche : propriétés en grille ordonnée avec icônes. Le texte de la note garde son apparence native.'))
       .addToggle((t) => t.setValue(s.styleNoteTache === true)
         .onChange(async (v) => { s.styleNoteTache = v; await maj(); this.plugin.habillerNotesTache(); }));
-    new obsidian.Setting(c)
-      .setName(tr('CSS personnalisé'))
-      .setDesc(tr("Injecté globalement dans Obsidian. Vise entre autres « .zfa-note-tache » (note de tâche), « .zfa-cnv-* » (canevas), « .zfa-gantt-* » (frise). Laisser vide pour ne rien injecter."))
-      .setClass('zfa-css-perso-reglage')
-      .addTextArea((t) => {
-        t.setPlaceholder('.zfa-note-tache .metadata-container { ... }')
-          .setValue(s.cssPersonnalise || '')
-          .onChange(async (v) => {
-            s.cssPersonnalise = v;
-            await maj();
-            this.plugin.appliquerCssPersonnalise();
-          });
-        t.inputEl.rows = 10;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'var(--font-monospace)';
-      });
     this._section(c, tr('Tableau de bord'));
     this._aide(c, tr("La note « Gestion de l’organisation » compte le temps libre qui reste dans la semaine : la plage de travail de chaque jour, moins vos créneaux et vos rendez-vous."));
     const heure = (v, defaut) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '').trim()) ? String(v).trim() : defaut);
@@ -40244,7 +40201,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           .setValue(s.tempsDossiersExclus || '')
           .onChange(async (v) => { s.tempsDossiersExclus = v; await maj(); });
         t.inputEl.rows = 3;
-        t.inputEl.style.width = '100%';
+        t.inputEl.classList.add('zfa-champ-large');
       });
     new obsidian.Setting(c)
       .setName(tr("Barre d'état"))
@@ -40416,7 +40373,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .addTextArea((t) => {
           t.setPlaceholder(exemple).setValue(s[cle] || '').onChange(async (v) => { s[cle] = v; await maj(); this.plugin._rafraichirActiviteDiffere(); });
           t.inputEl.rows = 4;
-          t.inputEl.style.width = '100%';
+          t.inputEl.classList.add('zfa-champ-large');
         });
       liste('distractionsListe', tr('Distractions'), tr("Un site (domaine) ou une application par ligne ; un domaine vaut pour ses sous-domaines."), 'reddit.com\nyoutube.com\nWhatsApp');
       liste('distractionsExceptions', tr('Jamais des distractions'), tr("Ceux-ci ne distraient jamais, quoi qu'en disent les règles ou l'IA."), 'scholar.google.com\nTeams');
@@ -40441,8 +40398,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.chronoCaptures || '').onChange(async (v) => { s.chronoCaptures = v; await maj(); });
         t.inputEl.rows = 3;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'var(--font-monospace)';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
     new obsidian.Setting(c)
       .setName(tr('Dossiers des extraits'))
@@ -40450,7 +40407,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.chronoExtraits || '').onChange(async (v) => { s.chronoExtraits = v; await maj(); });
         t.inputEl.rows = 2;
-        t.inputEl.style.width = '100%';
+        t.inputEl.classList.add('zfa-champ-large');
       });
     new obsidian.Setting(c)
       .setName(tr('Dossiers ignorés par la chronologie'))
@@ -40458,7 +40415,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.chronoDossiersExclus || '').onChange(async (v) => { s.chronoDossiersExclus = v; await maj(); });
         t.inputEl.rows = 2;
-        t.inputEl.style.width = '100%';
+        t.inputEl.classList.add('zfa-champ-large');
       });
   }
 
@@ -40548,7 +40505,7 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
         .addTextArea((t) => {
           t.setValue(s.activiteIAContexte || '').onChange(async (v) => { s.activiteIAContexte = v; await maj(); });
           t.inputEl.rows = 3;
-          t.inputEl.style.width = '100%';
+          t.inputEl.classList.add('zfa-champ-large');
         });
       new obsidian.Setting(c)
         .setName(tr('Couleur de la catégorie IA'))
@@ -40741,8 +40698,8 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
       .addTextArea((t) => {
         t.setValue(s.modeleReference).onChange(async (v) => { s.modeleReference = v; await maj(); });
         t.inputEl.rows = 4;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'monospace';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
   }
 
@@ -40853,11 +40810,10 @@ class ArianeSettingTab extends obsidian.PluginSettingTab {
           }
         });
         t.inputEl.rows = 8;
-        t.inputEl.style.width = '100%';
-        t.inputEl.style.fontFamily = 'monospace';
+        t.inputEl.classList.add('zfa-champ-large');
+        t.inputEl.classList.add('zfa-champ-code');
       });
-    profilsErreur = c.createEl('div', { text: tr(''), cls: 'setting-item-description' });
-    profilsErreur.style.color = 'var(--text-error)';
+    profilsErreur = c.createEl('div', { text: tr(''), cls: 'setting-item-description zfa-aide-erreur' });
 
     this._section(c, 'Claudian');
     this._etatGreffon(c, 'realclaudian');
@@ -41172,11 +41128,7 @@ class ConfirmationRattachement extends obsidian.Modal {
     const { contentEl } = this;
     contentEl.createEl('h3', { text: tr('Ariane — rattachement') });
     contentEl.createEl('p', { text: this.texte });
-    const row = contentEl.createDiv();
-    row.style.display = 'flex';
-    row.style.gap = '8px';
-    row.style.justifyContent = 'flex-end';
-    row.style.marginTop = '14px';
+    const row = contentEl.createDiv({ cls: 'zfa-modale-boutons' });
     const non = row.createEl('button', { text: tr('Ignorer') });
     non.addEventListener('click', () => this.repondre(false));
     const oui = row.createEl('button', { text: tr('Confirmer') });
@@ -41215,16 +41167,10 @@ class ChoixSourceModal extends obsidian.Modal {
       const etiquette = c.basename +
         (c.creatorsFull && c.creatorsFull.length ? '  —  ' + c.creatorsFull.join(', ') : '') +
         (c.titre ? '  —  ' + c.titre : '');
-      const b = contentEl.createEl('button', { text: etiquette });
-      b.style.display = 'block';
-      b.style.width = '100%';
-      b.style.textAlign = 'left';
-      b.style.marginBottom = '6px';
+      const b = contentEl.createEl('button', { text: etiquette, cls: 'zfa-modale-choix' });
       b.addEventListener('click', () => this.choisir(c.basename));
     }
-    const row = contentEl.createDiv();
-    row.style.textAlign = 'right';
-    row.style.marginTop = '10px';
+    const row = contentEl.createDiv({ cls: 'zfa-modale-pied' });
     const annuler = row.createEl('button', { text: tr('Annuler') });
     annuler.addEventListener('click', () => this.choisir(null));
   }
@@ -42965,9 +42911,7 @@ class ModaleStructurerTaches extends obsidian.Modal {
         // Fantôme à la taille de la rangée : l'image par défaut serait la
         // seule poignée, trop discrète.
         const fantome = cible.cloneNode(true);
-        fantome.style.position = 'absolute';
-        fantome.style.top = '-1000px';
-        fantome.style.left = '0';
+        fantome.classList.add('zfa-fantome-glisse');
         fantome.style.width = cible.offsetWidth + 'px';
         document.body.appendChild(fantome);
         try { ev.dataTransfer.setDragImage(fantome, 16, 14); } catch (e) { /* rien */ }
@@ -44264,9 +44208,9 @@ class MoteurFrise extends MoteurVue {
     // place disponible garde son défilement interne — même valeur dans les
     // deux cas, donc.
     const dispoH = env.clientHeight || hauteur;
-    droite.style.alignSelf = 'flex-start';
+    droite.classList.add('zfa-gantt-en-tete');
     droite.style.height = dispoH + 'px';
-    gauche.style.alignSelf = 'flex-start';
+    gauche.classList.add('zfa-gantt-en-tete');
     gauche.style.height = dispoH + 'px';
 
     const table = gauche.querySelector('.zfa-gantt-table');
@@ -45266,7 +45210,7 @@ class MoteurFrise extends MoteurVue {
       arbre: i === 0,
     }));
     this._colsRendu = cols;                 // repris tel quel par l'export XLSX
-    if (!cols.length) { gauche.style.width = '0px'; gauche.addClass('zfa-gantt-sans-colonnes'); return; }
+    if (!cols.length) { gauche.style.width = ''; gauche.addClass('zfa-gantt-sans-colonnes'); return; }
     let total = 0;
     for (const c of cols) { c.gauche = total; total += c.largeur; }
     gauche.style.width = total + 'px';
@@ -45282,7 +45226,7 @@ class MoteurFrise extends MoteurVue {
       td.style.height = hEntete + 'px';
       const entete = td.createDiv({ cls: 'bases-table-header' });
       entete.style.height = hEntete + 'px';
-      entete.style.alignItems = 'center';
+      entete.classList.add('zfa-gantt-entete-centre');
       const label = entete.createDiv({ cls: 'bases-table-header-label' });
       const ic = label.createSpan({ cls: 'bases-table-header-icon' });
       obsidian.setIcon(ic, c.icone);
@@ -45844,7 +45788,7 @@ class MoteurFrise extends MoteurVue {
           width: Math.max(2, w * Math.min(100, av) / 100), height: h,
           rx: geo.rayon, ry: geo.rayon, class: 'zfa-gantt-rempli' });
         rempli.style.fill = couleur;
-        rempli.style.opacity = '0.9';
+        rempli.classList.add('est-dense');
         groupe.appendChild(rempli);
       }
       // Tâche bloquée (dérivé) : voile hachuré par-dessus la barre.
@@ -46267,7 +46211,7 @@ class MoteurFrise extends MoteurVue {
         etiquette = svgEl('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4,
           class: 'zfa-gantt-fleche-libelle' });
         etiquette.textContent = a.libelle;
-        if (Math.abs(x2 - x1) <= 60) etiquette.style.display = 'none';
+        if (Math.abs(x2 - x1) <= 60) etiquette.classList.add('zfa-cache');
         g.appendChild(etiquette);
       }
       this._fleches.push({ de: a.de, vers: a.vers, chemin, cible, groupe: grFleche,
@@ -51772,7 +51716,7 @@ class MoteurCalendrier extends MoteurVue {
     ruban.appendChild(grilles[-1]);
     ruban.appendChild(grilles[0]);
     ruban.appendChild(grilles[1]);
-    ruban.style.transform = 'translateX(calc(-100% / 3))';
+    ruban.classList.add('est-centre');
     this._brancherCarrousel(cadre, ruban);
   }
 
@@ -51980,7 +51924,8 @@ class MoteurCalendrier extends MoteurVue {
   _brancherCarrousel(cadre, ruban) {
     const largeur = () => cadre.clientWidth || 1;
     const appliquer = () => {
-      ruban.style.transition = 'none';
+      ruban.classList.remove('est-calage');
+      ruban.classList.add('est-tire');
       ruban.style.transform = 'translateX(calc(-100% / 3 + ' + this._decalGeste + 'px))';
     };
     const finDeGeste = () => {
@@ -52028,7 +51973,8 @@ class MoteurCalendrier extends MoteurVue {
     if (!ruban || this._enCalage) return;
     this._enCalage = true;
     const cible = sens === 1 ? 'calc(-200% / 3)' : (sens === -1 ? '0%' : 'calc(-100% / 3)');
-    ruban.style.transition = 'transform 180ms ease-out';
+    ruban.classList.remove('est-tire');
+    ruban.classList.add('est-calage');
     ruban.style.transform = 'translateX(' + cible + ')';
     let fait = false;
     const apres = (e) => {
@@ -52672,8 +52618,8 @@ class MoteurCalendrier extends MoteurVue {
     if (!g || !g.isConnected || g.parentElement !== inner) {
       if (g) g.remove();
       g = inner.createDiv({ cls: 'zfa-cal-bloc-guide zfa-cal-depot-guide' });
-      g.style.transition = 'none';
-      this._win().requestAnimationFrame(() => { if (g.isConnected) g.style.transition = ''; });
+      g.classList.add('zfa-sans-transition');
+      this._win().requestAnimationFrame(() => { if (g.isConnected) g.classList.remove('zfa-sans-transition'); });
       this._apercuDepotEl = g;
     }
     const mn = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
@@ -52884,8 +52830,8 @@ class MoteurCalendrier extends MoteurVue {
       if (!inner) return;
       if (!guide) {
         guide = inner.createDiv({ cls: 'zfa-cal-bloc-guide' });
-        guide.style.transition = 'none';
-        window.requestAnimationFrame(() => { if (guide) guide.style.transition = ''; });
+        guide.classList.add('zfa-sans-transition');
+        window.requestAnimationFrame(() => { if (guide) guide.classList.remove('zfa-sans-transition'); });
       }
       guide.style.left = (idxJour * colW) + 'px';
       guide.style.width = colW + 'px';
@@ -52992,8 +52938,7 @@ class MoteurCalendrier extends MoteurVue {
       nettoyerGuide();
       if (versBandeau && versBandeau.dataset.jour) {
         bloc.classList.remove('zfa-cal-bloc-flotte');
-        bloc.style.transition = 'opacity 120ms ease';
-        bloc.style.opacity = '0';
+        bloc.classList.add('est-efface');
         await this._creneauVersJour(ref, brut, versBandeau.dataset.jour);
         return;
       }
@@ -53043,10 +52988,8 @@ class MoteurCalendrier extends MoteurVue {
       // doucement jusqu'à l'emplacement visé (mêmes coordonnées que le redraw
       // qui suivra) et l'ombre / l'opacité de « flottement » se résorbent en
       // même temps, pour que l'échange soit invisible — pas de saut / clignotement.
-      bloc.style.transition = 'transform 120ms ease, box-shadow 150ms ease, opacity 150ms ease';
+      bloc.classList.add('est-depose');
       bloc.classList.remove('zfa-cal-bloc-flotte');
-      bloc.style.zIndex = '25';
-      bloc.style.pointerEvents = 'none';
       bloc.style.transform = 'translate(' + (dJours * colW) + 'px,' + (top - topDep) + 'px)';
       const jourCible = dJours ? strip[idxDep + dJours] : jourCol;
       const cr = Ariane.creneauDepuisDrop({ yRel: top, hauteurHeure: PXH,
@@ -53090,8 +53033,7 @@ class MoteurCalendrier extends MoteurVue {
     fantome.classList.remove('zfa-cal-bloc-flotte');
     fantome.classList.add('zfa-cal-fantome');
     fantome.removeAttribute('tabindex');
-    fantome.style.left = '0px';
-    fantome.style.top = '0px';
+    fantome.classList.add('est-a-l-origine');
     fantome.style.width = larg + 'px';
     fantome.style.height = haut + 'px';
     doc.body.appendChild(fantome);
@@ -53135,8 +53077,8 @@ class MoteurCalendrier extends MoteurVue {
       cible = { jour: strip[p.idx], top: p.top };
       if (!guide) {
         guide = inner.createDiv({ cls: 'zfa-cal-bloc-guide' });
-        guide.style.transition = 'none';
-        win.requestAnimationFrame(() => { if (guide) guide.style.transition = ''; });
+        guide.classList.add('zfa-sans-transition');
+        win.requestAnimationFrame(() => { if (guide) guide.classList.remove('zfa-sans-transition'); });
       }
       guide.style.left = (p.idx * colW) + 'px';
       guide.style.width = colW + 'px';
@@ -54836,11 +54778,14 @@ function correcteurMasquer(ligne) {
   t = t.replace(/\]\([^)\n]*\)/g, correcteurBlanc);
   t = t.replace(/(?:https?:\/\/|www\.)[^\s)>\]]+/g, correcteurBlanc);
   t = t.replace(/<\/?[A-Za-z][^>\n]*>/g, correcteurBlanc);
-  t = t.replace(/(^|[\s(])(#[\p{L}\p{N}_\/-]+)/gu, (m, a, b) => a + correcteurBlanc(b));
+  t = t.replace(/(^|[\s(])(#[\p{L}\p{N}_/-]+)/gu, (m, a, b) => a + correcteurBlanc(b));
   t = t.replace(/\s\^[\w-]+\s*$/, correcteurBlanc);
   t = t.replace(/\|/g, correcteurBlanc);
   t = t.replace(/\*+|~~|==/g, correcteurBlanc);
-  t = t.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, correcteurBlanc);
+  // Les soulignés de mise en forme ; celui, seul, qui lie deux mots
+  // (« mot_clé ») reste.
+  t = t.replace(/_+/g, (m, i, s) => (m.length === 1 && /[\p{L}\p{N}]/u.test(s[i - 1] || '')
+    && /[\p{L}\p{N}]/u.test(s[i + 1] || '') ? m : correcteurBlanc(m)));
   return t;
 }
 
@@ -56414,7 +56359,7 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
     this.filtres = c.createDiv({ cls: 'zfa-sugg-filtres' });
     this.construireFiltres();
     this.info = c.createDiv({ cls: 'zfa-sugg-info' });
-    this.ancre = c.createDiv({ cls: 'zfa-sugg-ancre' }); this.ancre.style.display = 'none';
+    this.ancre = c.createDiv({ cls: 'zfa-sugg-ancre zfa-cache' });
     this.barre = null;
     this.barreJauge = null;
     this.liste = c.createDiv({ cls: 'zfa-sugg-liste' });
@@ -56457,8 +56402,8 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
     this.filtres.empty();
     const s = this.plugin.settings;
     const dossiers = this.plugin.dossiersSuggeres();
-    if (dossiers.length < 2) { this.filtres.style.display = 'none'; return; }
-    this.filtres.style.display = '';
+    if (dossiers.length < 2) { this.filtres.classList.add('zfa-cache'); return; }
+    this.filtres.classList.remove('zfa-cache');
 
     for (const dossier of dossiers) {
       const masque = (s.suggDossiersMasques || []).includes(dossier);
@@ -56483,8 +56428,8 @@ class VueSuggestionsZotflow extends obsidian.ItemView {
   montrerAncrage(texte) {
     if (!this.ancre) return;
     this.ancre.empty();
-    if (!texte) { this.ancre.style.display = 'none'; return; }
-    this.ancre.style.display = '';
+    if (!texte) { this.ancre.classList.add('zfa-cache'); return; }
+    this.ancre.classList.remove('zfa-cache');
     const snip = String(texte).replace(/\s+/g, ' ').trim();
     this.ancre.createSpan({ cls: 'zfa-sugg-ancre-txt', text: '📌 ' + snip.slice(0, 120) + (snip.length > 120 ? '…' : '') });
     const x = this.ancre.createSpan({ cls: 'zfa-sugg-ancre-x', text: tr('✕') });
@@ -58025,9 +57970,7 @@ class RapportCarteModal extends obsidian.Modal {
       'bloc-sans-type': tr('Blocs sans type'),
       'type-inconnu': tr('Types inconnus'),
     };
-    const liste = c.createDiv();
-    liste.style.maxHeight = '50vh';
-    liste.style.overflow = 'auto';
+    const liste = c.createDiv({ cls: 'zfa-modale-defile' });
     for (const [cle, titre] of Object.entries(groupes)) {
       const items = a.problemes.filter((p) => p.type === cle);
       if (!items.length) continue;
@@ -58077,9 +58020,7 @@ class VoisinageModal extends obsidian.Modal {
         li.createSpan({ cls: 'zfa-dedup-info', text: '   [' + l.carte + ']' });
       }
     };
-    const zone = c.createDiv();
-    zone.style.maxHeight = '55vh';
-    zone.style.overflow = 'auto';
+    const zone = c.createDiv({ cls: 'zfa-modale-defile' });
     bloc(tr('Relations sortantes'), this.sortants, 'sortant');
     bloc(tr('Relations entrantes'), this.entrants, 'entrant');
   }
@@ -58092,9 +58033,7 @@ class StylesModeleModal extends obsidian.Modal {
     const { contentEl } = this;
     contentEl.createEl('h3', { text: 'Styles du modèle Word (' + this.noms.length + ')' });
     contentEl.createEl('p', { text: tr('Copiez le nom exact du style voulu dans les champs de mapping des réglages.'), cls: 'zfa-dedup-info' });
-    const liste = contentEl.createDiv();
-    liste.style.maxHeight = '52vh';
-    liste.style.overflow = 'auto';
+    const liste = contentEl.createDiv({ cls: 'zfa-modale-defile' });
     for (const n of this.noms) {
       const row = liste.createDiv({ cls: 'zfa-style-row' });
       row.createSpan({ text: n });
@@ -59301,7 +59240,7 @@ function barreNumeroterLignes(texte, gabarit, depart) {
 // d'espaces, ou tous les espaces sans exception.
 function barreEspaces(texte, mode) {
   const t = String(texte === undefined || texte === null ? '' : texte);
-  if (mode === 'tout') return t.split('\n').map((l) => l.replace(/[ \t  ]/g, '')).join('\n');
+  if (mode === 'tout') return t.split('\n').map((l) => l.replace(/[ \t\u00a0 ]/g, '')).join('\n');
   if (mode === 'compresser') {
     return t.split('\n').map((l) => {
       const indent = (/^[ \t]*/.exec(l) || [''])[0];
@@ -59402,9 +59341,9 @@ function barreTypographieFr(texte) {
     s = s.replace(/(\p{L})'(\p{L})/gu, '$1’$2');
     // Ponctuation double : insécable devant. Fine devant ; ! ? et », normale
     // devant : , qui est la règle de l'Imprimerie nationale.
-    s = s.replace(/[   ]*([;!?»])/g, ' $1');
-    s = s.replace(/[   ]*:/g, ' :');
-    s = s.replace(/«[   ]*/g, '« ');
+    s = s.replace(/[ \u00a0 ]*([;!?»])/g, ' $1');
+    s = s.replace(/[ \u00a0 ]*:/g, ' :');
+    s = s.replace(/«[ \u00a0 ]*/g, '« ');
     return s;
   }).join('');
 }
@@ -59415,7 +59354,7 @@ function barreTypographieNeutre(texte) {
   return barreTranchesTypo(texte).map((tr_) => {
     if (tr_.garde) return tr_.texte;
     return tr_.texte
-      .replace(/[  ]/g, ' ')
+      .replace(/[\u00a0 ]/g, ' ')
       .replace(/[’‘]/g, "'")
       .replace(/«\s*/g, '"').replace(/\s*»/g, '"')
       .replace(/[“”]/g, '"')
@@ -59568,7 +59507,7 @@ const BARRE_FERMETURES = { '<u>': '</u>', '<sup>': '</sup>', '<sub>': '</sub>' }
 function barreMarquesAutour(ligne, debut, fin) {
   const l = String(ligne === undefined || ligne === null ? '' : ligne);
   let a = Math.max(0, Math.min(l.length, Number(debut) || 0));
-  let b = Math.max(a, Math.min(l.length, Number(fin) === undefined ? a : Number(fin)));
+  let b = Math.max(a, Math.min(l.length, Number(fin)));
   const avant = [];
   const apres = [];
   let encore = true;

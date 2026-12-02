@@ -26,7 +26,7 @@ const avecPublicationSite = (Base) => class extends Base {
     fs.mkdirSync(cible, { recursive: true });
     const nomsSource = new Set();
     for (const entree of fs.readdirSync(source, { withFileTypes: true })) {
-      if (entree.name === '.obsidian' || entree.name === '.DS_Store') continue;
+      if (entree.name === this.app.vault.configDir || entree.name === '.DS_Store') continue;
       nomsSource.add(entree.name);
       const src = path.join(source, entree.name);
       const dst = path.join(cible, entree.name);

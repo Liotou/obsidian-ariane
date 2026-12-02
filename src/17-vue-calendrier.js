@@ -1133,7 +1133,7 @@ class MoteurCalendrier extends MoteurVue {
     ruban.appendChild(grilles[-1]);
     ruban.appendChild(grilles[0]);
     ruban.appendChild(grilles[1]);
-    ruban.style.transform = 'translateX(calc(-100% / 3))';
+    ruban.classList.add('est-centre');
     this._brancherCarrousel(cadre, ruban);
   }
 
@@ -1341,7 +1341,8 @@ class MoteurCalendrier extends MoteurVue {
   _brancherCarrousel(cadre, ruban) {
     const largeur = () => cadre.clientWidth || 1;
     const appliquer = () => {
-      ruban.style.transition = 'none';
+      ruban.classList.remove('est-calage');
+      ruban.classList.add('est-tire');
       ruban.style.transform = 'translateX(calc(-100% / 3 + ' + this._decalGeste + 'px))';
     };
     const finDeGeste = () => {
@@ -1389,7 +1390,8 @@ class MoteurCalendrier extends MoteurVue {
     if (!ruban || this._enCalage) return;
     this._enCalage = true;
     const cible = sens === 1 ? 'calc(-200% / 3)' : (sens === -1 ? '0%' : 'calc(-100% / 3)');
-    ruban.style.transition = 'transform 180ms ease-out';
+    ruban.classList.remove('est-tire');
+    ruban.classList.add('est-calage');
     ruban.style.transform = 'translateX(' + cible + ')';
     let fait = false;
     const apres = (e) => {
@@ -2033,8 +2035,8 @@ class MoteurCalendrier extends MoteurVue {
     if (!g || !g.isConnected || g.parentElement !== inner) {
       if (g) g.remove();
       g = inner.createDiv({ cls: 'zfa-cal-bloc-guide zfa-cal-depot-guide' });
-      g.style.transition = 'none';
-      this._win().requestAnimationFrame(() => { if (g.isConnected) g.style.transition = ''; });
+      g.classList.add('zfa-sans-transition');
+      this._win().requestAnimationFrame(() => { if (g.isConnected) g.classList.remove('zfa-sans-transition'); });
       this._apercuDepotEl = g;
     }
     const mn = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
@@ -2245,8 +2247,8 @@ class MoteurCalendrier extends MoteurVue {
       if (!inner) return;
       if (!guide) {
         guide = inner.createDiv({ cls: 'zfa-cal-bloc-guide' });
-        guide.style.transition = 'none';
-        window.requestAnimationFrame(() => { if (guide) guide.style.transition = ''; });
+        guide.classList.add('zfa-sans-transition');
+        window.requestAnimationFrame(() => { if (guide) guide.classList.remove('zfa-sans-transition'); });
       }
       guide.style.left = (idxJour * colW) + 'px';
       guide.style.width = colW + 'px';
@@ -2353,8 +2355,7 @@ class MoteurCalendrier extends MoteurVue {
       nettoyerGuide();
       if (versBandeau && versBandeau.dataset.jour) {
         bloc.classList.remove('zfa-cal-bloc-flotte');
-        bloc.style.transition = 'opacity 120ms ease';
-        bloc.style.opacity = '0';
+        bloc.classList.add('est-efface');
         await this._creneauVersJour(ref, brut, versBandeau.dataset.jour);
         return;
       }
@@ -2404,10 +2405,8 @@ class MoteurCalendrier extends MoteurVue {
       // doucement jusqu'à l'emplacement visé (mêmes coordonnées que le redraw
       // qui suivra) et l'ombre / l'opacité de « flottement » se résorbent en
       // même temps, pour que l'échange soit invisible — pas de saut / clignotement.
-      bloc.style.transition = 'transform 120ms ease, box-shadow 150ms ease, opacity 150ms ease';
+      bloc.classList.add('est-depose');
       bloc.classList.remove('zfa-cal-bloc-flotte');
-      bloc.style.zIndex = '25';
-      bloc.style.pointerEvents = 'none';
       bloc.style.transform = 'translate(' + (dJours * colW) + 'px,' + (top - topDep) + 'px)';
       const jourCible = dJours ? strip[idxDep + dJours] : jourCol;
       const cr = Ariane.creneauDepuisDrop({ yRel: top, hauteurHeure: PXH,
@@ -2451,8 +2450,7 @@ class MoteurCalendrier extends MoteurVue {
     fantome.classList.remove('zfa-cal-bloc-flotte');
     fantome.classList.add('zfa-cal-fantome');
     fantome.removeAttribute('tabindex');
-    fantome.style.left = '0px';
-    fantome.style.top = '0px';
+    fantome.classList.add('est-a-l-origine');
     fantome.style.width = larg + 'px';
     fantome.style.height = haut + 'px';
     doc.body.appendChild(fantome);
@@ -2496,8 +2494,8 @@ class MoteurCalendrier extends MoteurVue {
       cible = { jour: strip[p.idx], top: p.top };
       if (!guide) {
         guide = inner.createDiv({ cls: 'zfa-cal-bloc-guide' });
-        guide.style.transition = 'none';
-        win.requestAnimationFrame(() => { if (guide) guide.style.transition = ''; });
+        guide.classList.add('zfa-sans-transition');
+        win.requestAnimationFrame(() => { if (guide) guide.classList.remove('zfa-sans-transition'); });
       }
       guide.style.left = (p.idx * colW) + 'px';
       guide.style.width = colW + 'px';

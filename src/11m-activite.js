@@ -1213,7 +1213,7 @@ const avecActivite = (Base) => class extends Base {
     return dossier + '/icones-apps';
   }
 
-  static nomFichierIcone(nom) { return String(nom || '').replace(/[\/:\\]/g, '_') + '.png'; }
+  static nomFichierIcone(nom) { return String(nom || '').replace(/[/:\\]/g, '_') + '.png'; }
 
   iconeApplication(nom0, apres) {
     // Une application de l'iPhone prend l'icône de sa sœur du Mac, si elle

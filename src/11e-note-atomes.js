@@ -385,7 +385,7 @@ const avecNoteAtomes = (Base) => class extends Base {
     let n = el.firstChild;
     while (n && n.nodeType === 1 && n.classList && n.classList.contains('heading-collapse-indicator')) n = n.nextSibling;
     if (!n || n.nodeType !== 3) return;
-    const m = n.nodeValue.match(/^(\d+(?:\.\d+)*\.)[ \t ]+/);
+    const m = n.nodeValue.match(/^(\d+(?:\.\d+)*\.)[ \t\u00a0]+/);
     if (!m) return;
     const reste = n.splitText(m[0].length);
     const s = (el.ownerDocument || document).createElement('span');
@@ -1111,8 +1111,9 @@ const avecNoteAtomes = (Base) => class extends Base {
       if (f.path.startsWith(this.dossierA + '/')) continue;
       const contenu = await this.app.vault.read(f);
       const nouveau = contenu.replace(re, (m, cible) => {
+        if (m[0] === '!') return m;   // une image
         const t = cible.trim();
-        if (m[0] !== '!' && cles.has(t)) {
+        if (cles.has(t)) {
           modifs++;
           return '[[' + t + ']]';
         }
@@ -1641,7 +1642,7 @@ const avecNoteAtomes = (Base) => class extends Base {
   static positionCitationAuCurseur(texte, col, debut) {
     if (!String(texte || '').trim()) return undefined;
     let k = Math.max(0, Math.min(col, texte.length));
-    while (k > 0 && /[ \t  ]/.test(texte[k - 1])) k--;
+    while (k > 0 && /[ \t\u00a0 ]/.test(texte[k - 1])) k--;
     const depart = k > 0 && /[.?!…]/.test(texte[k - 1]) ? k - 1 : col;
     return (debut || 0) + finDePhraseAvantPonct(texte, depart);
   }
@@ -1852,12 +1853,12 @@ const avecNoteAtomes = (Base) => class extends Base {
     let c = null;
     try { c = cm.coordsAtPos(off); } catch (err) { c = null; }
     let el = this._curseurNarratif;
-    if (!c) { if (el) el.style.display = 'none'; return; }
+    if (!c) { if (el) el.classList.add('zfa-cache'); return; }
     if (!el || el.ownerDocument !== doc) {
       if (el) el.remove();
       el = this._curseurNarratif = doc.body.createDiv({ cls: 'zfa-drop-curseur' });
     }
-    el.style.display = '';
+    el.classList.remove('zfa-cache');
     el.style.left = (c.left - 1) + 'px';
     el.style.top = c.top + 'px';
     el.style.height = Math.max(12, c.bottom - c.top) + 'px';
@@ -1882,7 +1883,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       this.effacerSurlignagePhrase();
       if (this.zoneDrop) { this.zoneDrop.classList.remove('zfa-drop-cible'); this.zoneDrop = null; }
-      if (this._curseurNarratif) this._curseurNarratif.style.display = 'none';
+      if (this._curseurNarratif) this._curseurNarratif.classList.add('zfa-cache');
       if (this._celluleCible !== cel.td) {
         if (this._celluleCible) this._celluleCible.classList.remove('zfa-drop-cible-cellule');
         cel.td.classList.add('zfa-drop-cible-cellule');
@@ -1920,7 +1921,7 @@ const avecNoteAtomes = (Base) => class extends Base {
         this.montrerCurseurNarratif(doc, cm, pos);
         return;
       }
-      if (this._curseurNarratif) this._curseurNarratif.style.display = 'none';
+      if (this._curseurNarratif) this._curseurNarratif.classList.add('zfa-cache');
     }
     // Sur le texte -> mode phrase ; dans la marge gauche du paragraphe -> mode paragraphe.
     if (this.modeDrop(e, doc) === 'phrase' && this.effetPhrase) {
@@ -2299,7 +2300,7 @@ const avecNoteAtomes = (Base) => class extends Base {
     this.effacerSurlignagePhrase();
     if (this.zoneDrop) { this.zoneDrop.classList.remove('zfa-drop-cible'); this.zoneDrop = null; }
     if (c.cel) {
-      if (this._curseurNarratif) this._curseurNarratif.style.display = 'none';
+      if (this._curseurNarratif) this._curseurNarratif.classList.add('zfa-cache');
       if (this._celluleCible !== c.cel.td) {
         if (this._celluleCible) this._celluleCible.classList.remove('zfa-drop-cible-cellule');
         c.cel.td.classList.add('zfa-drop-cible-cellule');
@@ -2394,7 +2395,7 @@ const avecNoteAtomes = (Base) => class extends Base {
         .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
     }
     const reAnno = /zotero:\/\/open-pdf\/(?:library|groups\/\d+)\/items\/[A-Z0-9]{8}\?[^)\s"'<>]*?\bannotation=([A-Z0-9]{8})/g;
-    const reCitation = /\[([^\[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g;
+    const reCitation = /\[([^[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g;
     const annotations = [];
     const vues = new Set();
     let key = '';
@@ -2441,7 +2442,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       }
     }
     if (!annotations.length && !sansCle.length) {
-      for (const m of s.matchAll(/\[([^\[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g)) {
+      for (const m of s.matchAll(/\[([^[\]]*)\]\(zotero:\/\/select\/(?:library|groups\/\d+)\/items\/([A-Z0-9]{8})\)/g)) {
         const p = m[1].match(/\bpp?\.\s*([^\s,;)]+)\s*$/);
         key = key || m[2];
         sansCle.push({ key: m[2], page: p ? p[1] : '' });
@@ -2594,8 +2595,6 @@ const avecNoteAtomes = (Base) => class extends Base {
   creerPanier() {
     const el = document.createElement('div');
     el.className = 'zfa-panier';
-    el.style.top = '80px';
-    el.style.right = '30px';
 
     const header = el.createDiv({ cls: 'zfa-panier-header' });
     this.panierTitre = header.createSpan({ cls: 'zfa-panier-titre', text: tr("Panier de notes") });
@@ -2653,7 +2652,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       if (!actif) return;
       el.style.left = (ox + e.clientX - sx) + 'px';
       el.style.top = (oy + e.clientY - sy) + 'px';
-      el.style.right = 'auto';
+      el.classList.add('est-deplace');
     };
     const surRelache = () => {
       actif = false;
@@ -2666,7 +2665,7 @@ const avecNoteAtomes = (Base) => class extends Base {
       ox = rect.left; oy = rect.top; sx = e.clientX; sy = e.clientY;
       el.style.left = rect.left + 'px';
       el.style.top = rect.top + 'px';
-      el.style.right = 'auto';
+      el.classList.add('est-deplace');
       actif = true;
       document.addEventListener('mousemove', surMouvement);
       document.addEventListener('mouseup', surRelache);

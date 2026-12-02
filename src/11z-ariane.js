@@ -36,7 +36,7 @@ class Ariane extends composer(obsidian.Plugin,
     this.appliquerStyleAparte();
     this.installerVerrouLecture();
     this.installerAffichageTaches();
-    this.appliquerCssPersonnalise();
+    this.migrerCssPersonnalise();
     this.ecrituresRecentes = new Map();
     this.antirebonds = new Map();
     this.rattachementsIgnores = new Set();

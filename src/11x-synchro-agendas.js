@@ -776,7 +776,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
   }
 
   async _pousserAgendaImpl(silencieux) {
-    if (!silencieux) console.info('[Ariane] Apple Agenda — push manuel demandé.');
+    if (!silencieux) console.debug('[Ariane] Apple Agenda — push manuel demandé.');
     if (!obsidian.Platform.isMacOS) {
       if (!silencieux) new obsidian.Notice(tr('Apple Agenda : disponible sur macOS uniquement.'));
       return 0;
@@ -900,7 +900,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
       n += 1;
     }
     this._rafraichirFond();
-    console.info('[Ariane] Apple Agenda — push ' + (silencieux ? 'auto' : 'manuel')
+    console.debug('[Ariane] Apple Agenda — push ' + (silencieux ? 'auto' : 'manuel')
       + ' : ' + liens + ' lien(s), ' + erreurs.length + ' échec(s).');
     if (!silencieux) {
       new obsidian.Notice(liens + tr(' événement(s) liés dans Apple Agenda')
@@ -944,7 +944,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
       tr('Tâches éligibles au push : ') + elig,
       tr('Intégration activée : ') + (this.settings.agendaActif ? tr('oui') : tr('non')),
     ];
-    console.info('[Ariane] diagnostic Apple Agenda\n' + lignes.join('\n'));
+    console.debug('[Ariane] diagnostic Apple Agenda\n' + lignes.join('\n'));
     new obsidian.Notice(lignes.join('\n'), 15000);
   }
 
@@ -978,7 +978,7 @@ const avecSynchroAgendas = (Base) => class extends Base {
       return 0;
     }
     const n = sortie.split('\n').filter((l) => l.startsWith('SUPPRIME')).length;
-    if (n) { console.info('[Ariane] Apple Agenda — doublons supprimés :\n' + sortie); this._rafraichirFond(); }
+    if (n) { console.debug('[Ariane] Apple Agenda — doublons supprimés :\n' + sortie); this._rafraichirFond(); }
     if (!silencieux) new obsidian.Notice(n + tr(' doublon(s) supprimé(s) d\'Apple Agenda.'), 6000);
     return n;
   }

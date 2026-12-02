@@ -1753,7 +1753,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     if (!modele || !fs.existsSync(modele)) { new obsidian.Notice(tr('Modèle Word introuvable : ') + modele); return; }
     try {
       const [constats, alertes] = FinitionWord.controlerModele(modele);
-      console.log('[Ariane] modèle :\n' + constats.concat(alertes.map((a) => 'ATTENTION : ' + a)).join('\n'));
+      console.debug('[Ariane] modèle :\n' + constats.concat(alertes.map((a) => 'ATTENTION : ' + a)).join('\n'));
       new obsidian.Notice(alertes.length
         ? tr('Modèle Word : ') + alertes.length + tr(' anomalie(s) :') + '\n' + alertes.join('\n')
         : tr('Modèle Word : aucune anomalie.') + '\n' + constats.join('\n'), alertes.length ? 0 : 12000);
@@ -2092,7 +2092,7 @@ const avecNoteBiblio = (Base) => class extends Base {
     // fois tout réussi : un échec le laisse tel que pandoc l'a produit.
     try {
       const { resume, alertes } = FinitionWord.finir(chemin, ordres);
-      console.log('[Ariane] finition :', resume);
+      console.debug('[Ariane] finition :', resume);
       // Rien ne doit se dérégler en silence : ce que la finition signale est
       // remonté à l'utilisateur, l'export ayant tout de même abouti.
       if (alertes.length && !o.silencieux) {

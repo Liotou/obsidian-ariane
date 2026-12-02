@@ -54,7 +54,7 @@ const avecIa = (Base) => class extends Base {
     const sansFm = contenu.replace(/^---\n[\s\S]*?\n---\n?/, '');
     const propre = sansFm
       .replace(/`{1,3}[^`]*`{1,3}/g, ' ')
-      .replace(/[#>*_\[\]\(\)!|^-]+/g, ' ')
+      .replace(/[#>*_[\]()!|^-]+/g, ' ')
       .replace(/\s+/g, ' ');
     const titre = this.titreLisibleFichier(file);
     return titre + ' . ' + titre + ' . ' + propre; // titre compté deux fois
@@ -671,7 +671,7 @@ const avecIa = (Base) => class extends Base {
       // Analyse tolérante : JSON direct, sinon premier bloc { } ou [ ] trouvé.
       let obj = null;
       try { obj = JSON.parse(brut); } catch (e) {
-        const m = brut.match(/[\[{][\s\S]*[\]}]/);
+        const m = brut.match(/[[{][\s\S]*[\]}]/);
         if (m) { try { obj = JSON.parse(m[0]); } catch (e2) { obj = null; } }
       }
       if (!obj) return null;
@@ -918,7 +918,6 @@ const avecIa = (Base) => class extends Base {
     this.fermerFenetreArgument();
     const el = document.createElement('div');
     el.className = 'zfa-argfen';
-    el.style.top = '90px'; el.style.right = '40px';
     const header = el.createDiv({ cls: 'zfa-argfen-header' });
     header.createSpan({ cls: 'zfa-argfen-titre', text: tr("Suggestions pour l'argument") });
     const x = header.createSpan({ cls: 'zfa-argfen-x', text: tr('✕') });

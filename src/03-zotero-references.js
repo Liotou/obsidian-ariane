@@ -261,7 +261,7 @@ function nomOeuvreDetachee(libelle, titre) {
   let court = t.split(/\s*[:;–—]\s*|\.\s+/)[0].trim();
   if (court.length < 10) court = t;
   if (court.length > 48) court = court.slice(0, 48).replace(/\s+\S*$/, '');
-  court = court.replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  court = court.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim();
   return court ? libelle + ' (' + court + ')' : libelle;
 }
 

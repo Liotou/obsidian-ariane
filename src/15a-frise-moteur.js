@@ -428,9 +428,9 @@ class MoteurFrise extends MoteurVue {
     // place disponible garde son défilement interne — même valeur dans les
     // deux cas, donc.
     const dispoH = env.clientHeight || hauteur;
-    droite.style.alignSelf = 'flex-start';
+    droite.classList.add('zfa-gantt-en-tete');
     droite.style.height = dispoH + 'px';
-    gauche.style.alignSelf = 'flex-start';
+    gauche.classList.add('zfa-gantt-en-tete');
     gauche.style.height = dispoH + 'px';
 
     const table = gauche.querySelector('.zfa-gantt-table');
@@ -1430,7 +1430,7 @@ class MoteurFrise extends MoteurVue {
       arbre: i === 0,
     }));
     this._colsRendu = cols;                 // repris tel quel par l'export XLSX
-    if (!cols.length) { gauche.style.width = '0px'; gauche.addClass('zfa-gantt-sans-colonnes'); return; }
+    if (!cols.length) { gauche.style.width = ''; gauche.addClass('zfa-gantt-sans-colonnes'); return; }
     let total = 0;
     for (const c of cols) { c.gauche = total; total += c.largeur; }
     gauche.style.width = total + 'px';
@@ -1446,7 +1446,7 @@ class MoteurFrise extends MoteurVue {
       td.style.height = hEntete + 'px';
       const entete = td.createDiv({ cls: 'bases-table-header' });
       entete.style.height = hEntete + 'px';
-      entete.style.alignItems = 'center';
+      entete.classList.add('zfa-gantt-entete-centre');
       const label = entete.createDiv({ cls: 'bases-table-header-label' });
       const ic = label.createSpan({ cls: 'bases-table-header-icon' });
       obsidian.setIcon(ic, c.icone);
@@ -2008,7 +2008,7 @@ class MoteurFrise extends MoteurVue {
           width: Math.max(2, w * Math.min(100, av) / 100), height: h,
           rx: geo.rayon, ry: geo.rayon, class: 'zfa-gantt-rempli' });
         rempli.style.fill = couleur;
-        rempli.style.opacity = '0.9';
+        rempli.classList.add('est-dense');
         groupe.appendChild(rempli);
       }
       // Tâche bloquée (dérivé) : voile hachuré par-dessus la barre.
@@ -2431,7 +2431,7 @@ class MoteurFrise extends MoteurVue {
         etiquette = svgEl('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4,
           class: 'zfa-gantt-fleche-libelle' });
         etiquette.textContent = a.libelle;
-        if (Math.abs(x2 - x1) <= 60) etiquette.style.display = 'none';
+        if (Math.abs(x2 - x1) <= 60) etiquette.classList.add('zfa-cache');
         g.appendChild(etiquette);
       }
       this._fleches.push({ de: a.de, vers: a.vers, chemin, cible, groupe: grFleche,

@@ -81,9 +81,7 @@ class RapportCarteModal extends obsidian.Modal {
       'bloc-sans-type': tr('Blocs sans type'),
       'type-inconnu': tr('Types inconnus'),
     };
-    const liste = c.createDiv();
-    liste.style.maxHeight = '50vh';
-    liste.style.overflow = 'auto';
+    const liste = c.createDiv({ cls: 'zfa-modale-defile' });
     for (const [cle, titre] of Object.entries(groupes)) {
       const items = a.problemes.filter((p) => p.type === cle);
       if (!items.length) continue;
@@ -133,9 +131,7 @@ class VoisinageModal extends obsidian.Modal {
         li.createSpan({ cls: 'zfa-dedup-info', text: '   [' + l.carte + ']' });
       }
     };
-    const zone = c.createDiv();
-    zone.style.maxHeight = '55vh';
-    zone.style.overflow = 'auto';
+    const zone = c.createDiv({ cls: 'zfa-modale-defile' });
     bloc(tr('Relations sortantes'), this.sortants, 'sortant');
     bloc(tr('Relations entrantes'), this.entrants, 'entrant');
   }
@@ -148,9 +144,7 @@ class StylesModeleModal extends obsidian.Modal {
     const { contentEl } = this;
     contentEl.createEl('h3', { text: 'Styles du modèle Word (' + this.noms.length + ')' });
     contentEl.createEl('p', { text: tr('Copiez le nom exact du style voulu dans les champs de mapping des réglages.'), cls: 'zfa-dedup-info' });
-    const liste = contentEl.createDiv();
-    liste.style.maxHeight = '52vh';
-    liste.style.overflow = 'auto';
+    const liste = contentEl.createDiv({ cls: 'zfa-modale-defile' });
     for (const n of this.noms) {
       const row = liste.createDiv({ cls: 'zfa-style-row' });
       row.createSpan({ text: n });

@@ -498,7 +498,7 @@ const avecSocle = (Base) => class extends Base {
 
     // Reprise des anciens réglages de dossiers vers la table des familles.
     const migrees = this.migrerFamilles();
-    if (migrees) console.log('[Ariane] familles de notes reprises des anciens réglages :', migrees);
+    if (migrees) console.debug('[Ariane] familles de notes reprises des anciens réglages :', migrees);
 
     // Migration : titre cliquable (ancien modèle par défaut -> nouveau).
     const ancienModele = '**{{title}}**\n\n{{image}}\n\n{{paraphrase}}\n\n{{citation}}\n\nSource : {{source}}\n\n{{references}}';
