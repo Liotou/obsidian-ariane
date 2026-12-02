@@ -622,7 +622,7 @@ in a tab.
   filter**.
 
 The log is kept **as you go**, by month, in the plugin folder
-(`.obsidian/plugins/obsidian-ariane/chronologie/`): never in the vault, never in
+(`.obsidian/plugins/ariane/chronologie/`): never in the vault, never in
 the settings. Two rules keep it readable:
 
 - a change that only touches the **frontmatter** is not activity (the timer
@@ -959,28 +959,43 @@ says what the server exposes.
 Obsidian's automated review flags three kinds of access. They are real, they are
 needed, and you deserve to know why.
 
-**Running commands** (`child_process`). Three opt-in paths, each idle until you
-use it: the **Word export** calls `pandoc`, which you install, with two filters
-shipped in `pandoc/` (Better BibTeX's and Ariane's); the document is finished
-inside Ariane itself; the **task AI** may call the
-`claude` command line if you pick it as provider; **Apple Reminders** and
-**Apple Calendar** sync run `osascript` against EventKit. No program is launched
-otherwise, nothing is downloaded. On mobile these paths are refused up front.
+**Running commands** (`child_process`, computer only). Each is idle until you
+use the feature it serves: `pandoc` for the **Word export** (and Word itself for
+the PDF); the `claude` command line if you pick it as an **AI provider**; `git`
+for **site publishing**; on a Mac, `osascript` for **Apple Reminders**, **Apple
+Calendar** and activity tracking, small system tools (`mdls`, `ioreg`,
+`lsappinfo`, `sips`) for time tracking, and `swiftc`, which compiles once the
+small helpers of the **Apple spell checker** and **Apple Intelligence** from
+source carried by the plugin. On mobile these paths are refused. Ariane never
+downloads code, and never updates itself.
 
-**Direct filesystem access** (`fs`). Same reason: pandoc works on real files,
-outside the vault. The document lands in the export folder you named, and the
-Word template is read where you put it. Everything else goes through Obsidian's
-own API.
+**Files outside your notes** (`fs`, computer only). Pandoc works on real files,
+in a temporary folder; the Word template, the Zotero styles and database folder
+are read where they are; **time tracking** may read iPhone usage relayed to your
+Mac; the **Claude bridge** writes `~/.ariane-mcp` and the vault's `.claude`
+folder, only when you run its command; **site publishing** writes to the folder
+you chose; **backup** writes an archive of the vault to the destinations you
+list, and deletes only its own old archives. Ariane carries the files the Word
+export and the Claude bridge need, and writes them to its own folder.
+
+**Network use.** Nothing is contacted until you enable or configure the feature:
+
+| Service | Why | Account |
+|---|---|---|
+| Zotero and Better BibTeX, on your computer | citations, bibliography | none |
+| Ollama, LM Studio, on your computer | local AI and suggestions | none |
+| ActivityWatch, on your computer | activity timeline (read only) | none |
+| Crossref, OpenAlex | look up references | none |
+| Mistral | AI, if you pick it: the text concerned, window titles for activity summaries | API key |
+| Claude, by its command line | same | Claude account |
+| Google (Calendar, Tasks), Microsoft (To Do) | task sync, through your own application | yours |
+| iCal addresses you enter | show a calendar | none |
+| A WebDAV server you choose | Boox notebooks, backup | that server's |
+
+There is no telemetry and no advertising, and every feature is free.
 
 **Vault enumeration.** Atomising, the suggestion index and the bibliographies
-need to know which notes exist. Network calls are all **opt-in and named**: the
-reference lookup on Crossref and OpenAlex; local models on Ollama or LM Studio,
-on your own machine; if you configure it, Mistral's API for the task AI or
-bibliography splitting; and, if you enable it, the local ActivityWatch server,
-which the plugin reads and never writes to. If you link an account, Ariane also talks to Google (Calendar,
-Tasks) or Microsoft (To Do), through your own application. To pick the records of the right
-machine, it also reads its name (`os.hostname`). Nothing else leaves your
-machine.
+need to know which notes exist.
 
 **Clipboard.** Write only, and only when you click a "copy" button. The plugin
 never reads what you copied elsewhere.
@@ -1073,7 +1088,7 @@ BRAT follows the releases of this repository and offers you updates.
 **By hand**
 Download `main.js`, `manifest.json` and `styles.css` from the
 [latest release](../../releases/latest) and drop them into
-`YourVault/.obsidian/plugins/obsidian-ariane/`.
+`YourVault/.obsidian/plugins/ariane/`.
 
 ### For the Word export
 - [pandoc](https://pandoc.org/);

@@ -5,11 +5,12 @@
   "description": "Ariane — greffon Obsidian. main.js est produit par scripts/build.mjs depuis src/.",
   "license": "MIT",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "verifier": "node scripts/build.mjs --verifier",
+    "build": "node scripts/joindre.mjs && node scripts/build.mjs",
+    "verifier": "node scripts/joindre.mjs --verifier && node scripts/build.mjs --verifier",
     "check": "for f in src/*.js; do node --check \"$f\" || exit 1; done",
     "test": "npm run build && node --test tests/*.test.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "joindre": "node scripts/joindre.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.0",

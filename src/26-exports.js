@@ -181,6 +181,7 @@ module.exports._test = {
   abriterFormules,
   FinitionWord,
   ArchiveCoffre,
+  FICHIERS_JOINTS,
   nomSelonFormat,
   definirAppellationIA,
   rendreFormules,

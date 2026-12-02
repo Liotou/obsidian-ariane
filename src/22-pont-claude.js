@@ -302,6 +302,10 @@ class PontClaude extends obsidian.Component {
     if (!coffre) throw new Error('Coffre introuvable sur le disque.');
     const greffon = path.join(coffre, this.greffon.dossierGreffon);
     const faits = [];
+    if (typeof this.greffon.assurerFichiersJoints === 'function') {
+      this.greffon.assurerFichiersJoints('competence');
+      this.greffon.assurerFichiersJoints('mcp');
+    }
 
     const skillSrc = path.join(greffon, 'competence', 'ariane-taches', 'SKILL.md');
     if (!fs.existsSync(skillSrc)) throw new Error('Compétence absente du dossier du greffon : ' + skillSrc);

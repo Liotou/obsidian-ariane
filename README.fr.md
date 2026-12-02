@@ -633,7 +633,7 @@ d'horloge du ruban ; la vue s'ouvre dans un onglet.
   filtre), et un **filtre par dossier** de premier niveau.
 
 Le journal est tenu **au fil de l'eau**, par mois, dans le dossier du greffon
-(`.obsidian/plugins/obsidian-ariane/chronologie/`) : jamais dans le coffre, ni
+(`.obsidian/plugins/ariane/chronologie/`) : jamais dans le coffre, ni
 dans les réglages. Deux règles le gardent lisible :
 
 - une modification qui ne touche que l'**entête** n'est pas une activité (le
@@ -993,29 +993,44 @@ expose.
 La revue automatique d'Obsidian signale trois accès. Ils sont réels, ils sont
 nécessaires, et vous méritez de savoir pourquoi.
 
-**Exécution de commandes** (`child_process`). Trois voies optionnelles, inertes
-tant que vous ne les utilisez pas : l'**export Word** appelle `pandoc`, que vous
-installez, avec deux filtres livrés dans `pandoc/` (celui de Better BibTeX et
-celui d'Ariane) ; la finition du document se fait dans Ariane même ; l'**IA des tâches** peut appeler la ligne de commande `claude` si vous la
-choisissez comme fournisseur ; la synchro **Apple Rappels** et **Apple Agenda**
-lance `osascript` sur EventKit. Aucun autre programme n'est lancé, rien n'est
-téléchargé. Sur mobile ces voies sont refusées d'emblée.
+**Lancer des programmes** (`child_process`, ordinateur seulement). Rien ne tourne
+avant que vous n'employiez la fonction concernée : `pandoc` pour l'**export
+Word** (et Word lui-même pour le PDF) ; la ligne de commande `claude` si vous la
+choisissez comme **IA** ; `git` pour la **publication du site** ; sur Mac,
+`osascript` pour **Rappels**, **Calendrier** et l'activité, de petits outils du
+système (`mdls`, `ioreg`, `lsappinfo`, `sips`) pour le suivi du temps, et
+`swiftc`, qui compile une fois les aides du **correcteur Apple** et d'**Apple
+Intelligence**, dont Ariane porte le code source. Sur téléphone, ces chemins sont
+refusés. Ariane ne télécharge jamais de code et ne se met jamais à jour seule.
 
-**Accès direct au système de fichiers** (`fs`). Même raison : pandoc travaille
-sur de vrais fichiers, hors du coffre. Le document produit va dans le dossier
-d'export que vous avez indiqué, et le modèle Word est lu là où vous l'avez mis.
-Tout le reste passe par l'API d'Obsidian.
+**Fichiers hors de vos notes** (`fs`, ordinateur seulement). Pandoc travaille sur
+de vrais fichiers, dans un dossier temporaire ; le modèle Word, les styles et le
+dossier de Zotero sont lus là où ils sont ; le **suivi du temps** peut lire
+l'usage de l'iPhone relayé au Mac ; le **pont avec Claude** écrit `~/.ariane-mcp`
+et le dossier `.claude` du coffre, seulement quand vous lancez sa commande ; la
+**publication** écrit dans le dossier choisi ; la **sauvegarde** écrit une archive
+du coffre vers vos destinations, et n'efface que ses propres archives. Ariane
+porte les fichiers qu'exigent l'export Word et le pont avec Claude, et les pose
+dans son propre dossier.
+
+**Réseau.** Rien n'est contacté avant que vous n'activiez ou ne régliez la fonction :
+
+| Service | Pourquoi | Compte |
+|---|---|---|
+| Zotero et Better BibTeX, sur l'ordinateur | citations, bibliographie | aucun |
+| Ollama, LM Studio, sur l'ordinateur | IA locale et suggestions | aucun |
+| ActivityWatch, sur l'ordinateur | chronologie d'activité (lecture seule) | aucun |
+| Crossref, OpenAlex | chercher une référence | aucun |
+| Mistral | IA, si vous la choisissez : le texte concerné, les titres de fenêtres pour les résumés d'activité | clé d'API |
+| Claude, par sa ligne de commande | de même | compte Claude |
+| Google (Agenda, Tasks), Microsoft (To Do) | synchronisation des tâches, par votre propre application | le vôtre |
+| Adresses iCal que vous indiquez | afficher un agenda | aucun |
+| Un serveur WebDAV de votre choix | cahiers Boox, sauvegarde | celui du serveur |
+
+Aucune télémétrie, aucune publicité, et toutes les fonctions sont gratuites.
 
 **Parcours du coffre.** L'atomisation, l'index des suggestions et les
-bibliographies ont besoin de savoir quelles notes existent. Rien n'est envoyé
-nulle part : il n'y a **aucun appel réseau** dans le greffon, hormis la
-recherche facultative de références sur Crossref et OpenAlex, que vous
-déclenchez vous-même, les modèles d'IA locaux d'Ollama ou LM Studio, qui
-tournent sur votre machine, et, si vous l'activez, le serveur local
-d'ActivityWatch, que le greffon lit sans jamais y écrire. Si vous reliez un compte, Ariane parle
-aussi à Google (Agenda, Tasks) ou à Microsoft (To Do), avec votre propre
-application. Pour choisir les
-relevés de la bonne machine, il lit aussi son nom (`os.hostname`).
+bibliographies doivent savoir quelles notes existent.
 
 **Presse-papiers.** En écriture seulement, et seulement quand vous cliquez sur
 un bouton « copier ». Le greffon ne lit jamais ce que vous avez copié ailleurs.
@@ -1111,7 +1126,7 @@ BRAT suivra les publications de ce dépôt et vous proposera les mises à jour.
 **À la main**
 Téléchargez `main.js`, `manifest.json` et `styles.css` depuis la
 [dernière publication](../../releases/latest) et déposez-les dans
-`VotreCoffre/.obsidian/plugins/obsidian-ariane/`.
+`VotreCoffre/.obsidian/plugins/ariane/`.
 
 ### Pour l'export Word
 - [pandoc](https://pandoc.org/) ;

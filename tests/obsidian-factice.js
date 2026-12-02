@@ -13,6 +13,7 @@ const factice = new Proxy({}, {
     if (nom === 'requestUrl' && global.__arianeRequete) return global.__arianeRequete;
     if (nom === 'setIcon') return () => {};
     if (nom === 'setTooltip') return () => {};
+    if (nom === 'normalizePath') return (p) => p;
     // Le catalogue d'icônes : quelques entrées, dont un doublon une fois le
     // préfixe retiré, et un désordre volontaire.
     if (nom === 'getIconIds') return () => ['lucide-users', 'lucide-book-open', 'book-open', 'lucide-table'];

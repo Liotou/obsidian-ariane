@@ -1407,8 +1407,25 @@ const avecNoteBiblio = (Base) => class extends Base {
     return require('path').join(ad.basePath || '', rel);
   }
 
+  // Pose dans le dossier du greffon les fichiers d'un de ses dossiers (pandoc,
+  // mcp, competence) qui y manquent ou y datent d'une autre version.
+  assurerFichiersJoints(dossier) {
+    const fs = require('fs');
+    const path = require('path');
+    for (const [rel, texte] of Object.entries(FICHIERS_JOINTS)) {
+      if (!rel.startsWith(dossier + '/')) continue;
+      const dest = path.join(this.cheminAbsoluVault(this.dossierGreffon), ...rel.split('/'));
+      let actuel = null;
+      try { actuel = fs.readFileSync(dest, 'utf8'); } catch (e) { actuel = null; }
+      if (actuel === texte) continue;
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, texte);
+    }
+  }
+
   cheminScriptPandoc(nom) {
-    return require('path').join(this.cheminAbsoluVault(this.manifest.dir), 'pandoc', nom);
+    this.assurerFichiersJoints('pandoc');
+    return require('path').join(this.cheminAbsoluVault(this.dossierGreffon), 'pandoc', nom);
   }
 
   // ── styles du modèle, par rôle ──

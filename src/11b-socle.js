@@ -446,8 +446,54 @@ const avecSocle = (Base) => class extends Base {
     }, 50);
   }
 
+  // L'identifiant d'Ariane était « obsidian-ariane », que l'annuaire refuse :
+  // au premier démarrage sous « ariane », ses réglages et ses données sont
+  // copiés de l'ancien dossier, qui reste tel quel. L'ancien greffon est
+  // coupé d'abord : deux Ariane ne doivent pas tourner ensemble. Rend les
+  // réglages repris, ou null.
+  async reprendreAncienDossier() {
+    const ancien = 'obsidian-ariane';
+    if (surMobile() || !this.manifest || this.manifest.id !== 'ariane') return null;
+    const a = this.app.vault.adapter;
+    const de = obsidian.normalizePath(this.app.vault.configDir + '/plugins/' + ancien);
+    if (!(await a.exists(de + '/data.json'))) return null;
+    const g = this.app.plugins;
+    if (g && g.enabledPlugins && g.enabledPlugins.has(ancien) && typeof g.disablePluginAndSave === 'function') await g.disablePluginAndSave(ancien);
+    const vers = this.dossierGreffon;
+    const propres = new Set(['main.js', 'manifest.json', 'styles.css', 'data.json']);
+    for (const f of (await a.list(de)).files) {
+      const nom = f.slice(f.lastIndexOf('/') + 1);
+      if (propres.has(nom) || await a.exists(vers + '/' + nom)) continue;
+      // Les binaires compilés se refont ; tout le reste est copié.
+      if (/^(assistant|correcteur)-apple-/.test(nom)) continue;
+      await a.copy(f, vers + '/' + nom);
+    }
+    // data.json en dernier : interrompue, la reprise recommence.
+    const charge = JSON.parse(await a.read(de + '/data.json'));
+    await this.saveData(charge);
+    // Les raccourcis clavier suivent leurs commandes.
+    try {
+      const h = this.app.hotkeyManager;
+      for (const [id, touches] of Object.entries((h && h.customKeys) || {})) {
+        if (!id.startsWith(ancien + ':')) continue;
+        const neuf = 'ariane:' + id.slice(ancien.length + 1);
+        if (!h.customKeys[neuf]) h.setHotkeys(neuf, touches);
+      }
+      if (h && typeof h.save === 'function') await h.save();
+    } catch (e) { console.warn('[Ariane] raccourcis :', e); }
+    new obsidian.Notice(tr('Ariane : réglages et données repris de l’ancienne version. Son dossier « obsidian-ariane » est resté en place ; vous pouvez la désinstaller.'), 0);
+    return charge;
+  }
+
   async loadSettings() {
-    const charge = await this.loadData();
+    let charge = await this.loadData();
+    if (charge == null) {
+      try { charge = await this.reprendreAncienDossier(); } catch (e) {
+        console.error('[Ariane] reprise des réglages :', e);
+        new obsidian.Notice(tr('Ariane : reprise des anciens réglages impossible : ') + ((e && e.message) || e), 0);
+        throw e;   // plutôt ne pas démarrer que repartir de réglages vides
+      }
+    }
     // Sur téléphone, les réglages sont ceux de l'ordinateur, partagés par
     // iCloud : on garde leur texte, pour ne réécrire le fichier que si
     // quelque chose a vraiment changé (voir saveSettings).

@@ -972,6 +972,8 @@ const TEXTES = {
     "Les catégories, avec leur couleur et ce qu'elles recouvrent, se règlent dans l'onglet Temps, rubrique « Activité hors d'Obsidian » : une seule liste, pour les règles comme pour l'IA.": "Categories, with their colour and what they cover, are set in the Time tab, section “Activity outside Obsidian”: a single list, for the rules as for the AI.",
     "Le nom, la couleur, et ce que la catégorie recouvre : cette description guide l'IA, soyez précis. Les règles ci-dessous et les résumés de l'IA rangent le temps dans ces catégories. Désignez ensuite celle de la vie privée et des distractions.": "The name, the colour, and what the category covers: this description guides the AI, be precise. The rules below and the AI summaries file time into these categories. Then choose the one for private life and distractions.",
     "Catégorie de la vie privée": "Private life category",
+    "Ariane : réglages et données repris de l’ancienne version. Son dossier « obsidian-ariane » est resté en place ; vous pouvez la désinstaller.": "Ariane: settings and data taken over from the old version. Its folder \"obsidian-ariane\" was left in place; you can uninstall it.",
+    "Ariane : reprise des anciens réglages impossible : ": "Ariane: the old settings could not be taken over: ",
     "Votre CSS personnalisé est devenu l’extrait « ariane-css-personnalise » : activez-le dans les réglages d’Obsidian, Apparence.": "Your custom CSS is now the snippet \"ariane-css-personnalise\": turn it on in Obsidian settings, Appearance.",
     " fichiers, ": " files, ",
     " Mo": " MB",
